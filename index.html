@@ -1,186 +1,93 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ExpoBooth">
-<meta name="theme-color" content="#1d4ed8">
-<title>ExpoBooth</title>
+<title>Expenses Report</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<nav id="tabs">
-  <button data-tab="home">Home</button>
-  <button data-tab="videos">Videos</button>
-  <button data-tab="slides">Presentations</button>
-  <button data-tab="contacts">Contacts</button>
-  <button data-tab="expos">Expos</button>
-  <button data-tab="settings">Settings</button>
-</nav>
-<p id="banner" role="alert" hidden></p>
+<meta name="theme-color" content="#0f6b57">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Expenses">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css?v=2026-12-05T01:41Z"></head><body><main>
+<h1 id="title">Expenses Report</h1>
+<p class="sub">Several reports can be open at once. Pick the one you are working on.</p>
+<nav class="tabs"><button id="t-main" class="on">Reports</button><button id="t-arch">Archived (0)</button><button id="t-set">Settings</button></nav>
+<div id="v-main">
 
-<main>
-  <section id="home">
-    <img id="headerImage" class="banner" alt="" hidden>
-    <div id="backdrop">
-      <img id="backgroundImage" alt="" hidden>
-      <h1 id="title">Welcome</h1>
-      <div class="hero">
-        <button id="newHome" class="big">＋ New contact</button>
-        <button id="loop" class="big alt">⟳ Play demo loop</button>
-      </div>
-    </div>
-    <h2>Presentations</h2>
-    <div id="pinned" class="grid"></div>
-    <p id="count"></p>
-    <p id="otherCount" class="warn" hidden></p>
-    <p id="offline" class="muted">Preparing offline use…</p>
-    <footer><img id="footerImage" class="banner" alt="" hidden></footer>
-  </section>
+<section class="card"><h2>My reports</h2>
+<select id="sel"></select><div id="rep-ver" class="sub" style="margin:6px 0 0"></div>
+<div class="acts" style="margin-top:10px"><button class="pri" id="newr">+ New report</button><button id="archr">Archive this report</button><button id="delr">Delete this report</button></div>
+<div class="acts" style="margin-top:8px"><button id="saver">Save report to file</button><label class="btn" style="margin:0">Open reports from file (.json / .zip)<input id="openr" type="file" accept=".json,.zip,application/json,application/zip" hidden></label></div>
+<div id="arch-msg" class="sub" style="margin:8px 0 0"></div></section>
 
-  <section id="videos" hidden>
-    <header><h1>Demo videos</h1>
-      <span><button id="existingVideo">Add from this iPad</button>
-        <label class="button">Import videos<input id="addVideo" type="file" accept="video/*,.mp4,.mov,.m4v" multiple></label></span>
-    </header>
-    <p class="muted">Expo: <strong class="expoName"></strong></p>
-    <div id="videoList" class="grid"></div>
-  </section>
+<div class="two"><section class="card"><h2>Employee details</h2><div class="grid">
+<div><label>Employee name</label><input id="h-name"></div>
+<div><label>User ID (e.g. SR3)</label><input id="h-id"></div>
+<div><label>Approver</label><input id="h-approver"></div>
 
-  <section id="slides" hidden>
-    <header><h1>Presentations</h1>
-      <span><button id="existingSlides">Add from this iPad</button>
-        <label class="button">Import files<input id="addSlides" type="file" accept=".pdf,.ppt,.pptx" multiple></label></span>
-    </header>
-    <p class="muted">Tap ☆ to show a presentation on Home. PDF opens here; PowerPoint opens in another app.</p>
-    <p class="muted">Expo: <strong class="expoName"></strong></p>
-    <div id="slideList" class="list"></div>
-  </section>
+<div><label>Next report no.</label><input id="h-seq" type="number" min="1" step="1" inputmode="numeric"></div></div></section>
 
-  <section id="contacts" hidden>
-    <header><h1 id="contactTitle">Contacts</h1>
-      <span><label class="button plain">Import CSV<input id="importCsv" type="file" accept=".csv,text/csv"></label>
-        <button id="export">Export CSV</button> <button id="newContact" class="primary">New contact</button></span>
-    </header>
-    <div id="viewBar" class="chips" aria-label="Which contacts to show"></div>
-    <button id="claim" hidden></button>
-    <p id="saveTarget" class="muted"></p>
-    <input id="search" type="search" placeholder="Search name, company, email or phone">
-    <div id="contactList" class="list"></div>
-  </section>
+<section class="card"><h2>This report</h2><div class="grid">
+<div><label>Period</label><input id="h-period" type="month"></div>
+</div>
+<div style="margin-top:10px"><label>Reason for the expenses report</label><input id="h-reason" placeholder="e.g. On-site support for client X, 12-16 Nov"></div>
+<label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;color:var(--ink)"><input type="checkbox" id="h-adv" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This report belongs to an advance payment</label>
+<div id="adv-wrap" hidden style="margin-top:10px"><label>Advance payment form</label><input id="h-advform" placeholder="Name of the form you submitted for the advance"></div></section></div>
 
-  <section id="expos" hidden>
-    <h1>Expos</h1>
-    <p class="muted">The selected expo decides which videos, presentations, contacts and settings you see.</p>
-  <div class="expoRow">
-    <label>Expo <select id="expoSelect"></select></label>
-    <button id="newExpo">＋ New expo</button>
-  </div>
-    <p><button id="renameExpo">Rename expo</button> <button id="deleteExpo" class="danger">Delete expo</button></p>
-  </section>
-
-  <section id="settings" hidden>
-    <h1>Settings</h1>
-    <h2 id="settingsFor"></h2>
-    <p class="muted">Everything on this page applies only to the selected expo.</p>
-    <label>Who is using this iPad<input data-setting="staff"></label>
-    <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
-    <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-    <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
-    <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the header picture" hidden>
-      <small>Shown above the event name. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="background"><legend>Home background picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>60%</output><input type="range" min="0" max="90" step="5" value="60"></label>
-      <img alt="Preview of the background picture" hidden>
-      <small>Shown behind the event name and the two big buttons. The edges may be cropped to fill the space. Raise the transparency if the name is hard to read.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="footer"><legend>Home footer picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the footer picture" hidden>
-      <small>Shown at the bottom of Home. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-    <p id="storage" class="muted"></p>
-  </section>
-</main>
-
-<dialog id="formDialog">
-  <form id="form" novalidate>
-    <h2 id="formTitle">New contact</h2>
-    <label>Expo<select name="folder"></select></label>
-    <label>Full name *<input name="name" autocomplete="off" autocapitalize="words"></label>
-    <div class="two">
-      <label>Company<input name="company" autocomplete="off"></label>
-      <label>Job title<input name="role" autocomplete="off"></label>
-      <label>Email<input name="email" type="email" autocomplete="off" autocapitalize="none"></label>
-      <label>Phone<input name="phone" type="tel" autocomplete="off"></label>
-    </div>
-    <p id="duplicate" class="warn" hidden>This email is already registered.</p>
-    <fieldset id="interests"><legend>Interested in</legend></fieldset>
-    <fieldset><legend>Priority</legend>
-      <label class="check"><input type="radio" name="priority" value="High">High</label>
-      <label class="check"><input type="radio" name="priority" value="Normal">Normal</label>
-      <label class="check"><input type="radio" name="priority" value="Low">Low</label>
-    </fieldset>
-    <label>Notes<textarea name="notes" rows="3"></textarea></label>
-    <label class="check consent"><input type="checkbox" name="consent"><span id="consentText"></span></label>
-    <p id="formHint" class="muted">To save you need a name, an email or phone, and consent.</p>
-    <p id="formError" class="warn" role="alert" hidden></p>
-    <div class="actions">
-      <button type="button" id="delete" class="danger">Delete</button>
-      <span></span>
-      <button type="button" id="cancel">Cancel</button>
-      <button type="submit" id="save" class="primary">Save</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="expoDialog">
-  <form id="expoForm" novalidate>
-    <h2 id="expoHeading">New expo</h2>
-    <label>Expo name<input name="expoName" maxlength="60" autocomplete="off" placeholder="Expo 2027"></label>
-    <label class="check" id="copyRow"><input type="checkbox" name="copy" checked>Copy the settings and pictures of the current expo</label>
-    <p id="expoError" class="warn" role="alert" hidden></p>
-    <div class="actions"><span></span>
-      <button type="button" id="cancelExpo">Cancel</button>
-      <button type="submit" class="primary">Save</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="libraryDialog">
-  <form id="libraryForm">
-    <h2>Add from this iPad</h2>
-    <p class="muted">Files are shared between expos and do not use extra space.</p>
-    <div id="libraryList"></div>
-    <div class="actions"><span></span>
-      <button type="button" id="cancelLibrary">Cancel</button>
-      <button type="submit" class="primary">Add selected</button>
-    </div>
-  </form>
-</dialog>
-
-<div id="player" class="overlay" hidden>
-  <div class="bar"><span id="playerTitle"></span><button id="next">Next</button><button id="closePlayer">Close</button></div>
-  <video id="video" playsinline controls></video>
+<section class="card"><h2>New expense</h2>
+<div class="drop"><label class="btn pri" style="margin:0;color:var(--accink)">📷 Scan ticket<input id="f-ticket" type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="margin:0">🖼 Photos from gallery<input id="f-ticket2" type="file" accept="image/*" multiple hidden></label><label class="btn" style="margin:0">📄 PDF tickets<input id="f-ticket3" type="file" multiple hidden></label>
+</div><div id="f-prev" class="drop" style="margin-top:8px"></div><div id="f-hint" class="sub" style="margin:6px 0 0">Add one or more ticket files</div>
+<div class="grid" style="margin-top:12px">
+<div><label>Date</label><input id="f-date" type="date"></div>
+<div><label>Description</label><input id="f-desc" placeholder="e.g. Lunch during site visit"></div>
+<div><label>Amount without tip (<span id="f-base2"></span>)</label><input id="f-amt" type="number" step="0.01" min="0" inputmode="decimal"></div>
+<div><label>Type</label><select id="f-meal"></select></div>
 </div>
 
-<div id="viewer" class="overlay" hidden>
-  <div class="bar"><span id="viewerTitle"></span><button id="prev">‹ Back</button><span id="page"></span><button id="forward">Next ›</button><button id="closeViewer">Close</button></div>
-  <div id="stage"><canvas id="canvas"></canvas></div>
-</div>
+<div id="hf-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Start date</label><input id="f-sd" type="date"></div><div><label>End date</label><input id="f-ed" type="date"></div></div>
+<div id="f-conv" class="sub" style="margin:8px 0 0"></div>
+<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-tip" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">This expense includes a tip</label>
+<div id="tip-wrap" hidden style="margin-top:10px;max-width:260px"><label>Tip amount (<span id="f-base3"></span>)</label><input id="f-tipamt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:16px;color:var(--ink)"><input type="checkbox" id="f-dc" style="width:24px;height:24px;min-height:0;padding:0;flex:0 0 24px">Different currency</label>
+<div id="dc-wrap" hidden class="grid" style="margin-top:10px;max-width:520px"><div><label>Currency</label><select id="f-cur"></select></div><div><label>Amount in that currency</label><input id="f-famt" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div></div>
+<div class="drop" style="margin-top:12px"><label class="btn" style="margin:0">🧾 Attach invoice files (PDF + XML)<input id="f-inv" type="file" multiple hidden></label><div id="f-invname" class="chips"></div></div>
+<div style="margin-top:12px"><button class="pri" id="add">Add expense</button> <span id="f-err" class="bad"></span></div></section>
 
-<script type="module" src="app.js"></script>
-</body>
-</html>
+<section class="card"><h2>Expenses vs. documents</h2>
+<div class="sum"><div><b id="s-n">0</b>expenses</div><div><b id="s-t">0</b>ticket files</div><div><b id="s-i">0</b>invoices</div><div><b id="s-tot">0.00</b>total (<span id="s-base"></span>)</div><div><b id="s-tips">0.00</b>tips included</div></div>
+<div id="alert"></div><div id="list"></div><div id="fx-sum" class="sub" hidden style="margin:12px 0 0"></div>
+<div class="bar"><button class="pri" id="export">Export PDF for approval</button><button id="zip">Download tickets &amp; invoices (ZIP)</button></div>
+<div class="bar" style="margin-top:8px"><button class="pri" id="all">Export all (PDF + files) and share</button></div>
+<div id="x-hint" class="warn" style="margin-top:8px;font-size:14px"></div><div id="x-msg" class="sub" style="margin-top:8px"></div></section>
+</div>
+<div id="v-arch" hidden><div id="arch-main"><section class="card"><h2>Archived reports</h2><p class="sub" id="arch-empty">No archived reports yet. Use "Archive this report" in the Reports tab to move a finished report here.</p><div id="arch-list"></div><div class="acts" style="margin-top:12px"><button class="pri" id="arch-all">Export all archived reports (ZIP)</button><label class="btn" style="margin:0">Open reports from file (.json / .zip)<input id="openr2" type="file" accept=".json,.zip,application/json,application/zip" hidden></label></div></section></div><div id="arch-detail" hidden></div></div>
+<div id="v-set" hidden><section class="card"><h2>Language / Idioma</h2><select id="set-lang"><option value="en">English</option><option value="es">Español</option></select></section><section class="card"><h2>Colors</h2>
+<div class="grid"><div><label>Accent color</label><input type="color" id="set-acc" style="padding:4px"></div><div><label>Appearance</label><select id="set-theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div>
+<div class="drop" id="swatches" style="margin-top:12px"></div><button id="col-reset" style="margin-top:12px">Reset colors</button></section><section class="card"><h2>Report currency</h2><p class="sub">The report and its total are in this currency. Enter every amount in this currency, as charged by the bank. An expense paid in another currency can note that currency and amount: those amounts are totaled separately and never added to the report total.</p><div class="grid"><div><label>Currency code</label><select id="set-base"></select></div></div></section><section class="card"><h2>Currencies</h2><p class="sub">MXN, CHF, USD and EUR are always available and cannot be changed. You can add other currencies.</p><div id="curr-list"></div>
+<div class="drop" style="margin-top:12px"><input id="curr-new" placeholder="New currency code, e.g. GBP" maxlength="4" autocapitalize="characters" style="flex:2 1 200px"><button class="pri" id="curr-add" style="flex:1 1 120px">Add currency</button></div>
+<div id="curr-err" class="bad" style="margin-top:8px"></div></section><section class="card"><h2>Expense types</h2><p class="sub">These appear in the Type list when you add an expense. The default types can only be moved up or down. Types you add can also be renamed or removed. Changes do not affect expenses already saved.</p>
+<div id="type-list"></div>
+<div class="drop" style="margin-top:12px"><input id="type-new" placeholder="New type, e.g. Taxi" style="flex:2 1 200px"><button class="pri" id="type-add" style="flex:1 1 120px">Add type</button></div>
+<div id="type-err" class="bad" style="margin-top:8px"></div>
+<button id="type-reset" style="margin-top:12px">Restore default types</button></section>
+<section class="card"><h2>Security backup</h2><p class="sub">Saves all your reports (open and archived) with their tickets and invoices, plus your settings, in one ZIP file. Keep it outside the phone: Files, iCloud Drive, OneDrive or email. To restore it on any device, use Restore from backup.</p><div class="drop"><button class="pri" id="bk-make">Create backup (ZIP)</button><label class="btn" style="margin:0">Restore from backup<input id="openr3" type="file" accept=".zip,.json,application/zip,application/json" hidden></label></div><div id="bk-last" class="sub" style="margin:10px 0 0"></div></section><section class="card"><h2>App updates</h2><p class="sub" id="upd-cur" style="margin-bottom:10px"></p>
+<div class="drop"><button class="pri" id="upd-btn">Check for updates</button><button id="upd-go" hidden>Update now</button></div>
+<div id="upd-msg" class="sub" style="margin:10px 0 0"></div></section>
+<section class="card"><details id="rel-card"><summary><h2>Version and release notes</h2></summary><div id="rel-list" style="margin-top:8px"></div></details></section></div>
+<footer id="foot"></footer></main><div id="pv" hidden><div class="pvbar"><b id="pv-t"></b><button id="pv-close">Close</button><button class="pri" id="pv-save">Save / Share</button></div><div id="pv-body"></div></div>
+<div id="view"><img alt=""></div>
+<div id="dlg"><div class="card" style="max-width:440px;margin:0"><p id="dlg-t" style="margin-top:0;white-space:pre-line;overflow-wrap:anywhere;max-height:60vh;overflow:auto"></p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button id="dlg-no">Cancel</button><button id="dlg-ok" class="pri"></button></div></div></div>
+
+<div id="fr"><div class="card" style="max-width:380px;margin:0"><p id="fr-t" style="margin-top:0"></p><div style="display:flex;flex-direction:column;gap:8px"><button class="pri" id="fr-share">Share...</button><button class="pri" id="fr-dl">Download</button><button id="fr-close">Close</button></div></div></div>
+<div id="toast" hidden></div>
+<script src="config.js?v=2026-12-05T01:41Z"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
+<script src="releases.js?v=2026-12-05T01:41Z"></script>
+<script src="translations.js?v=2026-12-05T01:41Z"></script>
+<script src="app.js?v=2026-12-05T01:41Z"></script>
+</script>
+<!-- Version marker read by old installs: const BUILD='2026-12-05T01:41Z' (the real one is in app.js) -->
+</body></html>
