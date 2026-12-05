@@ -1,4 +1,4 @@
-const V='expenses-v61';
+const V='expenses-v63';
 const CORE=['./','index.html','styles.css','app.js','translations.js','releases.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const OPT=['config.js','logo.png'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'];

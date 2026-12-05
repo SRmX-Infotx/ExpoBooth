@@ -9,6 +9,26 @@
 
 const RELEASES = [
   {
+    v: '1.13.1',
+    en: [
+      'Backup reminder: now only a notice on the Reports tab (the buttons are in Settings → Security backup). It appears only when the reports were changed and the last backup is 7 or more days old, or when no backup was ever made.',
+    ],
+    es: [
+      'Recordatorio de respaldo: ahora es solo un aviso en la pestaña Reportes (los botones están en Ajustes → Respaldo de seguridad). Aparece solo cuando los reportes se modificaron y el último respaldo tiene 7 días o más, o cuando nunca se ha hecho un respaldo.',
+    ],
+  },
+  {
+    v: '1.13.0',
+    en: [
+      'Backup reminder: the Reports tab shows a notice when there is no security backup in the last 7 days (or none yet), with a button to create it. "Later" hides it for one day.',
+      'The app asks the browser to keep its data even when the device is low on space (persistent storage). Settings → Security backup shows whether the storage is protected on this device.',
+    ],
+    es: [
+      'Recordatorio de respaldo: la pestaña Reportes muestra un aviso cuando no hay respaldo de seguridad en los últimos 7 días (o ninguno), con un botón para crearlo. "Más tarde" lo oculta por un día.',
+      'La app le pide al navegador conservar sus datos aunque el dispositivo tenga poco espacio (almacenamiento persistente). Ajustes → Respaldo de seguridad indica si el almacenamiento está protegido en este dispositivo.',
+    ],
+  },
+  {
     v: '1.12.4',
     en: ['PDF header date now uses the day.month.year format: 04.12.2026.'],
     es: ['La fecha del encabezado del PDF ahora usa el formato día.mes.año: 04.12.2026.'],

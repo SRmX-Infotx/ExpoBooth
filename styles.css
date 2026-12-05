@@ -567,3 +567,8 @@ label.mrg input {
   color: #c62828;
   border-color: #c62828;
 }
+
+/* Backup reminder on the Reports tab */
+#bk-remind[hidden] {
+  display: none !important;
+}

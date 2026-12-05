@@ -24,7 +24,7 @@
 */
 
 // Date and time of this version. It is shown in the footer and compared by Check for updates.
-const BUILD = '2026-12-05T01:41Z';
+const BUILD = '2026-12-05T02:12Z';
 
 // Release notes live in releases.js (loaded before this file). The first entry is the installed version.
 const VERSION = RELEASES[0].v;
@@ -530,6 +530,7 @@ function touch(r) {
     BUMPED.add(r.id);
   }
   r.updated = new Date().toISOString();
+  showBackupReminder(); // a change may make the backup notice appear
 }
 // The saved-file contents of one report.
 // sync = true when the file is meant for another device: both copies are then "in sync" (base),
@@ -642,13 +643,67 @@ async function createBackup(onClose) {
   }
 }
 function showBackupInfo() {
-  $('bk-last').textContent = S.lastBackup
-    ? L('Last backup on this device: ', 'Último respaldo en este dispositivo: ') +
-      fmtWhen(S.lastBackup)
+  $('bk-last').textContent =
+    (S.lastBackup
+      ? L('Last backup on this device: ', 'Último respaldo en este dispositivo: ') +
+        fmtWhen(S.lastBackup)
+      : L(
+          'No backup has been created on this device yet.',
+          'Aún no se ha creado un respaldo en este dispositivo.',
+        )) +
+    (STORE_OK === true
+      ? L(
+          ' · Storage protected on this device.',
+          ' · Almacenamiento protegido en este dispositivo.',
+        )
+      : STORE_OK === false
+        ? L(
+            ' · The browser may delete data if the device runs out of space: keep backups.',
+            ' · El navegador podría borrar datos si el dispositivo se queda sin espacio: mantén respaldos.',
+          )
+        : '');
+  showBackupReminder();
+}
+// ---- Backup reminder ------------------------------------------------------
+// A notice on the Reports tab (no buttons: backups are made in Settings → Security backup).
+// Shown only when reports were changed after the last backup AND that backup is 7+ days old,
+// or when there are expenses and no backup was ever made.
+var REMIND_DAYS = 7; // var (not const): save() may run before this line at startup
+function backupDue() {
+  const hasData = S.reports.some((r) => (ITEMS[r.id] || []).length);
+  if (!hasData) return false;
+  if (!S.lastBackup) return true;
+  const old = Date.now() - new Date(S.lastBackup).getTime() >= REMIND_DAYS * 864e5;
+  const changed = S.reports.some((r) => (r.updated || '') > S.lastBackup);
+  return old && changed;
+}
+function showBackupReminder() {
+  const b = $('bk-remind');
+  if (!b) return;
+  if (!backupDue()) return (b.hidden = true);
+  b.textContent = S.lastBackup
+    ? L(
+        `Your reports changed and the last security backup is more than ${REMIND_DAYS} days old (${fmtWhen(S.lastBackup)}). Create a new one in Settings → Security backup.`,
+        `Tus reportes cambiaron y el último respaldo de seguridad tiene más de ${REMIND_DAYS} días (${fmtWhen(S.lastBackup)}). Crea uno nuevo en Ajustes → Respaldo de seguridad.`,
+      )
     : L(
-        'No backup has been created on this device yet.',
-        'Aún no se ha creado un respaldo en este dispositivo.',
+        'You have not made a security backup yet. Your reports are only saved on this device. Create one in Settings → Security backup.',
+        'Aún no has hecho un respaldo de seguridad. Tus reportes solo están guardados en este dispositivo. Créalo en Ajustes → Respaldo de seguridad.',
       );
+  b.hidden = false;
+}
+// ---- Persistent storage ---------------------------------------------------
+// Asks the browser not to delete this app's data when the device is low on space.
+// STORE_OK: true = granted, false = not granted, null = not supported.
+let STORE_OK = null;
+async function askPersist() {
+  try {
+    if (!navigator.storage || !navigator.storage.persist) return;
+    STORE_OK = (await navigator.storage.persisted()) || (await navigator.storage.persist());
+  } catch (e) {
+    STORE_OK = null;
+  }
+  showBackupInfo();
 }
 $('bk-make').onclick = () => createBackup();
 // Restores the settings saved in a backup (types, currencies, colors; employee data only if empty).
@@ -2707,6 +2762,8 @@ startObs();
     S.reports.forEach((r) => putI('items:' + r.id, ITEMS[r.id]));
   }
   render();
+  showBackupReminder();
+  askPersist();
 })();
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});

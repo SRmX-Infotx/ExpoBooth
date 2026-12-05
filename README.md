@@ -18,7 +18,7 @@ Also included: logo.png (the PDF logo, see below).
 
 ## Updating the app
 Replace the files in the repository. Employees can use Settings > Check for updates.
-If devices do not refresh, change `const V='expenses-v61'` in sw.js to a new number.
+If devices do not refresh, change `const V='expenses-v63'` in sw.js to a new number.
 
 ## Notes
 - Reports and files are stored on each device only. Employees should export the PDF and ZIP when a report is finished.
@@ -40,3 +40,6 @@ To publish a new version: add an entry at the top of `RELEASES` in `releases.js`
 Reports live only on the device where they were typed. On the Reports tab, **Save report to file** creates a `.json` file with the whole report (fields, expenses, tickets and invoices). On the Archived tab, **Export all archived reports (ZIP)** puts one `.json` per archived report in a ZIP. Use **Open reports from file (.json / .zip)** on the other device.
 
 Every report has a version number and the date of its last change (shown under the report list). When importing, each report is compared with the one on the device: new reports and newer versions are imported; out-of-date files are flagged (a single file asks before replacing; in a ZIP they are skipped).
+
+## Using the app on a PC
+Open the same address in Chrome, Edge, Safari or Firefox. In Chrome or Edge you can install it with the *Install app* icon in the address bar, so it opens in its own window. Data is saved only in that browser on that PC (like on a phone): use Settings → Security backup and keep the ZIP outside the PC's browser (OneDrive, a network folder). On a PC, files are usually saved with *Download* instead of *Share*.
