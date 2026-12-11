@@ -243,4 +243,5 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 #kioskSettings, #attractSettings { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); column-gap:24px; align-items:end; }
 #kioskSettings > :is(p, small, .check), #attractSettings > :is(p, small, .check) { grid-column:1 / -1; }
 #attractTry { justify-self:start; grid-column:1 / -1; }
+.hoursField.off { opacity:.45; }
 #kioskSettings > label:not(.check), #attractSettings > label:not(.check) { margin:10px 0; }

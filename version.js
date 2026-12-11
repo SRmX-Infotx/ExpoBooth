@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.3',
-  released: '2026-12-11T21:00:00+01:00',
+  version: '1.9.4',
+  released: '2026-12-11T21:05:00+01:00',
   notes: [
+    {
+      version: '1.9.4', date: '2026-12-11',
+      changes: [
+        'New "Only during active hours" switch for attract mode. Off: attract mode runs at any time of day. On: only between Active from and Until.',
+        'The switch starts off. The times you chose are kept for when you turn it on.'
+      ]
+    },
     {
       version: '1.9.3', date: '2026-12-11',
       changes: [

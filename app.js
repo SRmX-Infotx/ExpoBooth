@@ -183,7 +183,9 @@ $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.t
 const MODE_DEFAULTS = {
   kiosk: false, kioskThanks: 'Thank you, {first}! We will be in touch.', kioskIdle: 2,
   attract: false, attractDelay: 3, attractShow: 'videos', attractFrom: '08:00', attractTo: '19:00',
-  attractSeconds: 8, attractSound: false, attractFill: false
+  attractSeconds: 8, attractSound: false, attractFill: false,
+  // Off: attract mode runs at any time of day. On: only between From and Until.
+  attractUseHours: false
 };
 let modes = { ...MODE_DEFAULTS, ...read('modes', {}) };
 function saveModes(changes) {
@@ -216,8 +218,12 @@ function renderModes() {
   $('#attractOn').checked = modes.attract;
   $('#attractDelay').value = String(modes.attractDelay);
   $('#attractShow').value = modes.attractShow;
+  $('#attractUseHours').checked = modes.attractUseHours;
   $('#attractFrom').value = modes.attractFrom;
   $('#attractTo').value = modes.attractTo;
+  // The times only matter when active hours are on.
+  $('#attractFrom').disabled = $('#attractTo').disabled = !modes.attractUseHours;
+  document.querySelectorAll('.hoursField').forEach(f => f.classList.toggle('off', !modes.attractUseHours));
   $('#attractSeconds').value = String(modes.attractSeconds);
   $('#attractSound').checked = modes.attractSound;
   $('#attractFill').checked = modes.attractFill;
@@ -229,7 +235,8 @@ function showAttractStatus() {
   const missing = modes.attractShow === 'videos' && !videos.length ? 'This expo has no videos yet.'
     : modes.attractShow === 'slides' && !slides.length ? 'No PDF presentation is starred for Home yet.'
     : modes.attractShow === 'both' && !videos.length && !slides.length ? 'This expo has no videos or starred PDF presentations yet.' : '';
-  const hours = modes.attractFrom === modes.attractTo ? 'all day' : `between ${modes.attractFrom} and ${modes.attractTo}`;
+  const hours = !modes.attractUseHours || modes.attractFrom === modes.attractTo ? 'at any time of day'
+    : `between ${modes.attractFrom} and ${modes.attractTo}`;
   $('#attractStatus').textContent = !modes.attract ? 'Attract mode is off.'
     : missing ? '⚠ ' + missing + ' Attract mode has nothing to show.'
     : !inAttractHours() ? `⏸ It is now ${nowTime()}, outside the active hours (${modes.attractFrom} to ${modes.attractTo}). Attract mode waits until ${modes.attractFrom}.`
@@ -245,6 +252,7 @@ $('#kioskIdle').onchange = e => saveModes({ kioskIdle: Number(e.target.value) })
 $('#attractOn').onchange = e => { if (!e.target.checked) setAttractLock(false); saveModes({ attract: e.target.checked }); };
 $('#attractDelay').onchange = e => saveModes({ attractDelay: Number(e.target.value) });
 $('#attractShow').onchange = e => saveModes({ attractShow: e.target.value });
+$('#attractUseHours').onchange = e => saveModes({ attractUseHours: e.target.checked });
 $('#attractFrom').onchange = e => saveModes({ attractFrom: e.target.value || MODE_DEFAULTS.attractFrom });
 $('#attractTo').onchange = e => saveModes({ attractTo: e.target.value || MODE_DEFAULTS.attractTo });
 $('#attractSeconds').onchange = e => saveModes({ attractSeconds: Number(e.target.value) });
@@ -273,7 +281,7 @@ function attractContent() {
 const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function inAttractHours() {
   const { attractFrom: from, attractTo: to } = modes, now = nowTime();
-  if (from === to) return true;
+  if (!modes.attractUseHours || from === to) return true;
   return from < to ? now >= from && now < to : now >= from || now < to;   // also works overnight
 }
 

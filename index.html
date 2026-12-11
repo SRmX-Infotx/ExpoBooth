@@ -121,14 +121,15 @@
         <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
         <option value="3">3 minutes without a touch</option><option value="5">5 minutes without a touch</option>
         <option value="10">10 minutes without a touch</option><option value="15">15 minutes without a touch</option></select></label>
-      <label>Active from<input type="time" id="attractFrom"></label>
-      <label>Until<input type="time" id="attractTo"></label>
       <label>Show<select id="attractShow">
         <option value="videos">Demo videos</option><option value="slides">Starred presentations (slideshow)</option>
         <option value="both">Videos, then presentations</option></select></label>
       <label>Each slide stays<select id="attractSeconds">
         <option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option>
         <option value="15">15 seconds</option><option value="20">20 seconds</option></select></label>
+      <label class="check"><input type="checkbox" id="attractUseHours">Only during active hours</label>
+      <label class="hoursField">Active from<input type="time" id="attractFrom"></label>
+      <label class="hoursField">Until<input type="time" id="attractTo"></label>
       <label class="check"><input type="checkbox" id="attractSound">Play the videos with sound</label>
       <label class="check"><input type="checkbox" id="attractFill">Fill the whole screen (the edges of a video that does not match the screen shape are cut off)</label>
       <p id="attractStatus" class="fieldsSummary"></p>
