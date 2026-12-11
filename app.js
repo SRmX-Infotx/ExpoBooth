@@ -1050,7 +1050,7 @@ for (const box of pictureBoxes) {
 
 /* ---------- Home sizes ---------- */
 const SIZE_PARTS = [
-  { key: 'titleSize', attribute: 'title', label: 'Heading (expo name)' },
+  { key: 'titleSize', attribute: 'title', label: 'Title name' },
   { key: 'buttonSize', attribute: 'buttons', label: 'New contact and demo loop buttons' },
   { key: 'slideSize', attribute: 'slides', label: 'Presentation shortcuts' }
 ];
