@@ -6,9 +6,24 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.1',
-  released: '2026-12-11T20:50:00+01:00',
+  version: '1.9.3',
+  released: '2026-12-11T21:00:00+01:00',
   notes: [
+    {
+      version: '1.9.3', date: '2026-12-11',
+      changes: [
+        'Once attract mode has started by itself, the tabs and staff information are hidden for visitors. Staff tap "Staff" and enter the PIN to get them back; they stay until attract mode starts again.',
+        'Attract mode now also starts when the iPad was left on a staff tab, as soon as the set time without a touch has passed.',
+        'The Modes tab says when it is outside the active hours and from what time attract mode will start.'
+      ]
+    },
+    {
+      version: '1.9.2', date: '2026-12-11',
+      changes: [
+        'All one-line boxes and drop-down lists have the same height. The time boxes in Modes are no longer taller and no longer stick out of the box.',
+        'Modes are laid out in columns of equal width: Start after, Active from and Until in one row; Show and Each slide stays in the next.'
+      ]
+    },
     {
       version: '1.9.1', date: '2026-12-11',
       changes: [

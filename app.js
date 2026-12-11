@@ -115,7 +115,8 @@ $('#pinForm').onsubmit = e => {
     unlocked = true;
     lastTouch = Date.now();
     $('#pinDialog').close();
-    applyKiosk();
+    // Staff are back: the tabs stay visible until attract mode starts again.
+    setAttractLock(false);
     pinStep.then();
   } else if (pinStep.mode === 'new') {
     if (!/^\d{4,12}$/.test(value)) return pinFail('Use 4 to 12 digits.');
@@ -162,8 +163,8 @@ function showTab(name) {
   if (LOCKED.includes(name) && pin() && !unlocked) return openPin({ mode: 'check', then: () => showTab(name) });
   // Leaving the staff screens locks them again.
   if (!LOCKED.includes(name)) unlocked = false;
-  // In kiosk mode visitors only use Home, Videos and Presentations.
-  if (kioskActive() && LOCKED.includes(name)) name = 'home';
+  // When locked for visitors, only Home, Videos and Presentations can be used.
+  if (lockedDown() && LOCKED.includes(name)) name = 'home';
   currentTab = name;
   applyKiosk();
   if (name === 'modes') renderModes();
@@ -193,11 +194,15 @@ function saveModes(changes) {
 }
 // Kiosk mode is paused while staff are signed in with the PIN.
 const kioskActive = () => modes.kiosk && !!pin() && !unlocked;
+// Once attract mode has started by itself, the tabs stay hidden for visitors until staff enter the PIN.
+let attractLock = read('attractLock', false);
+function setAttractLock(on) { attractLock = on; write('attractLock', on); applyKiosk(); }
+const lockedDown = () => !!pin() && !unlocked && (modes.kiosk || (modes.attract && attractLock));
 
 function applyKiosk() {
-  const active = kioskActive();
-  document.body.classList.toggle('kiosk', active);
-  $('#staffButton').hidden = !active;
+  document.body.classList.toggle('kiosk', kioskActive());
+  document.body.classList.toggle('lockdown', lockedDown());
+  $('#staffButton').hidden = !lockedDown();
 }
 $('#staffButton').onclick = () => openPin({ mode: 'check', then: () => showTab('modes') });
 
@@ -216,6 +221,10 @@ function renderModes() {
   $('#attractSeconds').value = String(modes.attractSeconds);
   $('#attractSound').checked = modes.attractSound;
   $('#attractFill').checked = modes.attractFill;
+  showAttractStatus();
+}
+
+function showAttractStatus() {
   const { videos, slides } = attractContent();
   const missing = modes.attractShow === 'videos' && !videos.length ? 'This expo has no videos yet.'
     : modes.attractShow === 'slides' && !slides.length ? 'No PDF presentation is starred for Home yet.'
@@ -223,7 +232,8 @@ function renderModes() {
   const hours = modes.attractFrom === modes.attractTo ? 'all day' : `between ${modes.attractFrom} and ${modes.attractTo}`;
   $('#attractStatus').textContent = !modes.attract ? 'Attract mode is off.'
     : missing ? '⚠ ' + missing + ' Attract mode has nothing to show.'
-    : `✓ Starts after ${plural(modes.attractDelay, 'minute')} without a touch, ${hours}.`;
+    : !inAttractHours() ? `⏸ It is now ${nowTime()}, outside the active hours (${modes.attractFrom} to ${modes.attractTo}). Attract mode waits until ${modes.attractFrom}.`
+    : `✓ Starts after ${plural(modes.attractDelay, 'minute')} without a touch, ${hours}. After it starts, the tabs are hidden for visitors until staff enter the PIN.`;
 }
 $('#modesSetPin').onclick = () => openPin({ mode: 'new' });
 $('#kioskOn').onchange = e => {
@@ -232,7 +242,7 @@ $('#kioskOn').onchange = e => {
 };
 $('#kioskThanks').oninput = e => saveModes({ kioskThanks: e.target.value });
 $('#kioskIdle').onchange = e => saveModes({ kioskIdle: Number(e.target.value) });
-$('#attractOn').onchange = e => saveModes({ attract: e.target.checked });
+$('#attractOn').onchange = e => { if (!e.target.checked) setAttractLock(false); saveModes({ attract: e.target.checked }); };
 $('#attractDelay').onchange = e => saveModes({ attractDelay: Number(e.target.value) });
 $('#attractShow').onchange = e => saveModes({ attractShow: e.target.value });
 $('#attractFrom').onchange = e => saveModes({ attractFrom: e.target.value || MODE_DEFAULTS.attractFrom });
@@ -276,6 +286,8 @@ function startAttract(trying = false) {
     return;
   }
   attracting = true;
+  // Started by itself (not as a try): from now on visitors do not see the tabs.
+  if (!trying) setAttractLock(true);
   // Full screen without the title bar, buttons or video controls.
   document.body.classList.add('attracting');
   document.body.classList.toggle('attractFill', modes.attractFill);
@@ -326,11 +338,12 @@ addEventListener('keydown', () => stopAttract(), true);
 
 // Checks every few seconds whether to start attract mode or close a form a visitor left behind.
 setInterval(() => {
+  if (currentTab === 'modes') showAttractStatus();   // keeps the status line up to date
   const idle = Date.now() - lastTouch;
   if (kioskActive() && $('#formDialog').open && !editing && idle > modes.kioskIdle * 60e3) closeForm();
   if (!modes.attract || attracting || idle < modes.attractDelay * 60e3 || !inAttractHours()) return;
   if (document.querySelector('dialog[open]') || !$('#player').hidden || !$('#viewer').hidden) return;
-  if (unlocked && LOCKED.includes(currentTab)) return;   // staff are working
+  // Nobody touched the iPad for the set time, so nobody is working on it, whichever tab is open.
   startAttract();
 }, 5000);
 
@@ -644,11 +657,12 @@ function play(list, index) {
   $('#playerTitle').textContent = title(list[current]);
   video.src = urlFor(list[current]);
   video.muted = attracting && !modes.attractSound;
+  video.toggleAttribute('muted', video.muted);   // iPad lets muted videos start by themselves
   video.controls = !attracting;
   // If the iPad blocks automatic playback, the play control stays available.
   // In attract mode a video that may not start with sound starts without it.
   video.play().catch(() => {
-    if (attracting && !video.muted) { video.muted = true; video.play().catch(() => {}); }
+    if (attracting && !video.muted) { video.muted = true; video.setAttribute('muted', ''); video.play().catch(() => {}); }
   });
 }
 video.onended = () => {

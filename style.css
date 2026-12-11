@@ -204,9 +204,11 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 .staffButton { position:fixed; right:calc(12px + env(safe-area-inset-right)); bottom:calc(12px + env(safe-area-inset-bottom));
   z-index:5; min-height:44px; padding:8px 14px; font-size:15px; opacity:.6; }
 
-/* Visitor kiosk: no tabs, no staff information, a larger form. */
-body.kiosk nav, body.kiosk #notice, body.kiosk #update, body.kiosk #nameExpo, body.kiosk #count, body.kiosk #otherCount,
-body.kiosk #offline, body.kiosk #appVersion, body.kiosk .kioskHide { display:none !important; }
+/* Locked for visitors (kiosk mode, or after attract mode started): no tabs and no staff information. */
+body.lockdown nav, body.lockdown #notice, body.lockdown #update, body.lockdown #nameExpo, body.lockdown #count, body.lockdown #otherCount,
+body.lockdown #offline, body.lockdown #appVersion { display:none !important; }
+/* Visitor kiosk: also a larger, simpler form. */
+body.kiosk .kioskHide { display:none !important; }
 body.kiosk #formDialog { width:min(860px, 96vw); font-size:22px; padding:28px; }
 body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk #formDialog select, body.kiosk #formDialog textarea { font-size:22px; padding:16px; }
 body.kiosk #formDialog .check input { width:34px; height:34px; }
@@ -229,3 +231,16 @@ body.attracting #stage { padding:0; }
 @keyframes breathe { 50% { opacity:.55; } }
 @media (prefers-reduced-motion: reduce) { #attractCatcher span { animation:none; } }
 #modes fieldset > label.check { flex-basis:100%; font-weight:600; }
+
+/* All one-line boxes have the same height; iPad draws date and time boxes taller and wider otherwise. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select {
+  height:52px; min-width:0; max-width:100%; }
+input[type=time], input[type=date] { -webkit-appearance:none; appearance:none; display:block; text-align:left; line-height:1.2; }
+input[type=time]::-webkit-date-and-time-value, input[type=date]::-webkit-date-and-time-value { text-align:left; margin:0; }
+body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk #formDialog select { height:64px; }
+
+/* Modes: a grid with columns of equal width, three on a wide iPad, fewer on a narrow screen. */
+#kioskSettings, #attractSettings { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); column-gap:24px; align-items:end; }
+#kioskSettings > :is(p, small, .check), #attractSettings > :is(p, small, .check) { grid-column:1 / -1; }
+#attractTry { justify-self:start; grid-column:1 / -1; }
+#kioskSettings > label:not(.check), #attractSettings > label:not(.check) { margin:10px 0; }
