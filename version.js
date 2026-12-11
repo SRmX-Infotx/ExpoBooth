@@ -6,9 +6,18 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.5.0',
-  released: '2026-12-11T19:05:00+01:00',
+  version: '1.6.0',
+  released: '2026-12-11T19:15:00+01:00',
   notes: [
+    {
+      version: '1.6.0', date: '2026-12-11',
+      changes: [
+        'The demo loop button on Home plays the videos silently, one after another, while Home is on screen.',
+        'Tapping it opens the full-screen loop with sound, starting with the video the button was showing.',
+        'The button video pauses on the other tabs, while a video or presentation is open, and when the screen is off, to save battery.',
+        'In Low Power Mode the iPad does not play videos by itself; the button then shows the first frame.'
+      ]
+    },
     {
       version: '1.5.0', date: '2026-12-11',
       changes: [

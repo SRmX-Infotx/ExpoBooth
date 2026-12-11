@@ -150,6 +150,7 @@ function showTab(name) {
     b.toggleAttribute('aria-current', b.dataset.tab === name));
   if (name === 'settings') showStorage();
   scrollTo(0, 0);
+  syncPreview();
 }
 $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
 
@@ -274,23 +275,30 @@ $('#deleteExpo').onclick = async () => {
 /* ---------- Lists ---------- */
 function renderFiles() {
   const videos = expoFiles('video');
-  // With videos, the button shows a frame of the first video of the loop and a play sign.
+  // With videos, the button plays them silently one after another, with a play sign on top.
   // Without videos, it explains why the loop cannot start.
   const loop = $('#loop');
-  const first = videos[0];
-  if (!first) {
+  const key = videos.map(f => f.id).join();
+  if (!videos.length) {
     loop.replaceChildren('⟳ Demo loop: add videos first');
     loop.removeAttribute('aria-label');
-    delete loop.dataset.preview;
-  } else if (loop.dataset.preview !== first.id) {
-    loop.replaceChildren(
-      el('video', { className: 'loopPreview', src: urlFor(first) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
-      el('span', { className: 'playSign' }));
+    previewList = [];
+  } else if (loop.dataset.preview !== key) {
+    const preview = el('video', { className: 'loopPreview', preload: 'auto', muted: true, defaultMuted: true, playsInline: true });
+    // iPad only plays by itself when these are attributes, not only properties.
+    preview.setAttribute('muted', '');
+    preview.setAttribute('playsinline', '');
+    preview.onended = () => showPreview(previewIndex + 1);
+    preview.onplaying = () => { previewErrors = 0; };
+    preview.onerror = () => { if (++previewErrors < previewList.length) showPreview(previewIndex + 1); };
+    loop.replaceChildren(preview, el('span', { className: 'playSign' }));
     loop.ariaLabel = 'Play demo loop';
-    loop.dataset.preview = first.id;
+    previewList = videos;
+    showPreview(0);
   }
-  loop.classList.toggle('empty', !first);
-  loop.classList.toggle('preview', !!first);
+  loop.dataset.preview = key;
+  loop.classList.toggle('empty', !videos.length);
+  loop.classList.toggle('preview', !!videos.length);
 
   $('#videoList').replaceChildren(...videos.map((file, index) => el('div', { className: 'card' },
     el('video', { src: urlFor(file) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
@@ -420,6 +428,29 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
 document.addEventListener('click', keepAwake, { once: true });
 
+/* ---------- Silent preview in the demo loop button ---------- */
+let previewList = [], previewIndex = 0, previewErrors = 0;
+
+function showPreview(index) {
+  const preview = $('#loop video');
+  if (!preview || !previewList.length) return;
+  previewIndex = index % previewList.length;
+  // One video simply repeats; several play one after another.
+  preview.loop = previewList.length === 1;
+  preview.src = urlFor(previewList[previewIndex]);
+  syncPreview();
+}
+
+// Plays only while Home is on screen and nothing covers it. This also saves battery.
+// If the iPad refuses to play by itself (for example in Low Power Mode) the first frame stays.
+function syncPreview() {
+  const preview = $('#loop video');
+  if (!preview) return;
+  const visible = !$('#home').hidden && $('#player').hidden && $('#viewer').hidden && !document.hidden;
+  if (visible) preview.play().catch(() => {}); else preview.pause();
+}
+document.addEventListener('visibilitychange', syncPreview);
+
 /* ---------- Video player ---------- */
 const video = $('#video');
 let playlist = [], current = 0, errors = 0;
@@ -428,6 +459,7 @@ function play(list, index) {
   playlist = list;
   current = index % list.length;
   $('#player').hidden = false;
+  syncPreview();
   $('#playerTitle').textContent = title(list[current]);
   video.src = urlFor(list[current]);
   // If the iPad blocks automatic playback, the play control stays available.
@@ -445,11 +477,14 @@ function closePlayer() {
   video.pause();
   video.removeAttribute('src');
   video.load();
+  syncPreview();
 }
 $('#loop').onclick = () => {
   if (!expoFiles('video').length) return showTab('videos');
   errors = 0;
-  play(expoFiles('video'), 0);
+  // Full screen starts with the video the button is showing.
+  const videos = expoFiles('video');
+  play(videos, videos.length === previewList.length ? previewIndex : 0);
 };
 $('#next').onclick = () => play(playlist, current + 1);
 $('#closePlayer').onclick = closePlayer;
@@ -517,6 +552,7 @@ async function openSlides(file) {
   if (extension(file) !== 'pdf') return openElsewhere(file);
   const mine = ++request;
   $('#viewer').hidden = false;
+  syncPreview();
   $('#viewerTitle').textContent = title(file);
   $('#page').textContent = 'Opening…';
   clearCanvas();
@@ -580,6 +616,7 @@ function closeViewer() {
   loading?.destroy();
   loading = pdf = undefined;
   $('#viewer').hidden = true;
+  syncPreview();
 }
 
 // PowerPoint files are handed to PowerPoint or Keynote through the share menu.
