@@ -72,7 +72,7 @@ const newId = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.rand
 /* ---------- Staff PIN ---------- */
 // Keeps visitors out of the contact list. It is a lock on the screen, not encryption:
 // the data itself stays in the browser storage as before.
-const LOCKED = ['contacts', 'stats', 'expos', 'settings'];
+const LOCKED = ['contacts', 'stats', 'expos', 'modes', 'settings'];
 const pin = () => read('pin', '');
 let unlocked = false, lastTouch = Date.now(), pinStep = null;
 addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
@@ -115,6 +115,7 @@ $('#pinForm').onsubmit = e => {
     unlocked = true;
     lastTouch = Date.now();
     $('#pinDialog').close();
+    applyKiosk();
     pinStep.then();
   } else if (pinStep.mode === 'new') {
     if (!/^\d{4,12}$/.test(value)) return pinFail('Use 4 to 12 digits.');
@@ -127,6 +128,7 @@ $('#pinForm').onsubmit = e => {
     unlocked = true;
     $('#pinDialog').close();
     renderPinButtons();
+    renderModes();
     toast('Staff PIN set');
   }
 };
@@ -135,6 +137,8 @@ $('#forgotPin').onclick = () => {
   const typed = prompt('Forgot the PIN? Type RESET to remove it. Contacts are not deleted.');
   if (typed?.trim().toUpperCase() !== 'RESET') return;
   write('pin', '');
+  // Without a PIN, kiosk mode could not be left safely, so it is turned off.
+  saveModes({ kiosk: false });
   $('#pinDialog').close();
   renderPinButtons();
   pinStep.then();
@@ -145,6 +149,7 @@ function renderPinButtons() {
 }
 $('#setPin').onclick = () => openPin({ mode: 'new' });
 $('#clearPin').onclick = () => {
+  if (modes.kiosk) return showError('Turn off kiosk mode in the Modes tab before removing the PIN.');
   if (!confirm('Remove the staff PIN? Anyone using this iPad will be able to see the contacts.')) return;
   write('pin', '');
   renderPinButtons();
@@ -152,10 +157,16 @@ $('#clearPin').onclick = () => {
 };
 
 /* ---------- Tabs ---------- */
+let currentTab = 'home';
 function showTab(name) {
   if (LOCKED.includes(name) && pin() && !unlocked) return openPin({ mode: 'check', then: () => showTab(name) });
   // Leaving the staff screens locks them again.
   if (!LOCKED.includes(name)) unlocked = false;
+  // In kiosk mode visitors only use Home, Videos and Presentations.
+  if (kioskActive() && LOCKED.includes(name)) name = 'home';
+  currentTab = name;
+  applyKiosk();
+  if (name === 'modes') renderModes();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== name; });
   document.querySelectorAll('#tabs button').forEach(b =>
     b.toggleAttribute('aria-current', b.dataset.tab === name));
@@ -166,6 +177,156 @@ function showTab(name) {
   syncPreview();
 }
 $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+
+/* ---------- Modes: visitor kiosk and attract mode (this iPad, staff only) ---------- */
+const MODE_DEFAULTS = {
+  kiosk: false, kioskThanks: 'Thank you, {first}! We will be in touch.', kioskIdle: 2,
+  attract: false, attractDelay: 3, attractShow: 'videos', attractFrom: '08:00', attractTo: '19:00',
+  attractSeconds: 8, attractSound: false
+};
+let modes = { ...MODE_DEFAULTS, ...read('modes', {}) };
+function saveModes(changes) {
+  modes = { ...modes, ...changes };
+  write('modes', modes);
+  applyKiosk();
+  renderModes();
+}
+// Kiosk mode is paused while staff are signed in with the PIN.
+const kioskActive = () => modes.kiosk && !!pin() && !unlocked;
+
+function applyKiosk() {
+  const active = kioskActive();
+  document.body.classList.toggle('kiosk', active);
+  $('#staffButton').hidden = !active;
+}
+$('#staffButton').onclick = () => openPin({ mode: 'check', then: () => showTab('modes') });
+
+function renderModes() {
+  const hasPin = !!pin();
+  $('#modesNeedPin').hidden = hasPin;
+  $('#kioskSettings').disabled = $('#attractSettings').disabled = !hasPin;
+  $('#kioskOn').checked = modes.kiosk;
+  $('#kioskThanks').value = modes.kioskThanks;
+  $('#kioskIdle').value = String(modes.kioskIdle);
+  $('#attractOn').checked = modes.attract;
+  $('#attractDelay').value = String(modes.attractDelay);
+  $('#attractShow').value = modes.attractShow;
+  $('#attractFrom').value = modes.attractFrom;
+  $('#attractTo').value = modes.attractTo;
+  $('#attractSeconds').value = String(modes.attractSeconds);
+  $('#attractSound').checked = modes.attractSound;
+  const { videos, slides } = attractContent();
+  const missing = modes.attractShow === 'videos' && !videos.length ? 'This expo has no videos yet.'
+    : modes.attractShow === 'slides' && !slides.length ? 'No PDF presentation is starred for Home yet.'
+    : modes.attractShow === 'both' && !videos.length && !slides.length ? 'This expo has no videos or starred PDF presentations yet.' : '';
+  const hours = modes.attractFrom === modes.attractTo ? 'all day' : `between ${modes.attractFrom} and ${modes.attractTo}`;
+  $('#attractStatus').textContent = !modes.attract ? 'Attract mode is off.'
+    : missing ? '⚠ ' + missing + ' Attract mode has nothing to show.'
+    : `✓ Starts after ${plural(modes.attractDelay, 'minute')} without a touch, ${hours}.`;
+}
+$('#modesSetPin').onclick = () => openPin({ mode: 'new' });
+$('#kioskOn').onchange = e => {
+  saveModes({ kiosk: e.target.checked });
+  if (e.target.checked) toast('Kiosk mode starts when you leave the staff tabs');
+};
+$('#kioskThanks').oninput = e => saveModes({ kioskThanks: e.target.value });
+$('#kioskIdle').onchange = e => saveModes({ kioskIdle: Number(e.target.value) });
+$('#attractOn').onchange = e => saveModes({ attract: e.target.checked });
+$('#attractDelay').onchange = e => saveModes({ attractDelay: Number(e.target.value) });
+$('#attractShow').onchange = e => saveModes({ attractShow: e.target.value });
+$('#attractFrom').onchange = e => saveModes({ attractFrom: e.target.value || MODE_DEFAULTS.attractFrom });
+$('#attractTo').onchange = e => saveModes({ attractTo: e.target.value || MODE_DEFAULTS.attractTo });
+$('#attractSeconds').onchange = e => saveModes({ attractSeconds: Number(e.target.value) });
+$('#attractSound').onchange = e => saveModes({ attractSound: e.target.checked });
+$('#attractTry').onclick = () => startAttract(true);
+
+// The thank-you screen a visitor sees after saving in kiosk mode.
+function showThanks(contact) {
+  const first = contact.name.split(/\s+/)[0];
+  $('#thanksText').textContent = modes.kioskThanks.replace(/\{first\}/g, first).replace(/\{name\}/g, contact.name);
+  $('#thanks').hidden = false;
+  clearTimeout(showThanks.timer);
+  showThanks.timer = setTimeout(() => { $('#thanks').hidden = true; }, 4000);
+}
+$('#thanks').onclick = () => { $('#thanks').hidden = true; };
+
+/* Attract mode */
+let attracting = false, attractPart = '', slideTimer = null, slideIndex = 0;
+function attractContent() {
+  const videos = expoFiles('video');
+  const slides = currentExpo().pins.map(id => files.find(f => f.id === id))
+    .filter(f => f && extension(f) === 'pdf' && currentExpo().content.includes(f.id));
+  return { videos, slides };
+}
+const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+function inAttractHours() {
+  const { attractFrom: from, attractTo: to } = modes, now = nowTime();
+  if (from === to) return true;
+  return from < to ? now >= from && now < to : now >= from || now < to;   // also works overnight
+}
+
+function startAttract(trying = false) {
+  const { videos, slides } = attractContent();
+  const wantVideos = modes.attractShow !== 'slides', wantSlides = modes.attractShow !== 'videos';
+  const part = wantVideos && videos.length ? 'videos' : wantSlides && slides.length ? 'slides' : '';
+  if (!part) {
+    if (trying) showError('Attract mode has nothing to show: import videos or star a PDF presentation for Home.');
+    return;
+  }
+  attracting = true;
+  showTab('home');
+  $('#attractCatcher').hidden = false;
+  playAttractPart(part);
+}
+
+function playAttractPart(part) {
+  const { videos, slides } = attractContent();
+  attractPart = part;
+  clearInterval(slideTimer);
+  if (part === 'videos') {
+    if (!$('#viewer').hidden) closeViewer();
+    errors = 0;
+    play(videos, 0);
+  } else {
+    if (!$('#player').hidden) closePlayer();
+    slideIndex = 0;
+    openSlides(slides[0]);
+    slideTimer = setInterval(nextAttractSlide, modes.attractSeconds * 1000);
+  }
+}
+
+// Turns the page; after the last page the next presentation comes, then the videos again if both are shown.
+function nextAttractSlide() {
+  if (!pdf) return;
+  if (page < pdf.numPages) return go(1);
+  const { videos, slides } = attractContent();
+  slideIndex++;
+  if (slideIndex >= slides.length && modes.attractShow === 'both' && videos.length) return playAttractPart('videos');
+  openSlides(slides[slideIndex % slides.length]);
+}
+
+function stopAttract() {
+  if (!attracting) return;
+  attracting = false;
+  clearInterval(slideTimer);
+  $('#attractCatcher').hidden = true;
+  if (!$('#player').hidden) closePlayer();
+  if (!$('#viewer').hidden) closeViewer();
+  showTab('home');
+}
+// The first touch only stops attract mode; it does not press anything underneath.
+$('#attractCatcher').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); stopAttract(); });
+addEventListener('keydown', () => stopAttract(), true);
+
+// Checks every few seconds whether to start attract mode or close a form a visitor left behind.
+setInterval(() => {
+  const idle = Date.now() - lastTouch;
+  if (kioskActive() && $('#formDialog').open && !editing && idle > modes.kioskIdle * 60e3) closeForm();
+  if (!modes.attract || attracting || idle < modes.attractDelay * 60e3 || !inAttractHours()) return;
+  if (document.querySelector('dialog[open]') || !$('#player').hidden || !$('#viewer').hidden) return;
+  if (unlocked && LOCKED.includes(currentTab)) return;   // staff are working
+  startAttract();
+}, 5000);
 
 /* ---------- Expos ---------- */
 // An expo remembers its files (ids), shortcuts, settings and pictures.
@@ -476,10 +637,20 @@ function play(list, index) {
   syncPreview();
   $('#playerTitle').textContent = title(list[current]);
   video.src = urlFor(list[current]);
+  video.muted = attracting && !modes.attractSound;
   // If the iPad blocks automatic playback, the play control stays available.
-  video.play().catch(() => {});
+  // In attract mode a video that may not start with sound starts without it.
+  video.play().catch(() => {
+    if (attracting && !video.muted) { video.muted = true; video.play().catch(() => {}); }
+  });
 }
-video.onended = () => play(playlist, current + 1);
+video.onended = () => {
+  // In attract mode with both, the presentations follow after the last video.
+  if (attracting && modes.attractShow === 'both' && current === playlist.length - 1 && attractContent().slides.length) {
+    return playAttractPart('slides');
+  }
+  play(playlist, current + 1);
+};
 video.onplaying = () => { errors = 0; };
 video.onerror = () => {
   if ($('#player').hidden) return;
@@ -859,7 +1030,9 @@ function openForm(contact = null, preset = {}) {
   editing = contact;
   emailTouched = !!contact;
   // An unfinished new contact comes back if the app was closed.
-  const data = contact ?? read('draft', null) ?? { priority: currentExpo().settings.priority, interests: [], ...preset };
+  // In kiosk mode an unfinished form is never shown to the next visitor.
+  const draft = kioskActive() ? null : read('draft', null);
+  const data = contact ?? draft ?? { priority: currentExpo().settings.priority, interests: [], ...preset };
   form.reset();
   for (const name of ['name', 'company', 'role', 'email', 'phone', 'notes', 'priority']) {
     field(name).value = data[name] ?? '';
@@ -887,7 +1060,7 @@ function openForm(contact = null, preset = {}) {
 field('email').addEventListener('blur', () => { emailTouched = true; checkForm(); });
 form.oninput = () => {
   checkForm();
-  if (!editing) write('draft', values());
+  if (!editing && !kioskActive()) write('draft', values());
 };
 form.onchange = e => {
   if (e.target.name !== 'folder') return;
@@ -925,7 +1098,7 @@ form.onsubmit = async e => {
   const record = {
     id: editing?.id ?? newId(), created: editing?.created ?? Date.now(),
     event: editing?.event ?? expoName(field('folder').value),
-    staff: editing?.staff ?? findExpo(field('folder').value).settings.staff,
+    staff: editing?.staff ?? (kioskActive() ? 'Visitor kiosk' : findExpo(field('folder').value).settings.staff),
     consentText: editing?.consentText || $('#consentText').textContent, ...values(),
     photo: formPhoto ?? undefined, followedUp: editing?.followedUp, exported: false
   };
@@ -934,6 +1107,7 @@ form.onsubmit = async e => {
     contacts = [...contacts.filter(c => c.id !== record.id), record];
     closeForm();
     renderContacts();
+    if (kioskActive()) return showThanks(record);
     if (another) openForm(null, { folder: record.folder });
     toast(`✓ Saved: ${record.name}`);
   } catch (error) { formFailed(error); checkForm(); }

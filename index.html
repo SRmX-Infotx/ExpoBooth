@@ -20,6 +20,7 @@
   <button data-tab="contacts">Contacts</button>
   <button data-tab="stats">Statistics</button>
   <button data-tab="expos">Expos</button>
+  <button data-tab="modes">Modes</button>
   <button data-tab="settings">Settings</button>
 </nav>
 <p id="banner" role="alert" hidden></p>
@@ -95,6 +96,43 @@
     <header><h1>Booth statistics</h1></header>
     <div id="statsBar" class="chips" aria-label="Which contacts to count"></div>
     <div id="statsBody"></div>
+  </section>
+
+  <section id="modes" hidden>
+    <h1>Modes</h1>
+    <p class="muted">Modes apply to this iPad. Only staff can change them: this tab always asks for the staff PIN.</p>
+    <div id="modesNeedPin" class="callout" hidden>
+      <p><strong>Set a staff PIN first.</strong> Without a PIN, visitors could change the modes or leave kiosk mode.</p>
+      <button type="button" id="modesSetPin" class="primary">Set staff PIN</button>
+    </div>
+    <fieldset id="kioskSettings"><legend>Visitor kiosk mode</legend>
+      <p class="muted">Visitors fill in the contact form themselves, in large print. The tabs are hidden. To get them back, staff tap “Staff” in the bottom corner and enter the PIN.</p>
+      <label class="check"><input type="checkbox" id="kioskOn">Kiosk mode on</label>
+      <label>Thank-you message after saving<input id="kioskThanks" autocomplete="off"></label>
+      <label>Close an unfinished form after<select id="kioskIdle">
+        <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
+        <option value="5">5 minutes without a touch</option></select></label>
+      <small>Visitors do not see the expo, priority, notes, photo or other contacts, and an unfinished form never shows to the next visitor. Their contacts appear as “Visitor kiosk” under Captured by.</small>
+    </fieldset>
+    <fieldset id="attractSettings"><legend>Attract mode</legend>
+      <p class="muted">When nobody touches the iPad, it plays the demo videos or shows the presentations starred for Home, full screen. A touch brings back Home.</p>
+      <label class="check"><input type="checkbox" id="attractOn">Attract mode on</label>
+      <label>Start after<select id="attractDelay">
+        <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
+        <option value="3">3 minutes without a touch</option><option value="5">5 minutes without a touch</option>
+        <option value="10">10 minutes without a touch</option><option value="15">15 minutes without a touch</option></select></label>
+      <label>Show<select id="attractShow">
+        <option value="videos">Demo videos</option><option value="slides">Starred presentations (slideshow)</option>
+        <option value="both">Videos, then presentations</option></select></label>
+      <label>Active from<input type="time" id="attractFrom"></label>
+      <label>Until<input type="time" id="attractTo"></label>
+      <label>Each slide stays<select id="attractSeconds">
+        <option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option>
+        <option value="15">15 seconds</option><option value="20">20 seconds</option></select></label>
+      <label class="check"><input type="checkbox" id="attractSound">Play the videos with sound</label>
+      <p id="attractStatus" class="fieldsSummary"></p>
+      <button type="button" id="attractTry">Start now to try it</button>
+    </fieldset>
   </section>
 
   <section id="expos" hidden>
@@ -187,7 +225,7 @@
 <dialog id="formDialog">
   <form id="form" novalidate>
     <h2 id="formTitle">New contact</h2>
-    <label>Expo<select name="folder"></select></label>
+    <label class="kioskHide">Expo<select name="folder"></select></label>
     <label>Full name *<input name="name" autocomplete="off" autocapitalize="words"></label>
     <div class="two">
       <label>Company<input name="company" autocomplete="off"></label>
@@ -196,30 +234,30 @@
         <small id="emailError" class="fieldError" hidden>Check the email address, for example name@company.com</small></label>
       <label>Phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
     </div>
-    <p id="duplicate" class="warn" hidden>This email is already registered.</p>
+    <p id="duplicate" class="warn kioskHide" hidden>This email is already registered.</p>
     <fieldset id="extraFields" hidden><legend>More details</legend></fieldset>
-    <fieldset class="cardPhoto"><legend>Card or badge photo</legend>
+    <fieldset class="cardPhoto kioskHide"><legend>Card or badge photo</legend>
       <button type="button" id="photoPreviewButton" class="photoButton" hidden aria-label="Show the photo larger"><img id="photoPreview" alt="Photo of the business card or badge"></button>
       <label class="button plain">📷 <span id="photoLabel">Add photo</span><input id="photoInput" type="file" accept="image/*"></label>
       <button type="button" id="removePhoto" hidden>Remove photo</button>
     </fieldset>
     <fieldset id="interests"><legend>Interested in</legend></fieldset>
-    <fieldset><legend>Priority</legend>
+    <fieldset class="kioskHide"><legend>Priority</legend>
       <label class="check"><input type="radio" name="priority" value="High">High</label>
       <label class="check"><input type="radio" name="priority" value="Normal">Normal</label>
       <label class="check"><input type="radio" name="priority" value="Low">Low</label>
     </fieldset>
-    <label>Notes<textarea name="notes" rows="3"></textarea></label>
+    <label class="kioskHide">Notes<textarea name="notes" rows="3"></textarea></label>
     <label class="check consent"><input type="checkbox" name="consent"><span id="consentText"></span></label>
-    <p id="followInfo" class="muted" hidden></p>
+    <p id="followInfo" class="muted kioskHide" hidden></p>
     <p id="formHint" class="muted">To save you need a name, an email or phone, and consent.</p>
     <p id="formError" class="warn" role="alert" hidden></p>
     <div class="actions">
-      <button type="button" id="delete" class="danger">Delete</button>
-      <button type="button" id="followUp" hidden>✉ Follow up</button>
+      <button type="button" id="delete" class="danger kioskHide">Delete</button>
+      <button type="button" id="followUp" class="kioskHide" hidden>✉ Follow up</button>
       <span></span>
       <button type="button" id="cancel">Cancel</button>
-      <button type="submit" id="saveNext" value="next">Save &amp; add another</button>
+      <button type="submit" id="saveNext" value="next" class="kioskHide">Save &amp; add another</button>
       <button type="submit" id="save" class="primary">Save</button>
     </div>
   </form>
@@ -282,6 +320,10 @@
     </div>
   </form>
 </dialog>
+
+<button type="button" id="staffButton" class="staffButton" hidden>🔒 Staff</button>
+<div id="thanks" class="overlay" role="status" hidden><p id="thanksText"></p></div>
+<div id="attractCatcher" hidden><span>Touch the screen to start</span></div>
 
 <div id="player" class="overlay" hidden>
   <div class="bar"><span id="playerTitle"></span><button id="next">Next</button><button id="closePlayer">Close</button></div>

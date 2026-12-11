@@ -6,9 +6,18 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.8.3',
-  released: '2026-12-11T20:20:00+01:00',
+  version: '1.9.0',
+  released: '2026-12-11T20:45:00+01:00',
   notes: [
+    {
+      version: '1.9.0', date: '2026-12-11',
+      changes: [
+        'New Modes tab for staff only. It always asks for the staff PIN, and the modes can only be turned on once a PIN is set.',
+        'Visitor kiosk mode: visitors fill in a larger, simpler form themselves, then see a thank-you screen. The tabs and staff information are hidden; staff tap "Staff" in the corner and enter the PIN. An unfinished form is closed after a set time and never shown to the next visitor.',
+        'Attract mode: after a set time without a touch, the iPad plays the demo videos or a slideshow of the starred PDF presentations, or both, full screen. It runs only between the hours you choose. A touch brings back Home.',
+        'Kiosk contacts appear as "Visitor kiosk" under Captured by in Statistics.'
+      ]
+    },
     {
       version: '1.8.3', date: '2026-12-11',
       changes: [
