@@ -211,6 +211,7 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 /* Locked for visitors (kiosk mode, or after attract mode started): no tabs and no staff information. */
 body.lockdown nav, body.lockdown #notice, body.lockdown #update, body.lockdown #nameExpo, body.lockdown #count, body.lockdown #otherCount,
 body.lockdown #offline, body.lockdown #appVersion { display:none !important; }
+body.noUpdateBar #update { display:none !important; }
 /* Visitor kiosk: also a larger, simpler form. */
 body.kiosk .kioskHide { display:none !important; }
 body.kiosk #formDialog { width:min(860px, 96vw); font-size:22px; padding:28px; }

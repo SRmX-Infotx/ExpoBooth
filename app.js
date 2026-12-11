@@ -201,9 +201,13 @@ let attractLock = read('attractLock', false);
 function setAttractLock(on) { attractLock = on; write('attractLock', on); applyKiosk(); }
 const lockedDown = () => !!pin() && !unlocked && (modes.kiosk || (modes.attract && attractLock));
 
+// With kiosk or attract mode on, visitors never see the update bar; staff update from Settings.
+const updateBarAllowed = () => unlocked || !(modes.kiosk || modes.attract || attracting);
+
 function applyKiosk() {
   document.body.classList.toggle('kiosk', kioskActive());
   document.body.classList.toggle('lockdown', lockedDown());
+  document.body.classList.toggle('noUpdateBar', !updateBarAllowed());
   $('#staffButton').hidden = !lockedDown();
 }
 $('#staffButton').onclick = () => openPin({ mode: 'check', then: () => showTab('modes') });
@@ -1830,7 +1834,8 @@ async function checkForUpdates(manual) {
       return say(`You have the latest version (${RELEASE.version}). Checked ${localDate(Date.now())}.`);
     }
     offerUpdate(latest);
-    say(`Version ${latest} is available. Tap "Update now" or the bar at the top of the screen.`);
+    say(modes.kiosk || modes.attract ? `Version ${latest} is available. Tap "Update now".`
+      : `Version ${latest} is available. Tap "Update now" or the bar at the top of the screen.`);
   } catch (error) { say('Could not check for updates: ' + error.message + '.'); }
 }
 
