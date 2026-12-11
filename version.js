@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.4',
-  released: '2026-12-11T21:05:00+01:00',
+  version: '1.9.5',
+  released: '2026-12-11T21:10:00+01:00',
   notes: [
+    {
+      version: '1.9.5', date: '2026-12-11',
+      changes: [
+        'When the demo loop plays, the video name and the Next and Close buttons fade out after 5 seconds. Tap the video to show them again.',
+        'They stay visible while the video is paused, and they float over the video so it no longer changes size.'
+      ]
+    },
     {
       version: '1.9.4', date: '2026-12-11',
       changes: [

@@ -660,6 +660,8 @@ function play(list, index) {
   if (!list.length) return;
   playlist = list;
   current = index % list.length;
+  // The bar shows when the player opens, not again at every next video.
+  if ($('#player').hidden) showPlayerBar();
   $('#player').hidden = false;
   syncPreview();
   $('#playerTitle').textContent = title(list[current]);
@@ -701,6 +703,26 @@ $('#loop').onclick = () => {
   play(videos, videos.length === previewList.length ? previewIndex : 0);
 };
 $('#next').onclick = () => play(playlist, current + 1);
+
+// The name, Next and Close fade out after 5 seconds; a tap on the video brings them back.
+// While the video is paused they stay, so it is clear how to continue or close.
+let barTimer;
+function hideBarLater() {
+  clearTimeout(barTimer);
+  barTimer = setTimeout(() => { if (!video.paused) $('#player').classList.add('barHidden'); }, 5000);
+}
+function showPlayerBar() {
+  $('#player').classList.remove('barHidden');
+  hideBarLater();
+}
+$('#player').addEventListener('pointerdown', showPlayerBar);
+// Paused by the visitor: the bar stays. (A video that simply ended is followed by the next one.)
+video.addEventListener('pause', () => {
+  if (video.ended) return;
+  clearTimeout(barTimer);
+  $('#player').classList.remove('barHidden');
+});
+video.addEventListener('play', () => { if (!$('#player').classList.contains('barHidden')) hideBarLater(); });
 $('#closePlayer').onclick = closePlayer;
 
 /* ---------- Presentations ---------- */
