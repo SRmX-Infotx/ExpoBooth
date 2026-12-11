@@ -151,7 +151,7 @@ function renderPinButtons() {
 $('#setPin').onclick = () => openPin({ mode: 'new' });
 $('#clearPin').onclick = () => {
   if (modes.kiosk) return showError('Turn off kiosk mode in the Modes tab before removing the PIN.');
-  if (!confirm('Remove the staff PIN? Anyone using this iPad will be able to see the contacts.')) return;
+  if (!confirm('Remove the staff PIN? Anyone using this device will be able to see the contacts.')) return;
   write('pin', '');
   renderPinButtons();
   toast('Staff PIN removed');
@@ -179,7 +179,7 @@ function showTab(name) {
 }
 $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
 
-/* ---------- Modes: visitor kiosk and attract mode (this iPad, staff only) ---------- */
+/* ---------- Modes: visitor kiosk and attract mode (this device, staff only) ---------- */
 const MODE_DEFAULTS = {
   kiosk: false, kioskThanks: 'Thank you, {first}! We will be in touch.', kioskIdle: 2,
   attract: false, attractDelay: 3, attractShow: 'videos', attractFrom: '08:00', attractTo: '19:00',
@@ -469,7 +469,7 @@ $('#deleteExpo').onclick = async () => {
   if (count) return showError(`This expo has ${plural(count, 'contact')}. Export them, then move or delete them before deleting the expo.`);
   const unused = [...new Set([...expo.content, ...Object.values(expo.pictures)])]
     .filter(id => !usedElsewhere(id, expo.id));
-  if (!confirm(`Delete the expo "${expo.name}"?\n\n${unused.length} files and pictures used only by this expo will be deleted from the iPad.`)) return;
+  if (!confirm(`Delete the expo "${expo.name}"?\n\n${unused.length} files and pictures used only by this expo will be deleted from this device.`)) return;
   try {
     await change('files', [], [expo.id, ...unused]);
     unused.forEach(forgetUrl);
@@ -510,7 +510,7 @@ function renderFiles() {
     el('video', { src: urlFor(file) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
     el('button', { className: 'tile play', textContent: '▶ ' + title(file), onclick: () => play(videos, index) }),
     el('button', { className: 'danger', textContent: 'Remove', onclick: () => removeFile(file) }))));
-  if (!videos.length) $('#videoList').append(el('p', { textContent: 'No videos in this expo. Import videos or add them from this iPad.' }));
+  if (!videos.length) $('#videoList').append(el('p', { textContent: 'No videos in this expo. Import videos or add them from this device.' }));
 
   const slides = expoFiles('slides');
   const pins = currentExpo().pins;
@@ -522,7 +522,7 @@ function renderFiles() {
     el('button', { className: 'grow', onclick: () => openSlides(file) },
       title(file), el('small', { textContent: extension(file).toUpperCase() })),
     el('button', { className: 'danger', textContent: 'Remove', onclick: () => removeFile(file) }))));
-  if (!slides.length) $('#slideList').append(el('p', { textContent: 'No presentations in this expo. Import files or add them from this iPad.' }));
+  if (!slides.length) $('#slideList').append(el('p', { textContent: 'No presentations in this expo. Import files or add them from this device.' }));
 
   const pinned = pins.map(id => slides.find(f => f.id === id)).filter(Boolean);
   $('#pinned').replaceChildren(...pinned.map(file => {
@@ -593,7 +593,7 @@ function openLibrary(kind) {
   const available = sortedFiles(kind).filter(f => !currentExpo().content.includes(f.id));
   $('#libraryList').replaceChildren(...available.map(f => el('label', { className: 'check' },
     el('input', { type: 'checkbox', value: f.id }), f.name)));
-  if (!available.length) $('#libraryList').append(el('p', { textContent: 'There are no other files on this iPad to add.' }));
+  if (!available.length) $('#libraryList').append(el('p', { textContent: 'There are no other files on this device to add.' }));
   $('#libraryDialog').showModal();
 }
 $('#existingVideo').onclick = () => openLibrary('video');
@@ -615,7 +615,7 @@ async function removeFile(file) {
   const expo = currentExpo();
   const shared = usedElsewhere(file.id, expo.id);
   const message = shared ? 'It stays in the other expos that use it.'
-    : 'No other expo uses it, so it will be deleted from the iPad.';
+    : 'No other expo uses it, so it will be deleted from this device.';
   if (!confirm(`Remove "${file.name}" from ${expo.name}?\n\n${message}`)) return;
   try {
     await updateExpo(expo.id, e => {
@@ -964,7 +964,7 @@ function renderContacts() {
   $('#export').textContent = { expo: 'Export this expo (CSV)', none: 'Export unassigned (CSV)', all: 'Export all (CSV)' }[view];
   const exported = listed.filter(c => c.exported).length;
   $('#clearExported').hidden = !exported;
-  $('#clearExported').textContent = `Delete ${plural(exported, 'exported contact')} from this iPad`;
+  $('#clearExported').textContent = `Delete ${plural(exported, 'exported contact')} from this device`;
   remindExport();
   if (!$('#stats').hidden) renderStats();
 }
@@ -980,7 +980,7 @@ $('#notice').onclick = () => { view = 'all'; renderContacts(); showTab('contacts
 
 $('#clearExported').onclick = async () => {
   const gone = inView().filter(c => c.exported);
-  if (!confirm(`Delete ${plural(gone.length, 'exported contact')} from this iPad?\n\n` +
+  if (!confirm(`Delete ${plural(gone.length, 'exported contact')} from this device?\n\n` +
     'After this they exist only in the CSV files you saved. This cannot be undone.')) return;
   try {
     await change('contacts', [], gone.map(c => c.id));
@@ -1209,7 +1209,7 @@ async function shrinkPhoto(file) {
       canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('no picture')), 'image/jpeg', 0.85));
   } catch {
     if (file.type.startsWith('image/')) return file;
-    throw new Error('This file is not a picture the iPad can show.');
+    throw new Error('This file is not a picture this device can show.');
   }
 }
 
@@ -1494,7 +1494,7 @@ async function importContacts(file) {
 
   const notes = [
     newExpos.length && `New expos: ${newExpos.map(e => e.name).join(', ')}`,
-    repeated && `${repeated} already on this iPad or repeated (skipped)`,
+    repeated && `${repeated} already on this device or repeated (skipped)`,
     unnamed && `${unnamed} without a name (skipped)`,
     undated && `${undated} with an unreadable date (today's date will be used)`
   ].filter(Boolean).join('\n');
@@ -1566,7 +1566,7 @@ async function choosePicture(slot, input) {
     await setPicture(expoId, slot, { id: newId(), kind: 'picture', name: source.name, blob: source });
     renderPictures();
   } catch (error) {
-    showError(error.name === 'EncodingError' ? 'This file is not a picture the iPad can show.'
+    showError(error.name === 'EncodingError' ? 'This file is not a picture this device can show.'
       : 'Could not save the picture: ' + error.message);
   } finally {
     URL.revokeObjectURL(test);
@@ -1714,6 +1714,25 @@ document.querySelectorAll('[data-color]').forEach(input => {
 $('#autoBackground').onchange = e => setColors({ background: e.target.checked ? '' : $('[data-color=background]').value });
 $('#resetColors').onclick = () => setColors({ accent: DEFAULTS.accent, accent2: DEFAULTS.accent2, background: '' });
 
+/* ---------- Settings categories ---------- */
+const SETTINGS_GROUPS = ['form', 'follow', 'home', 'colors', 'device'];
+function showSettingsGroup(name) {
+  if (!SETTINGS_GROUPS.includes(name)) name = 'form';
+  write('settingsGroup', name);   // the category opened last comes back next time
+  document.querySelectorAll('.settingsGroup').forEach(group => { group.hidden = group.dataset.group !== name; });
+  document.querySelectorAll('#settingsNav button').forEach(button => {
+    button.setAttribute('aria-selected', String(button.dataset.group === name));
+  });
+  $('#settingsScope').hidden = name === 'device';
+  $('#deviceScope').hidden = name !== 'device';
+  fitAll($('#settings'));
+}
+$('#settingsNav').onclick = e => {
+  const button = e.target.closest('button');
+  if (button) { showSettingsGroup(button.dataset.group); scrollTo(0, 0); }
+};
+showSettingsGroup(read('settingsGroup', 'form'));
+
 /* ---------- Settings and start ---------- */
 function renderSettings() {
   $('#settingsFor').textContent = currentExpo().name;
@@ -1780,7 +1799,7 @@ async function showStorage() {
 // Safari can clear the data of a website that is not on the Home Screen after some days without use.
 // navigator.standalone exists only in Safari on iPad and iPhone.
 const notInstalled = () => navigator.standalone === false;
-const HOME_SCREEN_TIP = 'Add ExpoBooth to the Home Screen (Share › Add to Home Screen) and use it from there, so the iPad keeps your contacts';
+const HOME_SCREEN_TIP = 'Add ExpoBooth to the Home Screen (Share › Add to Home Screen) and use it from there, so the iPad or iPhone keeps your contacts';
 
 /* ---------- Version and updates ---------- */
 const RELEASE = self.EXPOBOOTH_RELEASE;

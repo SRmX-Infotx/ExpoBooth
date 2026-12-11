@@ -4,11 +4,20 @@
 //   1. raise `version` (for example 1.3.0 → 1.3.1 for a fix, 1.4.0 for a new feature),
 //   2. set `released` to the date and time of the upload,
 //   3. add the release notes at the top of `notes`.
-// The iPads compare this number with their own and offer the update.
+// The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.6',
-  released: '2026-12-11T21:15:00+01:00',
+  version: '1.9.7',
+  released: '2026-12-11T21:20:00+01:00',
   notes: [
+    {
+      version: '1.9.7', date: '2026-12-11',
+      changes: [
+        'The app no longer says "iPad" where it means any device: for example "This device" in Settings and "Add from this device".',
+        'Settings are split into categories: Contact form, Follow-up, Home page, Colors and This device. Tap a category at the top to see its settings.',
+        'This device holds the staff PIN, storage, version, updates and release notes. These apply to the device, the others to the selected expo.',
+        'The category you opened last comes back next time.'
+      ]
+    },
     {
       version: '1.9.6', date: '2026-12-11',
       changes: [
@@ -33,7 +42,7 @@ self.EXPOBOOTH_RELEASE = {
       version: '1.9.3', date: '2026-12-11',
       changes: [
         'Once attract mode has started by itself, the tabs and staff information are hidden for visitors. Staff tap "Staff" and enter the PIN to get them back; they stay until attract mode starts again.',
-        'Attract mode now also starts when the iPad was left on a staff tab, as soon as the set time without a touch has passed.',
+        'Attract mode now also starts when the device was left on a staff tab, as soon as the set time without a touch has passed.',
         'The Modes tab says when it is outside the active hours and from what time attract mode will start.'
       ]
     },
@@ -48,7 +57,7 @@ self.EXPOBOOTH_RELEASE = {
       version: '1.9.1', date: '2026-12-11',
       changes: [
         'Attract mode plays the videos on the whole screen, without the video name, the Next and Close buttons or the playback controls. Slides are shown the same way.',
-        'New option in Modes: "Fill the whole screen" zooms videos that do not match the screen shape (for example portrait videos on a landscape iPad) and cuts off their edges. By default the whole video stays visible.'
+        'New option in Modes: "Fill the whole screen" zooms videos that do not match the screen shape (for example portrait videos on a landscape screen) and cuts off their edges. By default the whole video stays visible.'
       ]
     },
     {
@@ -56,7 +65,7 @@ self.EXPOBOOTH_RELEASE = {
       changes: [
         'New Modes tab for staff only. It always asks for the staff PIN, and the modes can only be turned on once a PIN is set.',
         'Visitor kiosk mode: visitors fill in a larger, simpler form themselves, then see a thank-you screen. The tabs and staff information are hidden; staff tap "Staff" in the corner and enter the PIN. An unfinished form is closed after a set time and never shown to the next visitor.',
-        'Attract mode: after a set time without a touch, the iPad plays the demo videos or a slideshow of the starred PDF presentations, or both, full screen. It runs only between the hours you choose. A touch brings back Home.',
+        'Attract mode: after a set time without a touch, the device plays the demo videos or a slideshow of the starred PDF presentations, or both, full screen. It runs only between the hours you choose. A touch brings back Home.',
         'Kiosk contacts appear as "Visitor kiosk" under Captured by in Statistics.'
       ]
     },
@@ -128,7 +137,7 @@ self.EXPOBOOTH_RELEASE = {
         'The demo loop button on Home plays the videos silently, one after another, while Home is on screen.',
         'Tapping it opens the full-screen loop with sound, starting with the video the button was showing.',
         'The button video pauses on the other tabs, while a video or presentation is open, and when the screen is off, to save battery.',
-        'In Low Power Mode the iPad does not play videos by itself; the button then shows the first frame.'
+        'In Low Power Mode, an iPad or iPhone does not play videos by itself; the button then shows the first frame.'
       ]
     },
     {
@@ -142,7 +151,7 @@ self.EXPOBOOTH_RELEASE = {
       version: '1.4.1', date: '2026-12-11',
       changes: [
         'Fixed: tapping the blue update bar reloaded the old version instead of installing the new one.',
-        'Updates now always download fresh files, even when the iPad still keeps copies of the old ones.',
+        'Updates now always download fresh files, even when the device still keeps copies of the old ones.',
         'If an update cannot be downloaded, the bar says so instead of silently reloading.'
       ]
     },
@@ -159,7 +168,7 @@ self.EXPOBOOTH_RELEASE = {
       version: '1.3.0', date: '2026-12-11',
       changes: [
         'The app version and the date and time of the last update are shown at the bottom of every page.',
-        'Settings › About this app shows the version and these release notes.',
+        'Settings › This device › About this app shows the version and these release notes.',
         'New "Check for updates" button in Settings.',
         'The app also checks by itself when it opens (at most once an hour) and shows a bar at the top of the screen when a new version is available. Tap the bar to update.'
       ]
@@ -178,7 +187,7 @@ self.EXPOBOOTH_RELEASE = {
         '"Save & add another" button and a "Saved" message on the contact form.',
         'The contact form says exactly what is still missing, and a wrong email is marked in red.',
         'Reminder for contacts from earlier days that were never exported.',
-        'Warning when the app is not on the Home Screen, where the iPad keeps the data safer.',
+        'Warning when the app is not on the Home Screen, where the iPad or iPhone keeps the data safer.',
         'Button to delete contacts that were already exported.',
         'Smaller fixes: demo loop hint, "1 contact" wording, link to rename the first expo, scrolling tabs on narrow screens.'
       ]

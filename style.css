@@ -78,7 +78,8 @@ textarea { resize:vertical; overflow:hidden; field-sizing:content; min-height:3.
 #stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; touch-action:none; padding-bottom:env(safe-area-inset-bottom); overflow:hidden; }
 .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
 .chips button { overflow-wrap:anywhere; }
-.chips button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); }
+.settingsNav { margin:4px 0 8px; }
+.settingsNav button[aria-selected=true], .chips button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); }
 .expoRow { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
 .expoRow label { display:flex; align-items:center; gap:8px; margin:0; font-weight:600; }
 .expoRow select { margin:0; width:auto; max-width:60vw; min-height:48px; }
@@ -250,3 +251,7 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 #attractTry { justify-self:start; grid-column:1 / -1; }
 .hoursField.off { opacity:.45; }
 #kioskSettings > label:not(.check), #attractSettings > label:not(.check) { margin:10px 0; }
+
+/* Settings categories */
+.settingsGroup > h2 { margin:18px 0 6px; }
+#settingsScope, #deviceScope { margin:4px 0 0; }

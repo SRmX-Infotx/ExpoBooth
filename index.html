@@ -62,7 +62,7 @@
 
   <section id="videos" hidden>
     <header><h1>Demo videos</h1>
-      <span><button id="existingVideo">Add from this iPad</button>
+      <span><button id="existingVideo">Add from this device</button>
         <label class="button">Import videos<input id="addVideo" type="file" accept="video/*,.mp4,.mov,.m4v" multiple></label></span>
     </header>
     <p class="muted">Expo: <strong class="expoName"></strong></p>
@@ -71,7 +71,7 @@
 
   <section id="slides" hidden>
     <header><h1>Presentations</h1>
-      <span><button id="existingSlides">Add from this iPad</button>
+      <span><button id="existingSlides">Add from this device</button>
         <label class="button">Import files<input id="addSlides" type="file" accept=".pdf,.ppt,.pptx" multiple></label></span>
     </header>
     <p class="muted">Tap ☆ to show a presentation on Home. PDF opens here; PowerPoint opens in another app.</p>
@@ -100,7 +100,7 @@
 
   <section id="modes" hidden>
     <h1>Modes</h1>
-    <p class="muted">Modes apply to this iPad. Only staff can change them: this tab always asks for the staff PIN.</p>
+    <p class="muted">Modes apply to this device. Only staff can change them: this tab always asks for the staff PIN.</p>
     <div id="modesNeedPin" class="callout" hidden>
       <p><strong>Set a staff PIN first.</strong> Without a PIN, visitors could change the modes or leave kiosk mode.</p>
       <button type="button" id="modesSetPin" class="primary">Set staff PIN</button>
@@ -115,7 +115,7 @@
       <small>Visitors do not see the expo, priority, notes, photo or other contacts, and an unfinished form never shows to the next visitor. Their contacts appear as “Visitor kiosk” under Captured by.</small>
     </fieldset>
     <fieldset id="attractSettings"><legend>Attract mode</legend>
-      <p class="muted">When nobody touches the iPad, it plays the demo videos or shows the presentations starred for Home, full screen. A touch brings back Home.</p>
+      <p class="muted">When nobody touches the screen, it plays the demo videos or shows the presentations starred for Home, full screen. A touch brings back Home.</p>
       <label class="check"><input type="checkbox" id="attractOn">Attract mode on</label>
       <label>Start after<select id="attractDelay">
         <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
@@ -149,28 +149,46 @@
 
   <section id="settings" hidden>
     <h1>Settings</h1>
-    <h2 id="settingsFor"></h2>
-    <p class="muted">Everything on this page applies only to the selected expo.</p>
-    <label>Who is using this iPad<input data-setting="staff"></label>
-    <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
-    <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-    <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
+    <div id="settingsNav" class="chips settingsNav" role="tablist" aria-label="Settings categories">
+      <button type="button" role="tab" data-group="form">Contact form</button>
+      <button type="button" role="tab" data-group="follow">Follow-up</button>
+      <button type="button" role="tab" data-group="home">Home page</button>
+      <button type="button" role="tab" data-group="colors">Colors</button>
+      <button type="button" role="tab" data-group="device">This device</button>
+    </div>
+    <p id="settingsScope" class="muted">Settings of the expo <strong id="settingsFor"></strong>. Each expo has its own.</p>
+    <p id="deviceScope" class="muted" hidden>These settings apply to this device, for every expo.</p>
+
+    <div class="settingsGroup" data-group="form" role="tabpanel">
+      <h2>Contact form</h2>
+      <label>Who is using this device<input data-setting="staff"></label>
+      <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
+      <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
+      <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
     <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
     <p id="fieldsSummary" class="fieldsSummary"></p>
     <button type="button" id="exampleFields" hidden>Add example fields</button>
-    <fieldset class="qrSettings"><legend>QR code on Home</legend>
+      <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
+    </div>
+
+    <div class="settingsGroup" data-group="follow" role="tabpanel" hidden>
+      <h2>Follow-up</h2>
+      <fieldset class="followSettings"><legend>Message for contacts</legend>
+      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
+      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
+      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
+    </fieldset>
+    </div>
+
+    <div class="settingsGroup" data-group="home" role="tabpanel" hidden>
+      <h2>Home page</h2>
+      <fieldset class="qrSettings"><legend>QR code on Home</legend>
       <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
       <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>
       <div id="qrPreview" class="muted"></div>
       <small>Leave the web address empty to hide the QR code. Its size is under Home page sizes.</small>
     </fieldset>
-    <fieldset class="followSettings"><legend>Follow-up message</legend>
-      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
-      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
-      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
-    </fieldset>
-    <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
-    <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
+      <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
       <label class="button">Choose picture<input type="file" accept="image/*"></label>
       <button type="button" class="remove" hidden>Remove picture</button>
       <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
@@ -191,26 +209,34 @@
       <img alt="Preview of the footer picture" hidden>
       <small>Shown at the bottom of Home. A wide image works best, for example 2000 × 400 pixels.</small>
     </fieldset>
-    <fieldset class="sizes"><legend>Home page sizes</legend>
+      <fieldset class="sizes"><legend>Home page sizes</legend>
       <small>Make the parts of Home smaller or larger, for example larger on a big screen at the booth.</small>
       <div id="sizeControls"></div>
     </fieldset>
-    <fieldset class="colors"><legend>Colors</legend>
+    </div>
+
+    <div class="settingsGroup" data-group="colors" role="tabpanel" hidden>
+      <h2>Colors</h2>
+      <fieldset class="colors"><legend>Colors of the app</legend>
       <small>Pick a ready-made set or choose each color. The text on buttons turns white or black by itself so it stays readable.</small>
       <div id="swatches" class="swatches"></div>
       <label class="colorRow"><input type="color" data-color="accent">Main color: tabs, buttons and the New contact button</label>
       <label class="colorRow"><input type="color" data-color="accent2">Second color: the demo loop button</label>
       <div class="colorRow"><input type="color" data-color="background" aria-label="Background color">
-        <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the iPad)</label></div>
+        <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the device)</label></div>
       <button type="button" id="resetColors">Back to the original colors</button>
     </fieldset>
-    <p id="storage" class="muted"></p>
-    <fieldset><legend>Staff PIN (this iPad)</legend>
-      <p class="muted">When set, Contacts, Expos and Settings ask for the PIN, so visitors cannot see other people's details. Home, Videos and Presentations stay open.</p>
+    </div>
+
+    <div class="settingsGroup" data-group="device" role="tabpanel" hidden>
+      <h2>This device</h2>
+      <fieldset><legend>Staff PIN</legend>
+      <p class="muted">When set, the staff tabs (Contacts, Statistics, Expos, Modes and Settings) ask for the PIN, so visitors cannot see other people's details. Home, Videos and Presentations stay open.</p>
       <button type="button" id="setPin">Set PIN</button>
       <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
     </fieldset>
-    <fieldset class="about"><legend>About this app</legend>
+      <p id="storage" class="muted"></p>
+      <fieldset class="about"><legend>About this app</legend>
       <p id="versionInfo"></p>
       <button type="button" id="checkUpdates">Check for updates</button>
       <button type="button" id="updateNow" class="primary" hidden>Update now</button>
@@ -220,6 +246,7 @@
         <div id="releaseNotes"></div>
       </details>
     </fieldset>
+    </div>
   </section>
 </main>
 <p id="appVersion" class="muted"></p>
@@ -313,7 +340,7 @@
 
 <dialog id="libraryDialog">
   <form id="libraryForm">
-    <h2>Add from this iPad</h2>
+    <h2>Add from this device</h2>
     <p class="muted">Files are shared between expos and do not use extra space.</p>
     <div id="libraryList"></div>
     <div class="actions"><span></span>
