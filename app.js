@@ -274,9 +274,23 @@ $('#deleteExpo').onclick = async () => {
 /* ---------- Lists ---------- */
 function renderFiles() {
   const videos = expoFiles('video');
-  // Explain why the loop cannot start instead of only greying the button out.
-  $('#loop').textContent = videos.length ? '⟳ Play demo loop' : '⟳ Demo loop: add videos first';
-  $('#loop').classList.toggle('empty', !videos.length);
+  // With videos, the button shows a frame of the first video of the loop and a play sign.
+  // Without videos, it explains why the loop cannot start.
+  const loop = $('#loop');
+  const first = videos[0];
+  if (!first) {
+    loop.replaceChildren('⟳ Demo loop: add videos first');
+    loop.removeAttribute('aria-label');
+    delete loop.dataset.preview;
+  } else if (loop.dataset.preview !== first.id) {
+    loop.replaceChildren(
+      el('video', { className: 'loopPreview', src: urlFor(first) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
+      el('span', { className: 'playSign' }));
+    loop.ariaLabel = 'Play demo loop';
+    loop.dataset.preview = first.id;
+  }
+  loop.classList.toggle('empty', !first);
+  loop.classList.toggle('preview', !!first);
 
   $('#videoList').replaceChildren(...videos.map((file, index) => el('div', { className: 'card' },
     el('video', { src: urlFor(file) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),

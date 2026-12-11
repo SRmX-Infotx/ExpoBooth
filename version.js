@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.4.1',
-  released: '2026-12-11T19:00:00+01:00',
+  version: '1.5.0',
+  released: '2026-12-11T19:05:00+01:00',
   notes: [
+    {
+      version: '1.5.0', date: '2026-12-11',
+      changes: [
+        'The demo loop button on Home shows a picture of the first video of the loop with a play sign.',
+        'Without videos it still says "Demo loop: add videos first".'
+      ]
+    },
     {
       version: '1.4.1', date: '2026-12-11',
       changes: [

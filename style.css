@@ -73,6 +73,13 @@ fieldset { border:1px solid var(--line); border-radius:12px; margin:12px 0; disp
 .expoRow select { margin:0; width:auto; max-width:60vw; min-height:48px; }
 .actions { flex-wrap:wrap; }
 .big.empty { opacity:.55; font-size:24px; }
+.big.preview { position:relative; overflow:hidden; padding:0; background:#000; display:flex; align-items:center; justify-content:center; }
+.loopPreview { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.playSign { position:relative; width:96px; height:96px; border-radius:50%; background:rgba(0,0,0,.55);
+  border:3px solid rgba(255,255,255,.9); box-shadow:0 4px 18px rgba(0,0,0,.35); }
+.playSign::after { content:''; position:absolute; top:50%; left:54%; transform:translate(-50%,-50%);
+  border-style:solid; border-width:20px 0 20px 32px; border-color:transparent transparent transparent #fff; }
+.big.preview:active .playSign { transform:scale(.94); }
 button.link { border:0; background:none; color:var(--link); padding:0 4px; text-decoration:underline; }
 .hint { color:#d97706; }
 .fieldError { color:#dc2626; margin-top:4px; }
