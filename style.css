@@ -73,6 +73,31 @@ fieldset { border:1px solid var(--line); border-radius:12px; margin:12px 0; disp
 .expoRow select { margin:0; width:auto; max-width:60vw; min-height:48px; }
 .actions { flex-wrap:wrap; }
 .big.empty { opacity:.55; font-size:24px; }
+/* Home sizes: medium is the original look. --s scales the icons on the big buttons. */
+#home { --title:2em; --btn-h:180px; --btn-font:30px; --s:1; --slide-min:260px; --slide-font:18px; }
+#home[data-title=small] { --title:1.5em; }
+#home[data-title=large] { --title:3em; }
+#home[data-buttons=small] { --btn-h:120px; --btn-font:22px; --s:.67; }
+#home[data-buttons=large] { --btn-h:260px; --btn-font:40px; --s:1.35; }
+#home[data-slides=small] { --slide-min:180px; --slide-font:15px; }
+#home[data-slides=large] { --slide-min:380px; --slide-font:22px; }
+#title { font-size:var(--title); }
+#home .big { min-height:var(--btn-h); font-size:var(--btn-font); }
+#home .big.empty { font-size:calc(var(--btn-font) * .8); }
+#home .bigIcon { width:calc(96px * var(--s)); height:calc(96px * var(--s)); }
+#home .bigIcon svg { width:calc(64px * var(--s)); height:calc(64px * var(--s)); }
+#home .playSign { width:calc(96px * var(--s)); height:calc(96px * var(--s)); }
+#home .playSign::after { border-width:calc(20px * var(--s)) 0 calc(20px * var(--s)) calc(32px * var(--s)); }
+#pinned { grid-template-columns:repeat(auto-fill, minmax(min(var(--slide-min), 100%), 1fr)); }
+#pinned .thumbTitle { font-size:var(--slide-font); }
+.sizes .sizeRow { width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
+.segmented { display:inline-flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.segmented label { margin:0; }
+.segmented input { position:absolute; opacity:0; width:1px; height:1px; }
+.segmented span { display:block; min-height:44px; padding:10px 16px; background:var(--card); cursor:pointer; }
+.segmented label + label span { border-left:1px solid var(--line); }
+.segmented input:checked + span { background:var(--blue); color:var(--on-blue); font-weight:600; }
+.segmented input:focus-visible + span { outline:3px solid var(--blue); outline-offset:-3px; }
 .big.withIcon { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
 .bigIcon { display:flex; align-items:center; justify-content:center; width:96px; height:96px; border-radius:50%;
   background:color-mix(in srgb, currentColor 16%, transparent); transition:transform .12s; }

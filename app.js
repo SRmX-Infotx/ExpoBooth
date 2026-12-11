@@ -7,7 +7,9 @@ const DEFAULTS = {
   consent: 'The visitor agrees to be contacted and to have this information stored.',
   priority: 'Normal', headerFade: 0, backgroundFade: 60, footerFade: 0,
   // Colors of the app; an empty background follows the iPad's light or dark mode.
-  accent: '#1d4ed8', accent2: '#4338ca', background: ''
+  accent: '#1d4ed8', accent2: '#4338ca', background: '',
+  // Sizes of the parts of Home: small, medium or large.
+  titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium'
 };
 const SLOTS = ['header', 'background', 'footer'];
 let files = [];
@@ -1046,6 +1048,40 @@ for (const box of pictureBoxes) {
   };
 }
 
+/* ---------- Home sizes ---------- */
+const SIZE_PARTS = [
+  { key: 'titleSize', attribute: 'title', label: 'Heading (expo name)' },
+  { key: 'buttonSize', attribute: 'buttons', label: 'New contact and demo loop buttons' },
+  { key: 'slideSize', attribute: 'slides', label: 'Presentation shortcuts' }
+];
+const SIZES = ['small', 'medium', 'large'];
+
+function applySizes(settings) {
+  for (const part of SIZE_PARTS) {
+    $('#home').dataset[part.attribute] = SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
+  }
+}
+
+// One row of Small / Medium / Large per part of Home.
+$('#sizeControls').replaceChildren(...SIZE_PARTS.map(part => el('div', { className: 'sizeRow' },
+  el('span', { textContent: part.label }),
+  el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: part.label }, ...SIZES.map(size =>
+    el('label', {},
+      el('input', { type: 'radio', name: part.key, value: size, onchange: () => {
+        applySizes({ ...currentExpo().settings, [part.key]: size });
+        saveSetting(part.key, size);
+      } }),
+      el('span', { textContent: size[0].toUpperCase() + size.slice(1) })))))));
+
+function renderSizes() {
+  const settings = currentExpo().settings;
+  applySizes(settings);
+  for (const part of SIZE_PARTS) {
+    const chosen = SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
+    $(`#sizeControls input[name=${part.key}][value=${chosen}]`).checked = true;
+  }
+}
+
 /* ---------- Colors ---------- */
 const COLOR_SETS = [
   { name: 'Blue', accent: '#1d4ed8', accent2: '#4338ca' },
@@ -1134,6 +1170,7 @@ function renderSettings() {
   renderPinButtons();
   applyColors(currentExpo().settings);
   renderColors();
+  renderSizes();
   document.querySelectorAll('[data-setting]').forEach(input => {
     input.value = currentExpo().settings[input.dataset.setting];
   });

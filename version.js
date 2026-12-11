@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.6.3',
-  released: '2026-12-11T19:30:00+01:00',
+  version: '1.7.0',
+  released: '2026-12-11T19:40:00+01:00',
   notes: [
+    {
+      version: '1.7.0', date: '2026-12-11',
+      changes: [
+        'New "Home page sizes" in Settings: Small, Medium or Large for the heading, for the New contact and demo loop buttons, and for the presentation shortcuts.',
+        'Medium is the look so far. Sizes belong to each expo, like the colors.'
+      ]
+    },
     {
       version: '1.6.3', date: '2026-12-11',
       changes: [
