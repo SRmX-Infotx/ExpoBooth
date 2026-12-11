@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.8.0',
-  released: '2026-12-11T20:30:00+01:00',
+  version: '1.8.1',
+  released: '2026-12-11T20:10:00+01:00',
   notes: [
+    {
+      version: '1.8.1', date: '2026-12-11',
+      changes: [
+        'The fields of the follow-up message and the QR code use the whole width of the screen. Side by side on a wide screen, one below the other on a narrow one.',
+        'Text boxes such as the follow-up message, notes and products grow with their text, so the whole text is visible without scrolling inside the box.'
+      ]
+    },
     {
       version: '1.8.0', date: '2026-12-11',
       changes: [

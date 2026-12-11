@@ -53,6 +53,13 @@ dialog { width:min(720px,94vw); max-height:92dvh; border:0; border-radius:20px; 
 dialog::backdrop { background:rgba(0,0,0,.6); }
 .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); column-gap:16px; }
 fieldset { border:1px solid var(--line); border-radius:12px; margin:12px 0; display:flex; flex-wrap:wrap; column-gap:24px; }
+/* Text fields inside a box share the width: side by side on a wide screen, one below the other on a narrow one. */
+fieldset > label:where(:not(.check, .button, .slider)) { flex:1 1 280px; min-width:0; }
+fieldset > small, fieldset > p, fieldset > div:not(.colorRow) { flex-basis:100%; }
+/* Long texts always use the whole width. */
+.followSettings > label:has(textarea) { flex-basis:100%; }
+/* Text boxes grow with their text; this is the fallback where the browser supports it without help. */
+textarea { resize:vertical; overflow:hidden; field-sizing:content; min-height:3.2em; }
 .check { display:flex; align-items:center; gap:10px; min-height:44px; margin:2px 0; }
 .check input { width:26px; height:26px; margin:0; flex:none; }
 .actions { display:flex; gap:10px; }

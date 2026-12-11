@@ -161,6 +161,7 @@ function showTab(name) {
     b.toggleAttribute('aria-current', b.dataset.tab === name));
   if (name === 'settings') showStorage();
   if (name === 'stats') renderStats();
+  fitAll($('#' + name));
   scrollTo(0, 0);
   syncPreview();
 }
@@ -669,6 +670,18 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', () => { if (pdf) draw().catch(() => {}); });
 
+/* ---------- Text boxes that grow with their text ---------- */
+// Only visible boxes can be measured, so this also runs when a tab or a form is opened.
+function fitTextarea(box) {
+  if (!box.offsetParent) return;
+  box.style.height = 'auto';
+  box.style.height = box.scrollHeight + 2 + 'px';
+}
+const fitAll = (root = document) => root.querySelectorAll('textarea').forEach(fitTextarea);
+document.addEventListener('input', e => { if (e.target.matches('textarea')) fitTextarea(e.target); });
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(fitAll, 150); });
+
 /* ---------- Contacts ---------- */
 const form = $('#form');
 const field = name => form.elements.namedItem(name);
@@ -864,6 +877,7 @@ function openForm(contact = null, preset = {}) {
   original = JSON.stringify(values());
   checkForm();
   $('#formDialog').showModal();
+  fitAll($('#formDialog'));
   if (!contact) field('name').focus();
 }
 
@@ -1039,6 +1053,7 @@ function openFollowUp() {
   $('#mailFollow').title = contact.email ? '' : 'This contact has no email address';
   $('#followError').hidden = true;
   $('#followDialog').showModal();
+  fitAll($('#followDialog'));
 }
 $('#followUp').onclick = openFollowUp;
 $('#cancelFollow').onclick = () => $('#followDialog').close();
