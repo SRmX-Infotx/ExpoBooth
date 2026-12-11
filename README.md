@@ -1,1 +1,13 @@
 # ExpoBooth
+
+Contact capture, demo videos and presentations for expo booths. Works offline on iPad.
+
+## Publishing a new version
+
+1. Make the changes.
+2. In `version.js`, raise `version`, set `released` to the date and time, and add the release notes at the top of `notes`.
+3. Upload the files to GitHub.
+
+The iPads check for a new version when the app opens (at most once an hour) and with
+**Settings › About this app › Check for updates**. When one is found, a blue bar offers the update.
+Contacts, videos and presentations stay on the iPad during an update.

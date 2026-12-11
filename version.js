@@ -1,0 +1,41 @@
+// The app version and its release notes, shown in Settings and at the bottom of every page.
+//
+// Every time you upload changed app files:
+//   1. raise `version` (for example 1.3.0 → 1.3.1 for a fix, 1.4.0 for a new feature),
+//   2. set `released` to the date and time of the upload,
+//   3. add the release notes at the top of `notes`.
+// The iPads compare this number with their own and offer the update.
+self.EXPOBOOTH_RELEASE = {
+  version: '1.3.0',
+  released: '2026-12-11T18:35:00+01:00',
+  notes: [
+    {
+      version: '1.3.0', date: '2026-12-11',
+      changes: [
+        'The app version and the date and time of the last update are shown at the bottom of every page.',
+        'Settings › About this app shows the version and these release notes.',
+        'New "Check for updates" button in Settings.',
+        'The app also checks by itself when it opens (at most once an hour) and shows a blue bar when a new version is available. Tap the bar to update.'
+      ]
+    },
+    {
+      version: '1.2.0', date: '2026-12-11',
+      changes: [
+        'Presentations starred for Home show a preview of their first page.',
+        'PowerPoint files show a PPTX card, because their pages cannot be drawn in the app. Import them as PDF to get a preview.'
+      ]
+    },
+    {
+      version: '1.1.0', date: '2026-12-04',
+      changes: [
+        'Optional staff PIN for Contacts, Expos and Settings.',
+        '"Save & add another" button and a "Saved" message on the contact form.',
+        'The contact form says exactly what is still missing, and a wrong email is marked in red.',
+        'Reminder for contacts from earlier days that were never exported.',
+        'Warning when the app is not on the Home Screen, where the iPad keeps the data safer.',
+        'Button to delete contacts that were already exported.',
+        'Smaller fixes: demo loop hint, "1 contact" wording, link to rename the first expo, scrolling tabs on narrow screens.'
+      ]
+    }
+  ]
+};

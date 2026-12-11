@@ -1037,6 +1037,92 @@ async function showStorage() {
 const notInstalled = () => navigator.standalone === false;
 const HOME_SCREEN_TIP = 'Add ExpoBooth to the Home Screen (Share › Add to Home Screen) and use it from there, so the iPad keeps your contacts';
 
+/* ---------- Version and updates ---------- */
+const RELEASE = self.EXPOBOOTH_RELEASE;
+const CHECK_EVERY = 60 * 60e3;
+
+function renderVersion() {
+  const updated = localDate(Date.parse(RELEASE.released));
+  $('#appVersion').textContent = `ExpoBooth ${RELEASE.version} · Last updated ${updated}`;
+  $('#versionInfo').textContent = `Version ${RELEASE.version}, last updated ${updated}.`;
+  $('#releaseNotes').replaceChildren(...RELEASE.notes.map((release, index) =>
+    el('details', { open: index === 0 },
+      el('summary', { textContent: `${release.version} · ${release.date}` }),
+      el('ul', {}, ...release.changes.map(change => el('li', { textContent: change }))))));
+}
+
+// Reads the version number of the files on the website, bypassing every saved copy.
+async function latestVersion() {
+  const response = await fetch('version.js?check=' + Date.now(), { cache: 'no-store' });
+  if (!response.ok) throw new Error(`the website answered ${response.status}`);
+  const match = /version:\s*'([^']+)'/.exec(await response.text());
+  if (!match) throw new Error('the version file could not be read');
+  return match[1];
+}
+
+function offerUpdate(version) {
+  const bar = $('#update');
+  bar.hidden = false;
+  bar.textContent = `Version ${version} is available. Tap here to update (it takes a few seconds).`;
+}
+
+async function checkForUpdates(manual) {
+  const say = text => { if (manual) $('#updateStatus').textContent = text; };
+  if (!navigator.onLine) return say(`No internet connection. You have version ${RELEASE.version}.`);
+  say('Checking…');
+  try {
+    const latest = await latestVersion();
+    write('lastCheck', Date.now());
+    write('latest', latest);
+    if (latest === RELEASE.version) {
+      $('#update').hidden = true;
+      return say(`You have the latest version (${RELEASE.version}). Checked ${localDate(Date.now())}.`);
+    }
+    offerUpdate(latest);
+    say(`Version ${latest} is available. Tap the blue bar at the top to update.`);
+  } catch (error) { say('Could not check for updates: ' + error.message + '.'); }
+}
+
+// Downloads the new files, lets the new version take over and reloads the page.
+// Contacts and files are not touched: they live in the iPad's storage, not in the app files.
+async function installUpdate() {
+  const bar = $('#update');
+  if (document.querySelector('dialog[open]')) return;
+  bar.textContent = 'Updating…';
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration) {
+      await registration.update();
+      const worker = registration.waiting ?? await new Promise((resolve, reject) => {
+        const installing = registration.installing;
+        if (!installing) return resolve(null);
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed') resolve(installing);
+          if (installing.state === 'redundant') reject(new Error('the new files could not be downloaded'));
+        });
+      });
+      if (worker) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+        worker.postMessage('skipWaiting');
+        return;
+      }
+    }
+    location.reload();
+  } catch (error) {
+    bar.textContent = `Update failed: ${error.message}. Check the internet connection and tap to try again.`;
+  }
+}
+$('#update').onclick = installUpdate;
+$('#checkUpdates').onclick = () => checkForUpdates(true);
+
+function autoCheck() {
+  // A newer version seen earlier stays offered until it is installed.
+  const seen = read('latest', '');
+  if (seen && seen !== RELEASE.version) offerUpdate(seen);
+  if (Date.now() - read('lastCheck', 0) > CHECK_EVERY) checkForUpdates(false);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(); });
+
 async function offline() {
   const status = $('#offline');
   if (!('serviceWorker' in navigator)) { status.textContent = '⚠ Offline use is not available here. Open the https link.'; return; }
@@ -1050,7 +1136,9 @@ async function offline() {
 
 async function start() {
   showTab('home');
+  renderVersion();
   offline();
+  autoCheck();
   navigator.storage?.persist?.().catch(() => {});
   // Nothing can be edited until the saved data is loaded.
   $('main').inert = true;

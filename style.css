@@ -76,6 +76,12 @@ button.link { border:0; background:none; color:var(--blue); padding:0 4px; text-
 .hint { color:#d97706; }
 .fieldError { color:#dc2626; margin-top:4px; }
 input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
+#update { margin:0; padding:12px 20px; background:var(--blue); color:#fff; font-weight:600; cursor:pointer; }
+#appVersion { text-align:center; font-size:14px; margin:0; padding:0 20px calc(20px + env(safe-area-inset-bottom)); }
+.about h3 { width:100%; margin:16px 0 4px; font-size:18px; }
+.about p, #releaseNotes { width:100%; }
+#releaseNotes summary { cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; }
+#releaseNotes ul { margin:0 0 8px; padding-left:22px; }
 #notice { margin:0; padding:12px 20px; background:#fef3c7; color:#78350f; font-weight:600; cursor:pointer; }
 #toast { position:fixed; inset:auto; left:50%; border:0; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:20;
   margin:0; padding:12px 22px; border-radius:999px; background:#15803d; color:#fff; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.25); }

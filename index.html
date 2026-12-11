@@ -22,6 +22,7 @@
   <button data-tab="settings">Settings</button>
 </nav>
 <p id="banner" role="alert" hidden></p>
+<p id="update" role="status" hidden></p>
 <p id="notice" role="status" hidden></p>
 <p id="toast" role="status" popover="manual" hidden></p>
 
@@ -122,8 +123,16 @@
       <button type="button" id="setPin">Set PIN</button>
       <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
     </fieldset>
+    <fieldset class="about"><legend>About this app</legend>
+      <p id="versionInfo"></p>
+      <button type="button" id="checkUpdates">Check for updates</button>
+      <p id="updateStatus" class="muted" aria-live="polite"></p>
+      <h3>Release notes</h3>
+      <div id="releaseNotes"></div>
+    </fieldset>
   </section>
 </main>
+<p id="appVersion" class="muted"></p>
 
 <dialog id="formDialog">
   <form id="form" novalidate>
@@ -205,6 +214,7 @@
   <div id="stage"><canvas id="canvas"></canvas></div>
 </div>
 
+<script src="version.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // Saves the app on the iPad so it opens without internet.
-// Change the version number whenever you upload new app files.
-const VERSION = 'expobooth-v14';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'db.js', 'csv.js', 'manifest.webmanifest',
+// The version comes from version.js: raise it there whenever you upload new app files.
+importScripts('version.js');
+const VERSION = 'expobooth-' + self.EXPOBOOTH_RELEASE.version;
+const FILES = ['./', 'index.html', 'version.js', 'style.css', 'app.js', 'db.js', 'csv.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'pdf.min.js', 'pdf.worker.min.js',
   'jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm', 'jbig2_nowasm_fallback.js', 'openjpeg_nowasm_fallback.js'];
 
@@ -16,9 +17,16 @@ self.addEventListener('activate', event => {
     .then(() => self.clients.claim()));
 });
 
+// The page asks the new version to take over when the user taps "update".
+self.addEventListener('message', event => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
+});
+
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
+  // The update check must always ask the internet, never the saved copy.
+  if (url.searchParams.has('check')) return;
   event.respondWith(caches.open(VERSION).then(async cache =>
     (await cache.match(event.request, { ignoreSearch: true })) ?? fetch(event.request)));
 });
