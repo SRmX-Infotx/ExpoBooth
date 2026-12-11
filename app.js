@@ -1169,34 +1169,54 @@ async function checkForUpdates(manual) {
   } catch (error) { say('Could not check for updates: ' + error.message + '.'); }
 }
 
+// The offline worker is registered with the version in its address. A new version therefore always
+// means a new worker that downloads fresh files; 'none' stops the browser from using copies it kept.
+const workerUrl = version => 'sw.js?v=' + encodeURIComponent(version);
+const registerWorker = version =>
+  navigator.serviceWorker.register(workerUrl(version), { updateViaCache: 'none' });
+
+// Waits until the worker of the given version has downloaded all app files.
+function workerReady(registration, version) {
+  const wanted = worker => worker?.scriptURL.endsWith(workerUrl(version));
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('the download took too long')), 90e3);
+    const finish = (settle, value) => { clearTimeout(timer); settle(value); };
+    const follow = worker => {
+      if (['installed', 'activating', 'activated'].includes(worker.state)) return finish(resolve, worker);
+      worker.addEventListener('statechange', () => {
+        if (['installed', 'activating', 'activated'].includes(worker.state)) finish(resolve, worker);
+        if (worker.state === 'redundant') finish(reject, new Error('the new files could not be downloaded'));
+      });
+    };
+    const find = () => {
+      const worker = [registration.installing, registration.waiting, registration.active].find(wanted);
+      if (worker) follow(worker);
+      return !!worker;
+    };
+    if (!find()) registration.addEventListener('updatefound', find);
+  });
+}
+
 // Downloads the new files, lets the new version take over and reloads the page.
 // Contacts and files are not touched: they live in the iPad's storage, not in the app files.
 async function installUpdate() {
   const bar = $('#update');
-  if (document.querySelector('dialog[open]')) return;
-  bar.textContent = 'Updating…';
+  if (document.querySelector('dialog[open]') || bar.dataset.busy) return;
+  bar.dataset.busy = 'yes';
+  bar.textContent = 'Downloading the update…';
   try {
-    const registration = await navigator.serviceWorker?.getRegistration();
-    if (registration) {
-      await registration.update();
-      const worker = registration.waiting ?? await new Promise((resolve, reject) => {
-        const installing = registration.installing;
-        if (!installing) return resolve(null);
-        installing.addEventListener('statechange', () => {
-          if (installing.state === 'installed') resolve(installing);
-          if (installing.state === 'redundant') reject(new Error('the new files could not be downloaded'));
-        });
-      });
-      if (worker) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-        worker.postMessage('skipWaiting');
-        return;
-      }
-    }
-    location.reload();
+    if (!navigator.serviceWorker) return location.reload();
+    const latest = await latestVersion();
+    write('latest', latest);
+    if (latest === RELEASE.version) { bar.hidden = true; return; }
+    const worker = await workerReady(await registerWorker(latest), latest);
+    bar.textContent = 'Starting the new version…';
+    if (worker.state !== 'installed') return location.reload();
+    navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+    worker.postMessage('skipWaiting');
   } catch (error) {
     bar.textContent = `Update failed: ${error.message}. Check the internet connection and tap to try again.`;
-  }
+  } finally { delete bar.dataset.busy; }
 }
 $('#update').onclick = installUpdate;
 $('#checkUpdates').onclick = () => checkForUpdates(true);
@@ -1213,7 +1233,12 @@ async function offline() {
   const status = $('#offline');
   if (!('serviceWorker' in navigator)) { status.textContent = '⚠ Offline use is not available here. Open the https link.'; return; }
   try {
-    await navigator.serviceWorker.register('sw.js');
+    const registration = await registerWorker(RELEASE.version);
+    // A worker of this same version waiting in the background can take over at once:
+    // it holds exactly the files that are already running.
+    workerReady(registration, RELEASE.version).then(worker => {
+      if (worker.state === 'installed') worker.postMessage('skipWaiting');
+    }).catch(() => { /* the current worker keeps working */ });
     await navigator.serviceWorker.ready;
     status.textContent = '✓ App ready to work offline';
     if (notInstalled()) { status.textContent = '⚠ ' + HOME_SCREEN_TIP + '.'; status.className = 'warn'; }

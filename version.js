@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.4.0',
-  released: '2026-12-11T18:50:00+01:00',
+  version: '1.4.1',
+  released: '2026-12-11T19:00:00+01:00',
   notes: [
+    {
+      version: '1.4.1', date: '2026-12-11',
+      changes: [
+        'Fixed: tapping the blue update bar reloaded the old version instead of installing the new one.',
+        'Updates now always download fresh files, even when the iPad still keeps copies of the old ones.',
+        'If an update cannot be downloaded, the bar says so instead of silently reloading.'
+      ]
+    },
     {
       version: '1.4.0', date: '2026-12-11',
       changes: [
