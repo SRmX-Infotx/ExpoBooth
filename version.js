@@ -6,9 +6,22 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.6.1',
-  released: '2026-12-11T19:20:00+01:00',
+  version: '1.6.3',
+  released: '2026-12-11T19:30:00+01:00',
   notes: [
+    {
+      version: '1.6.3', date: '2026-12-11',
+      changes: [
+        'New "Update now" button in Settings › About this app when a new version is available.',
+        'The update messages no longer call the bar "blue", because it takes the main color of the expo.'
+      ]
+    },
+    {
+      version: '1.6.2', date: '2026-12-11',
+      changes: [
+        'In Settings › About this app the release notes are folded under one line. Tap "Release notes" to see the versions.'
+      ]
+    },
     {
       version: '1.6.1', date: '2026-12-11',
       changes: [
@@ -54,7 +67,7 @@ self.EXPOBOOTH_RELEASE = {
         'The app version and the date and time of the last update are shown at the bottom of every page.',
         'Settings › About this app shows the version and these release notes.',
         'New "Check for updates" button in Settings.',
-        'The app also checks by itself when it opens (at most once an hour) and shows a blue bar when a new version is available. Tap the bar to update.'
+        'The app also checks by itself when it opens (at most once an hour) and shows a bar at the top of the screen when a new version is available. Tap the bar to update.'
       ]
     },
     {

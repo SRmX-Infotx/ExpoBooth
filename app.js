@@ -1182,6 +1182,8 @@ function renderVersion() {
   const updated = localDate(Date.parse(RELEASE.released));
   $('#appVersion').textContent = `ExpoBooth ${RELEASE.version} · Last updated ${updated}`;
   $('#versionInfo').textContent = `Version ${RELEASE.version}, last updated ${updated}.`;
+  // All versions stay folded under one line until it is tapped.
+  $('#versionSummary').textContent = `Release notes (${plural(RELEASE.notes.length, 'version')})`;
   $('#releaseNotes').replaceChildren(...RELEASE.notes.map((release, index) =>
     el('details', { open: index === 0 },
       el('summary', { textContent: `${release.version} · ${release.date}` }),
@@ -1201,6 +1203,13 @@ function offerUpdate(version) {
   const bar = $('#update');
   bar.hidden = false;
   bar.textContent = `Version ${version} is available. Tap here to update (it takes a few seconds).`;
+  $('#updateNow').hidden = false;
+}
+
+// Progress of an update is shown both in the bar at the top and in Settings.
+function updateProgress(text) {
+  $('#update').textContent = text;
+  $('#updateStatus').textContent = text;
 }
 
 async function checkForUpdates(manual) {
@@ -1213,10 +1222,11 @@ async function checkForUpdates(manual) {
     write('latest', latest);
     if (latest === RELEASE.version) {
       $('#update').hidden = true;
+      $('#updateNow').hidden = true;
       return say(`You have the latest version (${RELEASE.version}). Checked ${localDate(Date.now())}.`);
     }
     offerUpdate(latest);
-    say(`Version ${latest} is available. Tap the blue bar at the top to update.`);
+    say(`Version ${latest} is available. Tap "Update now" or the bar at the top of the screen.`);
   } catch (error) { say('Could not check for updates: ' + error.message + '.'); }
 }
 
@@ -1254,22 +1264,22 @@ async function installUpdate() {
   const bar = $('#update');
   if (document.querySelector('dialog[open]') || bar.dataset.busy) return;
   bar.dataset.busy = 'yes';
-  bar.textContent = 'Downloading the update…';
+  updateProgress('Downloading the update…');
   try {
     if (!navigator.serviceWorker) return location.reload();
     const latest = await latestVersion();
     write('latest', latest);
-    if (latest === RELEASE.version) { bar.hidden = true; return; }
+    if (latest === RELEASE.version) { bar.hidden = $('#updateNow').hidden = true; return; }
     const worker = await workerReady(await registerWorker(latest), latest);
-    bar.textContent = 'Starting the new version…';
+    updateProgress('Starting the new version…');
     if (worker.state !== 'installed') return location.reload();
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
     worker.postMessage('skipWaiting');
   } catch (error) {
-    bar.textContent = `Update failed: ${error.message}. Check the internet connection and tap to try again.`;
+    updateProgress(`Update failed: ${error.message}. Check the internet connection and try again.`);
   } finally { delete bar.dataset.busy; }
 }
-$('#update').onclick = installUpdate;
+$('#update').onclick = $('#updateNow').onclick = installUpdate;
 $('#checkUpdates').onclick = () => checkForUpdates(true);
 
 function autoCheck() {

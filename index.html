@@ -143,9 +143,12 @@
     <fieldset class="about"><legend>About this app</legend>
       <p id="versionInfo"></p>
       <button type="button" id="checkUpdates">Check for updates</button>
+      <button type="button" id="updateNow" class="primary" hidden>Update now</button>
       <p id="updateStatus" class="muted" aria-live="polite"></p>
-      <h3>Release notes</h3>
-      <div id="releaseNotes"></div>
+      <details id="versionHistory">
+        <summary id="versionSummary">Release notes</summary>
+        <div id="releaseNotes"></div>
+      </details>
     </fieldset>
   </section>
 </main>
