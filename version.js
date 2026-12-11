@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.0',
-  released: '2026-12-11T20:45:00+01:00',
+  version: '1.9.1',
+  released: '2026-12-11T20:50:00+01:00',
   notes: [
+    {
+      version: '1.9.1', date: '2026-12-11',
+      changes: [
+        'Attract mode plays the videos on the whole screen, without the video name, the Next and Close buttons or the playback controls. Slides are shown the same way.',
+        'New option in Modes: "Fill the whole screen" zooms videos that do not match the screen shape (for example portrait videos on a landscape iPad) and cuts off their edges. By default the whole video stays visible.'
+      ]
+    },
     {
       version: '1.9.0', date: '2026-12-11',
       changes: [

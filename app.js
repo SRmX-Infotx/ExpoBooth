@@ -182,7 +182,7 @@ $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.t
 const MODE_DEFAULTS = {
   kiosk: false, kioskThanks: 'Thank you, {first}! We will be in touch.', kioskIdle: 2,
   attract: false, attractDelay: 3, attractShow: 'videos', attractFrom: '08:00', attractTo: '19:00',
-  attractSeconds: 8, attractSound: false
+  attractSeconds: 8, attractSound: false, attractFill: false
 };
 let modes = { ...MODE_DEFAULTS, ...read('modes', {}) };
 function saveModes(changes) {
@@ -215,6 +215,7 @@ function renderModes() {
   $('#attractTo').value = modes.attractTo;
   $('#attractSeconds').value = String(modes.attractSeconds);
   $('#attractSound').checked = modes.attractSound;
+  $('#attractFill').checked = modes.attractFill;
   const { videos, slides } = attractContent();
   const missing = modes.attractShow === 'videos' && !videos.length ? 'This expo has no videos yet.'
     : modes.attractShow === 'slides' && !slides.length ? 'No PDF presentation is starred for Home yet.'
@@ -238,6 +239,7 @@ $('#attractFrom').onchange = e => saveModes({ attractFrom: e.target.value || MOD
 $('#attractTo').onchange = e => saveModes({ attractTo: e.target.value || MODE_DEFAULTS.attractTo });
 $('#attractSeconds').onchange = e => saveModes({ attractSeconds: Number(e.target.value) });
 $('#attractSound').onchange = e => saveModes({ attractSound: e.target.checked });
+$('#attractFill').onchange = e => saveModes({ attractFill: e.target.checked });
 $('#attractTry').onclick = () => startAttract(true);
 
 // The thank-you screen a visitor sees after saving in kiosk mode.
@@ -274,6 +276,9 @@ function startAttract(trying = false) {
     return;
   }
   attracting = true;
+  // Full screen without the title bar, buttons or video controls.
+  document.body.classList.add('attracting');
+  document.body.classList.toggle('attractFill', modes.attractFill);
   showTab('home');
   $('#attractCatcher').hidden = false;
   playAttractPart(part);
@@ -308,6 +313,7 @@ function nextAttractSlide() {
 function stopAttract() {
   if (!attracting) return;
   attracting = false;
+  document.body.classList.remove('attracting', 'attractFill');
   clearInterval(slideTimer);
   $('#attractCatcher').hidden = true;
   if (!$('#player').hidden) closePlayer();
@@ -638,6 +644,7 @@ function play(list, index) {
   $('#playerTitle').textContent = title(list[current]);
   video.src = urlFor(list[current]);
   video.muted = attracting && !modes.attractSound;
+  video.controls = !attracting;
   // If the iPad blocks automatic playback, the play control stays available.
   // In attract mode a video that may not start with sound starts without it.
   video.play().catch(() => {
