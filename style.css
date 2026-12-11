@@ -162,7 +162,9 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
   background:#fff; color:#16181d; border-radius:20px; border:1px solid var(--line); }
 #qrCode, #qrCode svg { display:block; width:var(--qr); height:var(--qr); }
 #qrCaptionText { margin:0; max-width:var(--qr); text-align:center; font-weight:700; font-size:calc(var(--qr) / 12 + 6px); }
-.settingHelp { margin:-4px 0 10px; }
+.settingHelp { margin:-4px 0 6px; }
+.fieldsSummary { margin:0 0 8px; font-weight:600; }
+#exampleFields { margin-bottom:12px; }
 
 /* Card photo */
 .cardPhoto { align-items:center; gap:10px; }

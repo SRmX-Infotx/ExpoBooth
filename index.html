@@ -114,9 +114,10 @@
     <label>Who is using this iPad<input data-setting="staff"></label>
     <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
     <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-    <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"
-      placeholder="Country: Mexico, USA, Canada, Other&#10;Industry&#10;Timeline: Now, This year, Later"></textarea></label>
+    <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
     <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
+    <p id="fieldsSummary" class="fieldsSummary"></p>
+    <button type="button" id="exampleFields" hidden>Add example fields</button>
     <fieldset class="qrSettings"><legend>QR code on Home</legend>
       <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
       <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>

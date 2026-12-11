@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.8.1',
-  released: '2026-12-11T20:10:00+01:00',
+  version: '1.8.2',
+  released: '2026-12-11T20:15:00+01:00',
   notes: [
+    {
+      version: '1.8.2', date: '2026-12-11',
+      changes: [
+        'Extra fields: the grey example text in the empty box is gone, because it looked like real fields.',
+        'A line under the box now says which extra fields the contact form of this expo shows, or that there are none yet.',
+        'New "Add example fields" button fills the box with examples you can change.'
+      ]
+    },
     {
       version: '1.8.1', date: '2026-12-11',
       changes: [

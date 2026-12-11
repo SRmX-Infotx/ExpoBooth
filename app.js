@@ -1488,14 +1488,31 @@ function renderSettings() {
   document.querySelectorAll('[data-setting]').forEach(input => {
     input.value = setting(input.dataset.setting) ?? '';
   });
+  showFieldsSummary(setting('customFields'));
 }
 document.querySelectorAll('[data-setting]').forEach(input => {
   input.oninput = () => {
     saveSetting(input.dataset.setting, input.value);
     // The QR code changes on Home while typing.
     if (input.dataset.setting.startsWith('qr')) renderQr({ [input.dataset.setting]: input.value });
+    if (input.dataset.setting === 'customFields') showFieldsSummary(input.value);
   };
 });
+
+// Says in plain words what the contact form of this expo will show.
+function showFieldsSummary(text) {
+  const fields = parseFields(text);
+  $('#fieldsSummary').textContent = fields.length
+    ? '✓ The contact form of this expo shows: ' + fields.map(f => f.choices ? `${f.name} (choice of ${f.choices.length})` : f.name).join(', ') + '.'
+    : 'No extra fields yet for this expo. The contact form shows only the standard fields.';
+  $('#exampleFields').hidden = !!fields.length;
+}
+$('#exampleFields').onclick = () => {
+  const box = $('[data-setting=customFields]');
+  box.value = 'Country: Mexico, Switzerland, USA, Other\nIndustry\nTimeline: Now, This year, Later';
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  box.focus();
+};
 
 // Turns the data of earlier versions into expos. Nothing is deleted.
 async function createFirstExpos() {
