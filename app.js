@@ -295,8 +295,20 @@ function renderFiles() {
   if (!slides.length) $('#slideList').append(el('p', { textContent: 'No presentations in this expo. Import files or add them from this iPad.' }));
 
   const pinned = pins.map(id => slides.find(f => f.id === id)).filter(Boolean);
-  $('#pinned').replaceChildren(...pinned.map(file => el('div', { className: 'card' },
-    el('button', { className: 'tile', textContent: title(file), onclick: () => openSlides(file) }))));
+  $('#pinned').replaceChildren(...pinned.map(file => {
+    // Until the preview is ready (or for PowerPoint) the card shows the file type.
+    const image = el('img', { alt: '', hidden: true });
+    const box = el('span', { className: 'thumb' }, image,
+      el('span', { className: 'thumbType', textContent: extension(file).toUpperCase() }));
+    thumbnail(file).then(url => {
+      if (!url) return;
+      image.src = url;
+      image.hidden = false;
+      box.classList.add('loaded');
+    }).catch(() => { /* the placeholder stays */ });
+    return el('div', { className: 'card' }, el('button', { className: 'tile preview', onclick: () => openSlides(file) },
+      box, el('span', { className: 'thumbTitle', textContent: title(file) })));
+  }));
   if (!pinned.length) $('#pinned').append(el('button', {
     textContent: 'Choose shortcuts: tap ☆ on a presentation', onclick: () => showTab('slides')
   }));
@@ -429,6 +441,62 @@ $('#closePlayer').onclick = closePlayer;
 /* ---------- Presentations ---------- */
 let pdfLibrary, loading, pdf, page = 1, drawing, request = 0;
 
+async function loadPdfLibrary() {
+  pdfLibrary ??= await import('./pdf.min.js');
+  pdfLibrary.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.js', import.meta.url).href;
+  return pdfLibrary;
+}
+
+/* ---------- Thumbnails of the Home shortcuts ---------- */
+// The first page of each PDF is drawn once, saved as a small picture next to the file,
+// and reused on every start. PowerPoint files cannot be drawn here, so they keep a placeholder.
+const thumbs = new Map();
+let thumbQueue = Promise.resolve();
+const thumbId = fileId => 'thumb:' + fileId;
+
+function thumbnail(file) {
+  if (extension(file) !== 'pdf') return Promise.resolve(null);
+  if (!thumbs.has(file.id)) {
+    const job = (async () => {
+      let saved = files.find(f => f.id === thumbId(file.id));
+      if (!saved) {
+        // One at a time, so a page with many shortcuts does not use too much memory.
+        const blob = await (thumbQueue = thumbQueue.catch(() => {}).then(() => drawThumb(file)));
+        saved = { id: thumbId(file.id), kind: 'thumb', of: file.id, blob };
+        files.push(saved);
+        // If it cannot be saved it is simply drawn again next time.
+        await put('files', saved).catch(() => {});
+      }
+      return URL.createObjectURL(saved.blob);
+    })();
+    thumbs.set(file.id, job);
+    job.catch(() => thumbs.delete(file.id));
+  }
+  return thumbs.get(file.id);
+}
+
+async function drawThumb(file) {
+  const library = await loadPdfLibrary();
+  const task = library.getDocument({ data: await file.blob.arrayBuffer(), wasmUrl: new URL('./', import.meta.url).href });
+  try {
+    const sheet = await (await task.promise).getPage(1);
+    const view = sheet.getViewport({ scale: 640 / sheet.getViewport({ scale: 1 }).width });
+    const canvas = el('canvas', { width: Math.floor(view.width), height: Math.floor(view.height) });
+    await sheet.render({ canvas, viewport: view }).promise;
+    return await new Promise((resolve, reject) =>
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('No preview')), 'image/jpeg', 0.82));
+  } finally { task.destroy(); }
+}
+
+// Removes previews whose presentation is no longer on the iPad.
+function pruneThumbs() {
+  const ids = new Set(files.map(f => f.id));
+  const orphans = files.filter(f => f.kind === 'thumb' && !ids.has(f.of)).map(f => f.id);
+  if (!orphans.length) return;
+  files = files.filter(f => !orphans.includes(f.id));
+  change('files', [], orphans).catch(() => { /* tried again at the next start */ });
+}
+
 async function openSlides(file) {
   if (extension(file) !== 'pdf') return openElsewhere(file);
   const mine = ++request;
@@ -437,8 +505,7 @@ async function openSlides(file) {
   $('#page').textContent = 'Opening…';
   clearCanvas();
   try {
-    pdfLibrary ??= await import('./pdf.min.js');
-    pdfLibrary.GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.js', import.meta.url).href;
+    await loadPdfLibrary();
     const data = await file.blob.arrayBuffer();
     if (mine !== request) return;
     loading = pdfLibrary.getDocument({ data, wasmUrl: new URL('./', import.meta.url).href });
@@ -990,6 +1057,7 @@ async function start() {
   try {
     [files, contacts] = await Promise.all([getAll('files'), getAll('contacts')]);
     if (!expos().length) await createFirstExpos();
+    pruneThumbs();
     selectExpo(read('expo', ''));
     $('main').inert = false;
     document.body.dataset.ready = 'yes';
