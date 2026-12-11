@@ -6,9 +6,18 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.3.0',
-  released: '2026-12-11T18:35:00+01:00',
+  version: '1.4.0',
+  released: '2026-12-11T18:50:00+01:00',
   notes: [
+    {
+      version: '1.4.0', date: '2026-12-11',
+      changes: [
+        'New Colors section in Settings: choose a ready-made color set or pick the main color, the second color and the background yourself.',
+        'Colors belong to each expo, like the Home pictures, so every expo can match its own branding. "Copy the settings" of a new expo copies them too.',
+        'Text on buttons turns white or black by itself so it stays readable.',
+        '"Back to the original colors" restores the blue look.'
+      ]
+    },
     {
       version: '1.3.0', date: '2026-12-11',
       changes: [

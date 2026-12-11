@@ -5,7 +5,9 @@ const $ = selector => document.querySelector(selector);
 const DEFAULTS = {
   staff: '', interests: 'Product A, Product B, Product C',
   consent: 'The visitor agrees to be contacted and to have this information stored.',
-  priority: 'Normal', headerFade: 0, backgroundFade: 60, footerFade: 0
+  priority: 'Normal', headerFade: 0, backgroundFade: 60, footerFade: 0,
+  // Colors of the app; an empty background follows the iPad's light or dark mode.
+  accent: '#1d4ed8', accent2: '#4338ca', background: ''
 };
 const SLOTS = ['header', 'background', 'footer'];
 let files = [];
@@ -993,10 +995,94 @@ for (const box of pictureBoxes) {
   };
 }
 
+/* ---------- Colors ---------- */
+const COLOR_SETS = [
+  { name: 'Blue', accent: '#1d4ed8', accent2: '#4338ca' },
+  { name: 'Green', accent: '#15803d', accent2: '#0f766e' },
+  { name: 'Red', accent: '#b91c1c', accent2: '#9f1239' },
+  { name: 'Orange', accent: '#c2410c', accent2: '#b45309' },
+  { name: 'Teal', accent: '#0e7490', accent2: '#0369a1' },
+  { name: 'Purple', accent: '#7e22ce', accent2: '#a21caf' },
+  { name: 'Graphite', accent: '#334155', accent2: '#52525b' }
+];
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const toHex = parts => '#' + parts.map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, amount) => toHex(rgb(a).map((n, i) => n + (rgb(b)[i] - n) * amount));
+function luminance(hex) {
+  const [r, g, b] = rgb(hex).map(n => { n /= 255; return n <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; });
+  return .2126 * r + .7152 * g + .0722 * b;
+}
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+// White or black, whichever is easier to read on the given color.
+const textOn = hex => contrast(hex, '#ffffff') >= contrast(hex, '#000000') ? '#ffffff' : '#000000';
+const validColor = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value ?? '') ? value : fallback;
+
+function applyColors(settings) {
+  const accent = validColor(settings.accent, DEFAULTS.accent);
+  const accent2 = validColor(settings.accent2, DEFAULTS.accent2);
+  const background = validColor(settings.background, '');
+  const root = document.documentElement.style;
+  root.setProperty('--blue', accent);
+  root.setProperty('--on-blue', textOn(accent));
+  root.setProperty('--alt', accent2);
+  root.setProperty('--on-alt', textOn(accent2));
+  if (background) {
+    // Cards, lines and text are worked out from the background so everything stays readable.
+    const dark = textOn(background) === '#ffffff';
+    const text = dark ? '#f1f2f4' : '#16181d';
+    root.setProperty('--bg', background);
+    root.setProperty('--card', mix(background, '#ffffff', dark ? .08 : .7));
+    root.setProperty('--line', mix(background, text, .2));
+    root.setProperty('--text', text);
+    root.setProperty('--muted', mix(background, text, .65));
+  } else {
+    for (const name of ['--bg', '--card', '--line', '--text', '--muted']) root.removeProperty(name);
+  }
+  // Links use the main color only where it can be read on the background.
+  const page = background || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  root.setProperty('--link', /^#[0-9a-f]{6}$/i.test(page) && contrast(accent, page) < 3 ? 'currentColor' : accent);
+  document.querySelector('meta[name=theme-color]').content = accent;
+  // Remembered so the next start shows the right colors at once.
+  write('colors', { accent, accent2, background });
+}
+applyColors(read('colors', DEFAULTS));
+
+function renderColors() {
+  const settings = currentExpo().settings;
+  $('[data-color=accent]').value = validColor(settings.accent, DEFAULTS.accent);
+  $('[data-color=accent2]').value = validColor(settings.accent2, DEFAULTS.accent2);
+  $('[data-color=background]').value = validColor(settings.background, '#f4f5f7');
+  $('[data-color=background]').disabled = $('#autoBackground').checked = !settings.background;
+  $('#swatches').replaceChildren(...COLOR_SETS.map(set => el('button', {
+    type: 'button', className: 'swatch', ariaLabel: set.name + ' colors',
+    ariaPressed: String(settings.accent === set.accent && settings.accent2 === set.accent2),
+    onclick: () => setColors({ accent: set.accent, accent2: set.accent2 })
+  }, el('i', { style: `background:${set.accent}` }), el('i', { style: `background:${set.accent2}` }), set.name)));
+}
+
+// Shows the new colors at once and saves them for the selected expo.
+function setColors(changes) {
+  const settings = currentExpo().settings;
+  applyColors({ ...settings, ...changes });
+  updateExpo(currentId, e => { Object.assign(e.settings, changes); })
+    .then(renderColors)
+    .catch(error => showError('The colors could not be saved: ' + error.message));
+}
+
+document.querySelectorAll('[data-color]').forEach(input => {
+  // While dragging only the screen changes; the color is saved when the picker closes.
+  input.oninput = () => applyColors({ ...currentExpo().settings, [input.dataset.color]: input.value });
+  input.onchange = () => setColors({ [input.dataset.color]: input.value });
+});
+$('#autoBackground').onchange = e => setColors({ background: e.target.checked ? '' : $('[data-color=background]').value });
+$('#resetColors').onclick = () => setColors({ accent: DEFAULTS.accent, accent2: DEFAULTS.accent2, background: '' });
+
 /* ---------- Settings and start ---------- */
 function renderSettings() {
   $('#settingsFor').textContent = currentExpo().name;
   renderPinButtons();
+  applyColors(currentExpo().settings);
+  renderColors();
   document.querySelectorAll('[data-setting]').forEach(input => {
     input.value = currentExpo().settings[input.dataset.setting];
   });
