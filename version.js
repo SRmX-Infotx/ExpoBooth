@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.6.0',
-  released: '2026-12-11T19:15:00+01:00',
+  version: '1.6.1',
+  released: '2026-12-11T19:20:00+01:00',
   notes: [
+    {
+      version: '1.6.1', date: '2026-12-11',
+      changes: [
+        'The New contact button on Home has a new icon of a person with a plus. It follows the color set of the expo.'
+      ]
+    },
     {
       version: '1.6.0', date: '2026-12-11',
       changes: [

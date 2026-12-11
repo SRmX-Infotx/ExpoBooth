@@ -73,6 +73,13 @@ fieldset { border:1px solid var(--line); border-radius:12px; margin:12px 0; disp
 .expoRow select { margin:0; width:auto; max-width:60vw; min-height:48px; }
 .actions { flex-wrap:wrap; }
 .big.empty { opacity:.55; font-size:24px; }
+.big.withIcon { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.bigIcon { display:flex; align-items:center; justify-content:center; width:96px; height:96px; border-radius:50%;
+  background:color-mix(in srgb, currentColor 16%, transparent); transition:transform .12s; }
+.bigIcon svg { width:64px; height:64px; overflow:visible; }
+/* The plus is cut out of the round badge in the button color. */
+.bigIcon .plus { stroke:var(--blue); }
+.big.withIcon:active .bigIcon { transform:scale(.92); }
 .big.preview { position:relative; overflow:hidden; padding:0; background:#000; display:flex; align-items:center; justify-content:center; }
 .loopPreview { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
 .playSign { position:relative; width:96px; height:96px; border-radius:50%; background:rgba(0,0,0,.55);
