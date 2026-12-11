@@ -146,3 +146,41 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
   nav::-webkit-scrollbar { display:none; }
   nav button { flex:none; }
 }
+
+/* QR code on Home: always black on white so every phone can scan it. */
+#home { --qr:240px; }
+#home[data-qr=small] { --qr:160px; }
+#home[data-qr=large] { --qr:340px; }
+#qrBox { display:inline-flex; flex-direction:column; align-items:center; gap:8px; margin:24px 0 8px; padding:16px;
+  background:#fff; color:#16181d; border-radius:20px; border:1px solid var(--line); }
+#qrCode, #qrCode svg { display:block; width:var(--qr); height:var(--qr); }
+#qrCaptionText { margin:0; max-width:var(--qr); text-align:center; font-weight:700; font-size:calc(var(--qr) / 12 + 6px); }
+.settingHelp { margin:-4px 0 10px; }
+
+/* Card photo */
+.cardPhoto { align-items:center; gap:10px; }
+.photoButton { padding:0; border:0; background:none; min-height:0; }
+#photoPreview { display:block; max-width:220px; max-height:150px; border-radius:10px; border:1px solid var(--line); }
+.photoDialog { width:min(1000px, 96vw); }
+#photoLarge { display:block; width:100%; max-height:76dvh; object-fit:contain; border-radius:12px; margin-bottom:12px; }
+.contact.withPhoto { display:flex; gap:12px; align-items:center; }
+.contactText { display:block; min-width:0; }
+.contact strong { display:block; }
+.listPhoto { width:64px; height:44px; object-fit:cover; border-radius:6px; flex:none; border:1px solid var(--line); }
+#extraFields { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); column-gap:16px; }
+#extraFields legend { grid-column:1 / -1; }
+#followInfo .link { min-height:0; }
+
+/* Booth statistics */
+.tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; margin:8px 0 20px; }
+.statTile { display:flex; flex-direction:column; gap:2px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.statValue { font-size:32px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; }
+.statLabel { color:var(--muted); font-size:15px; }
+.chart { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:0 0 16px; }
+.chart h2 { margin:0 0 10px; font-size:19px; }
+.bars { display:grid; grid-template-columns:minmax(80px, max-content) 1fr auto; gap:6px 12px; align-items:center; }
+.barRow { display:contents; }
+.barLabel { font-size:15px; overflow-wrap:anywhere; }
+.barTrack { height:14px; }
+.barFill { display:block; height:100%; background:var(--blue); border-radius:0 4px 4px 0; }
+.barValue { font-size:15px; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }

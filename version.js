@@ -6,9 +6,19 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.7.1',
-  released: '2026-12-11T19:45:00+01:00',
+  version: '1.8.0',
+  released: '2026-12-11T20:30:00+01:00',
   notes: [
+    {
+      version: '1.8.0', date: '2026-12-11',
+      changes: [
+        'Card or badge photo on each contact: tap "Add photo" in the contact form. The photo is made smaller to save space, shown in the contact list, and shared together with the CSV when you export.',
+        'QR code on Home: type a web address or any text in Settings › QR code on Home, with an optional caption. It works offline. Its size is under Home page sizes.',
+        'Extra fields for each expo: list them in Settings, one per line. "Timeline: Now, This year, Later" gives a field with choices. They appear on the contact form, in the search and as columns in the CSV.',
+        'Follow up from a contact: open a saved contact and tap "Follow up". Choose presentations to send and share them with a ready-made message (Mail, WhatsApp…), or open an email without files. The message is set per expo in Settings, and the contact is marked as followed up.',
+        'New Statistics tab: contacts, today, high priority, followed up, contacts per day, busiest hours, interests, priority, who captured them and the choice fields. For this expo or all expos. It is protected by the staff PIN.'
+      ]
+    },
     {
       version: '1.7.1', date: '2026-12-11',
       changes: ['In Home page sizes, "Heading (expo name)" is now called "Title name".']

@@ -18,6 +18,7 @@
   <button data-tab="videos">Videos</button>
   <button data-tab="slides">Presentations</button>
   <button data-tab="contacts">Contacts</button>
+  <button data-tab="stats">Statistics</button>
   <button data-tab="expos">Expos</button>
   <button data-tab="settings">Settings</button>
 </nav>
@@ -48,6 +49,10 @@
     </div>
     <h2>Presentations</h2>
     <div id="pinned" class="grid"></div>
+    <figure id="qrBox" hidden>
+      <div id="qrCode"></div>
+      <figcaption id="qrCaptionText"></figcaption>
+    </figure>
     <p id="count"></p>
     <p id="otherCount" class="warn" hidden></p>
     <p id="offline" class="muted">Preparing offline use…</p>
@@ -86,6 +91,12 @@
     <p><button id="clearExported" class="danger" hidden></button></p>
   </section>
 
+  <section id="stats" hidden>
+    <header><h1>Booth statistics</h1></header>
+    <div id="statsBar" class="chips" aria-label="Which contacts to count"></div>
+    <div id="statsBody"></div>
+  </section>
+
   <section id="expos" hidden>
     <h1>Expos</h1>
     <p class="muted">The selected expo decides which videos, presentations, contacts and settings you see.</p>
@@ -103,6 +114,20 @@
     <label>Who is using this iPad<input data-setting="staff"></label>
     <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
     <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
+    <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"
+      placeholder="Country: Mexico, USA, Canada, Other&#10;Industry&#10;Timeline: Now, This year, Later"></textarea></label>
+    <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
+    <fieldset class="qrSettings"><legend>QR code on Home</legend>
+      <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
+      <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>
+      <div id="qrPreview" class="muted"></div>
+      <small>Leave the web address empty to hide the QR code. Its size is under Home page sizes.</small>
+    </fieldset>
+    <fieldset class="followSettings"><legend>Follow-up message</legend>
+      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
+      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
+      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
+    </fieldset>
     <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
     <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
       <label class="button">Choose picture<input type="file" accept="image/*"></label>
@@ -171,6 +196,12 @@
       <label>Phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
     </div>
     <p id="duplicate" class="warn" hidden>This email is already registered.</p>
+    <fieldset id="extraFields" hidden><legend>More details</legend></fieldset>
+    <fieldset class="cardPhoto"><legend>Card or badge photo</legend>
+      <button type="button" id="photoPreviewButton" class="photoButton" hidden aria-label="Show the photo larger"><img id="photoPreview" alt="Photo of the business card or badge"></button>
+      <label class="button plain">📷 <span id="photoLabel">Add photo</span><input id="photoInput" type="file" accept="image/*"></label>
+      <button type="button" id="removePhoto" hidden>Remove photo</button>
+    </fieldset>
     <fieldset id="interests"><legend>Interested in</legend></fieldset>
     <fieldset><legend>Priority</legend>
       <label class="check"><input type="radio" name="priority" value="High">High</label>
@@ -179,10 +210,12 @@
     </fieldset>
     <label>Notes<textarea name="notes" rows="3"></textarea></label>
     <label class="check consent"><input type="checkbox" name="consent"><span id="consentText"></span></label>
+    <p id="followInfo" class="muted" hidden></p>
     <p id="formHint" class="muted">To save you need a name, an email or phone, and consent.</p>
     <p id="formError" class="warn" role="alert" hidden></p>
     <div class="actions">
       <button type="button" id="delete" class="danger">Delete</button>
+      <button type="button" id="followUp" hidden>✉ Follow up</button>
       <span></span>
       <button type="button" id="cancel">Cancel</button>
       <button type="submit" id="saveNext" value="next">Save &amp; add another</button>
@@ -202,6 +235,27 @@
       <button type="submit" class="primary">Save</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="followDialog">
+  <form id="followForm" novalidate>
+    <h2>Follow up with <span id="followName"></span></h2>
+    <p id="followTo" class="muted"></p>
+    <fieldset id="followFiles"><legend>Presentations to send</legend></fieldset>
+    <label>Subject<input name="subject" autocomplete="off"></label>
+    <label>Message<textarea name="message" rows="8"></textarea></label>
+    <p id="followError" class="warn" role="alert" hidden></p>
+    <div class="actions"><span></span>
+      <button type="button" id="cancelFollow">Cancel</button>
+      <button type="button" id="mailFollow">Email without files</button>
+      <button type="submit" class="primary">Share…</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="photoDialog" class="photoDialog">
+  <img id="photoLarge" alt="Photo of the business card or badge">
+  <div class="actions"><span></span><button type="button" id="closePhoto" class="primary">Close</button></div>
 </dialog>
 
 <dialog id="pinDialog">

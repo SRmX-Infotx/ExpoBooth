@@ -1,5 +1,6 @@
 import { get, getAll, put, remove, change } from './db.js';
 import { toCSV, fromCSV, localDate } from './csv.js';
+import { qrSvg } from './qr.js';
 
 const $ = selector => document.querySelector(selector);
 const DEFAULTS = {
@@ -9,8 +10,16 @@ const DEFAULTS = {
   // Colors of the app; an empty background follows the iPad's light or dark mode.
   accent: '#1d4ed8', accent2: '#4338ca', background: '',
   // Sizes of the parts of Home: small, medium or large.
-  titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium'
+  titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium', qrSize: 'medium',
+  // Extra fields of the contact form, one per line; "Name: a, b, c" offers choices.
+  customFields: '',
+  // QR code on Home; empty text hides it.
+  qrText: '', qrCaption: 'Scan me',
+  followSubject: 'Nice to meet you at {expo}',
+  followMessage: 'Hello {first},\n\nThank you for visiting our booth at {expo}. As promised, here is the information we talked about.\n\nBest regards,\n{staff}'
 };
+// A setting of the selected expo; expos made by earlier versions fall back to the default.
+const setting = (key, expo = currentExpo()) => expo.settings[key] ?? DEFAULTS[key];
 const SLOTS = ['header', 'background', 'footer'];
 let files = [];
 let contacts = [];
@@ -63,7 +72,7 @@ const newId = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.rand
 /* ---------- Staff PIN ---------- */
 // Keeps visitors out of the contact list. It is a lock on the screen, not encryption:
 // the data itself stays in the browser storage as before.
-const LOCKED = ['contacts', 'expos', 'settings'];
+const LOCKED = ['contacts', 'stats', 'expos', 'settings'];
 const pin = () => read('pin', '');
 let unlocked = false, lastTouch = Date.now(), pinStep = null;
 addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
@@ -151,6 +160,7 @@ function showTab(name) {
   document.querySelectorAll('#tabs button').forEach(b =>
     b.toggleAttribute('aria-current', b.dataset.tab === name));
   if (name === 'settings') showStorage();
+  if (name === 'stats') renderStats();
   scrollTo(0, 0);
   syncPreview();
 }
@@ -213,6 +223,7 @@ function renderAll() {
   renderContacts();
   renderPictures();
   renderSettings();
+  renderQr();
 }
 $('#expoSelect').onchange = e => selectExpo(e.target.value);
 
@@ -686,13 +697,17 @@ function renderContacts() {
   const query = $('#search').value.trim().toLowerCase();
   const listed = inView();
   const shown = listed
-    .filter(c => `${c.name} ${c.company} ${c.email} ${c.phone}`.toLowerCase().includes(query))
+    .filter(c => `${c.name} ${c.company} ${c.email} ${c.phone} ${Object.values(c.extra ?? {}).join(' ')}`
+      .toLowerCase().includes(query))
     .sort((a, b) => b.created - a.created);
   $('#contactList').replaceChildren(...shown.map(c => el('div', { className: 'row' },
-    el('button', { className: 'grow contact', onclick: () => openForm(c) },
-      el('strong', { textContent: c.name }),
-      el('small', { textContent: [c.company, c.email, c.phone].filter(Boolean).join(' · ') }),
-      el('small', { textContent: `${view === 'all' ? (expoName(c.folder) || 'Unassigned') + ' · ' : ''}${c.priority} · ${localDate(c.created)} · ${c.exported ? '✓ exported' : '● not exported'}` })))));
+    el('button', { className: 'grow contact' + (c.photo ? ' withPhoto' : ''), onclick: () => openForm(c) },
+      ...(c.photo ? [el('img', { className: 'listPhoto', src: photoUrl(c.photo), alt: '' })] : []),
+      el('span', { className: 'contactText' },
+        el('strong', { textContent: c.name }),
+        el('small', { textContent: [c.company, c.email, c.phone].filter(Boolean).join(' · ') }),
+        el('small', { textContent: [view === 'all' ? expoName(c.folder) || 'Unassigned' : '', c.priority, localDate(c.created),
+          c.exported ? '✓ exported' : '● not exported', c.followedUp ? '✉ followed up' : ''].filter(Boolean).join(' · ') }))))));
   if (!shown.length) $('#contactList').append(el('p', { textContent: listed.length ? 'No matches.' : 'No contacts here yet.' }));
   $('#contactTitle').textContent = `Contacts (${listed.length})`;
 
@@ -709,6 +724,7 @@ function renderContacts() {
   $('#clearExported').hidden = !exported;
   $('#clearExported').textContent = `Delete ${plural(exported, 'exported contact')} from this iPad`;
   remindExport();
+  if (!$('#stats').hidden) renderStats();
 }
 
 // Contacts from an earlier day that were never exported are the ones most at risk.
@@ -752,7 +768,9 @@ function values() {
     folder: field('folder').value,
     phone: field('phone').value.trim(), notes: field('notes').value.trim(),
     priority: field('priority').value, consent: field('consent').checked,
-    interests: [...form.querySelectorAll('[name=interest]:checked')].map(i => i.value)
+    interests: [...form.querySelectorAll('[name=interest]:checked')].map(i => i.value),
+    extra: Object.fromEntries([...form.querySelectorAll('[data-extra]')]
+      .map(input => [input.dataset.extra, input.value.trim()]).filter(([, value]) => value))
   };
 }
 
@@ -777,9 +795,41 @@ function checkForm() {
     !contacts.some(c => c.id !== editing?.id && expoOf(c) === v.folder && c.email.toLowerCase() === v.email.toLowerCase());
 }
 
-// The product list and consent sentence belong to the chosen expo.
-function fillExpoFields(selected) {
-  const settings = findExpo(field('folder').value)?.settings ?? currentExpo().settings;
+// "Country: Mexico, USA" becomes a field with choices; "Industry" a free text field.
+function parseFields(text) {
+  const fields = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const [name, choices] = line.split(/:(.*)/s).map(part => part?.trim());
+    if (!name || fields.some(f => sameName(f.name, name))) continue;
+    fields.push({ name, choices: choices ? choices.split(',').map(c => c.trim()).filter(Boolean) : null });
+  }
+  return fields;
+}
+
+// The extra fields belong to the chosen expo. Values of fields removed later are kept and shown too.
+function fillExtraFields(expo, current) {
+  const fields = parseFields(setting('customFields', expo));
+  for (const name of Object.keys(current)) {
+    if (!fields.some(f => f.name === name)) fields.push({ name, choices: null });
+  }
+  $('#extraFields').hidden = !fields.length;
+  $('#extraFields').replaceChildren(el('legend', { textContent: 'More details' }), ...fields.map(f => {
+    const value = current[f.name] ?? '';
+    const input = f.choices
+      ? el('select', {}, el('option', { value: '', textContent: '—' }),
+        ...[...new Set([...f.choices, ...(value ? [value] : [])])].map(choice => el('option', { value: choice, textContent: choice })))
+      : el('input', { autocomplete: 'off' });
+    input.dataset.extra = f.name;
+    input.value = value;
+    return el('label', {}, f.name, input);
+  }));
+}
+
+// The product list, extra fields and consent sentence belong to the chosen expo.
+function fillExpoFields(selected, extra = {}) {
+  const expo = findExpo(field('folder').value) ?? currentExpo();
+  const settings = expo.settings;
+  fillExtraFields(expo, extra);
   const options = [...new Set([
     ...settings.interests.split(',').map(s => s.trim()).filter(Boolean), ...selected])];
   $('#interests').replaceChildren(el('legend', { textContent: 'Interested in' }),
@@ -803,9 +853,13 @@ function openForm(contact = null, preset = {}) {
     ...(contact && !expoOf(contact) ? [el('option', { value: '', textContent: 'Unassigned' })] : []),
     ...expos().map(e => el('option', { value: e.id, textContent: e.name })));
   field('folder').value = contact ? expoOf(contact) : findExpo(data.folder) ? data.folder : currentId;
-  fillExpoFields(data.interests ?? []);
+  fillExpoFields(data.interests ?? [], data.extra ?? {});
+  setFormPhoto(contact?.photo ?? null);
+  photoChanged = false;
+  showFollowInfo();
   $('#formTitle').textContent = contact ? 'Edit contact' : 'New contact';
   $('#delete').hidden = !contact;
+  $('#followUp').hidden = !contact;
   $('#formError').hidden = true;
   original = JSON.stringify(values());
   checkForm();
@@ -822,18 +876,19 @@ form.onchange = e => {
   if (e.target.name !== 'folder') return;
   // A new contact must agree to the sentence of the newly chosen expo.
   if (!editing) field('consent').checked = false;
-  fillExpoFields(values().interests);
+  fillExpoFields(values().interests, values().extra);
   form.oninput();
 };
 
 function closeForm() {
+  setFormPhoto(null);
   if (!editing) {
     try { localStorage.removeItem('expobooth.draft'); } catch { /* nothing to clear */ }
   }
   $('#formDialog').close();
 }
 function cancelForm() {
-  const changed = JSON.stringify(values()) !== original || (!editing && read('draft', null));
+  const changed = JSON.stringify(values()) !== original || photoChanged || (!editing && read('draft', null));
   if (!changed || confirm('Discard what you typed?')) closeForm();
 }
 $('#cancel').onclick = cancelForm;
@@ -854,7 +909,8 @@ form.onsubmit = async e => {
     id: editing?.id ?? newId(), created: editing?.created ?? Date.now(),
     event: editing?.event ?? expoName(field('folder').value),
     staff: editing?.staff ?? findExpo(field('folder').value).settings.staff,
-    consentText: editing?.consentText || $('#consentText').textContent, ...values(), exported: false
+    consentText: editing?.consentText || $('#consentText').textContent, ...values(),
+    photo: formPhoto ?? undefined, followedUp: editing?.followedUp, exported: false
   };
   try {
     await put('contacts', record);
@@ -877,6 +933,244 @@ $('#delete').onclick = async () => {
 };
 $('#newHome').onclick = $('#newContact').onclick = () => openForm();
 
+/* ---------- Card photo ---------- */
+let formPhoto = null, photoChanged = false;
+const photoUrls = new WeakMap();
+function photoUrl(blob) {
+  if (!photoUrls.has(blob)) photoUrls.set(blob, URL.createObjectURL(blob));
+  return photoUrls.get(blob);
+}
+const safeName = text => String(text).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'contact';
+const photoName = c => c.photo ? `card_${safeName(c.name)}_${c.id.slice(0, 6)}.jpg` : '';
+
+function setFormPhoto(blob) {
+  formPhoto = blob;
+  $('#photoPreviewButton').hidden = !blob;
+  if (blob) $('#photoPreview').src = photoUrl(blob); else $('#photoPreview').removeAttribute('src');
+  $('#removePhoto').hidden = !blob;
+  $('#photoLabel').textContent = blob ? 'Replace photo' : 'Add photo';
+}
+
+// Photos from the camera are large; a smaller copy is plenty to read a card and saves space.
+async function shrinkPhoto(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = el('canvas', { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    return await new Promise((resolve, reject) =>
+      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('no picture')), 'image/jpeg', 0.85));
+  } catch {
+    if (file.type.startsWith('image/')) return file;
+    throw new Error('This file is not a picture the iPad can show.');
+  }
+}
+
+$('#photoInput').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('#photoLabel').textContent = 'Preparing…';
+  try {
+    setFormPhoto(await shrinkPhoto(file));
+    photoChanged = true;
+  } catch (error) {
+    setFormPhoto(formPhoto);
+    formFailed(error);
+  }
+};
+$('#removePhoto').onclick = () => {
+  if (!confirm('Remove the photo from this contact?')) return;
+  setFormPhoto(null);
+  photoChanged = true;
+};
+$('#photoPreviewButton').onclick = () => {
+  $('#photoLarge').src = $('#photoPreview').src;
+  $('#photoDialog').showModal();
+};
+$('#closePhoto').onclick = () => $('#photoDialog').close();
+
+/* ---------- Follow-up ---------- */
+function showFollowInfo() {
+  const when = editing?.followedUp;
+  $('#followInfo').hidden = !when;
+  if (when) {
+    $('#followInfo').replaceChildren(`✉ Followed up on ${localDate(when)}. `,
+      el('button', { type: 'button', className: 'link', textContent: 'Clear', onclick: () => markFollowedUp(null) }));
+  }
+}
+
+async function markFollowedUp(when) {
+  const updated = { ...editing, followedUp: when ?? undefined };
+  try {
+    await put('contacts', updated);
+    contacts = contacts.map(c => c.id === updated.id ? updated : c);
+    editing = updated;
+    showFollowInfo();
+    renderContacts();
+    if (when) toast('✉ Marked as followed up');
+  } catch (error) { formFailed(error); }
+}
+
+const fillIn = (template, contact) => {
+  const expo = findExpo(contact.folder);
+  const words = {
+    name: contact.name, first: contact.name.split(/\s+/)[0], company: contact.company || '',
+    expo: contact.event || expo?.name || '', staff: contact.staff || (expo && setting('staff', expo)) || ''
+  };
+  return String(template).replace(/\{(name|first|company|expo|staff)\}/g, (_, key) => words[key]);
+};
+
+function openFollowUp() {
+  const contact = { ...editing, ...values() };
+  const expo = findExpo(contact.folder) ?? currentExpo();
+  const followForm = $('#followForm');
+  $('#followName').textContent = contact.name;
+  $('#followTo').textContent = [contact.email, contact.phone].filter(Boolean).join(' · ');
+  const slides = sortedFiles('slides').filter(f => expo.content.includes(f.id));
+  $('#followFiles').hidden = !slides.length;
+  $('#followFiles').replaceChildren(el('legend', { textContent: 'Presentations to send' }),
+    ...slides.map(f => el('label', { className: 'check' },
+      el('input', { type: 'checkbox', value: f.id, checked: expo.pins.includes(f.id) }), f.name)));
+  followForm.elements.subject.value = fillIn(setting('followSubject', expo), contact);
+  followForm.elements.message.value = fillIn(setting('followMessage', expo), contact);
+  $('#mailFollow').disabled = !contact.email;
+  $('#mailFollow').title = contact.email ? '' : 'This contact has no email address';
+  $('#followError').hidden = true;
+  $('#followDialog').showModal();
+}
+$('#followUp').onclick = openFollowUp;
+$('#cancelFollow').onclick = () => $('#followDialog').close();
+
+// Shares the message and the chosen presentations through the iPad share menu (Mail, WhatsApp…).
+$('#followForm').onsubmit = async e => {
+  e.preventDefault();
+  const { subject, message } = $('#followForm').elements;
+  const chosen = [...$('#followFiles').querySelectorAll('input:checked')].map(i => files.find(f => f.id === i.value));
+  const attachments = chosen.map(f => new File([f.blob], f.name, { type: f.blob.type || 'application/octet-stream' }));
+  const data = { title: subject.value, text: message.value, ...(attachments.length ? { files: attachments } : {}) };
+  if (!navigator.share || (attachments.length && !navigator.canShare?.(data))) {
+    $('#followError').textContent = 'This device cannot share files from here. Use "Email without files" instead.';
+    $('#followError').hidden = false;
+    return;
+  }
+  try {
+    await navigator.share(data);
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      $('#followError').textContent = 'Could not share: ' + error.message;
+      $('#followError').hidden = false;
+    }
+    return;
+  }
+  $('#followDialog').close();
+  markFollowedUp(Date.now());
+};
+
+// Opens the mail app with the message ready. Attachments are not possible this way.
+$('#mailFollow').onclick = () => {
+  const { subject, message } = $('#followForm').elements;
+  const email = field('email').value.trim();
+  location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(message.value)}`;
+  $('#followDialog').close();
+  markFollowedUp(Date.now());
+};
+
+/* ---------- QR code on Home ---------- */
+let qrShown = '';
+function renderQr(changes = {}) {
+  const text = (changes.qrText ?? setting('qrText')).trim();
+  const caption = (changes.qrCaption ?? setting('qrCaption')).trim();
+  $('#qrBox').hidden = !text;
+  $('#qrCaptionText').textContent = caption;
+  $('#qrCaptionText').hidden = !caption;
+  if (!text) { qrShown = ''; $('#qrCode').replaceChildren(); $('#qrPreview').textContent = ''; return; }
+  if (text === qrShown) return;
+  try {
+    $('#qrCode').innerHTML = qrSvg(text);
+    $('#qrCode').setAttribute('role', 'img');
+    $('#qrCode').ariaLabel = 'QR code: ' + text;
+    qrShown = text;
+    $('#qrPreview').textContent = '✓ The QR code is shown on Home.';
+  } catch (error) {
+    $('#qrBox').hidden = true;
+    qrShown = '';
+    $('#qrPreview').textContent = '⚠ ' + error.message + '. Use a shorter address.';
+  }
+}
+
+/* ---------- Booth statistics ---------- */
+let statsView = 'expo';
+function renderStats() {
+  const counted = statsView === 'all' ? contacts : contacts.filter(c => c.folder === currentId);
+  $('#statsBar').replaceChildren(...[['expo', `This expo (${currentExpo().name})`], ['all', 'All expos']].map(([id, label]) =>
+    el('button', { textContent: label, ariaPressed: String(statsView === id), onclick: () => { statsView = id; renderStats(); } })));
+  if (!counted.length) {
+    $('#statsBody').replaceChildren(el('p', { className: 'muted', textContent: 'No contacts yet. The statistics appear as soon as contacts are saved.' }));
+    return;
+  }
+  const today = new Date().setHours(0, 0, 0, 0);
+  const count = test => counted.filter(test).length;
+  const percent = n => Math.round(n / counted.length * 100) + '%';
+  const followed = count(c => c.followedUp);
+  const tiles = [
+    ['Contacts', counted.length],
+    ['Today', count(c => c.created >= today)],
+    ['High priority', count(c => c.priority === 'High')],
+    ['With email', count(c => c.email)],
+    ['Followed up', followed, percent(followed)],
+    ['Not exported', count(c => !c.exported)]
+  ];
+
+  // Groups contacts by a value and counts them; keys keeps a fixed order where it matters.
+  const tally = (valuesOf, keys = null) => {
+    const map = new Map(keys ? keys.map(k => [k, 0]) : []);
+    for (const c of counted) for (const value of valuesOf(c)) if (value) map.set(value, (map.get(value) ?? 0) + 1);
+    const rows = [...map];
+    return keys ? rows : rows.sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
+  };
+  const two = n => String(n).padStart(2, '0');
+  const day = ms => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
+  const days = [...new Set(counted.map(c => day(c.created)))].sort();
+  const hours = counted.map(c => new Date(c.created).getHours());
+  const hourKeys = [];
+  for (let h = Math.min(...hours); h <= Math.max(...hours); h++) hourKeys.push(`${two(h)}:00`);
+
+  const choiceFields = new Map();
+  for (const expo of statsView === 'all' ? expos() : [currentExpo()]) {
+    for (const f of parseFields(setting('customFields', expo))) if (f.choices) choiceFields.set(f.name, f.choices);
+  }
+
+  const sections = [
+    ['Contacts per day', tally(c => [day(c.created)], days)],
+    ['Busiest hours', tally(c => [`${two(new Date(c.created).getHours())}:00`], hourKeys)],
+    ['Interests', tally(c => c.interests ?? [])],
+    ['Priority', tally(c => [c.priority], ['High', 'Normal', 'Low'])],
+    ['Captured by', tally(c => [c.staff || 'Not set'])],
+    ...[...choiceFields].map(([name, choices]) => [name, tally(c => [c.extra?.[name]], choices)])
+  ];
+
+  $('#statsBody').replaceChildren(
+    el('div', { className: 'tiles' }, ...tiles.map(([label, value, note]) => el('div', { className: 'statTile' },
+      el('span', { className: 'statValue', textContent: value }),
+      el('span', { className: 'statLabel', textContent: label + (note ? ` (${note})` : '') })))),
+    ...sections.filter(([, rows]) => rows.some(([, n]) => n)).map(([heading, rows]) => barChart(heading, rows)));
+}
+
+// A simple horizontal bar chart: each row shows its label, a bar and the number.
+function barChart(heading, rows) {
+  const max = Math.max(...rows.map(([, n]) => n), 1);
+  return el('section', { className: 'chart' },
+    el('h2', { textContent: heading }),
+    el('div', { className: 'bars', role: 'list' }, ...rows.map(([label, n]) => el('div', {
+      className: 'barRow', role: 'listitem', ariaLabel: `${label}: ${n}`
+    },
+      el('span', { className: 'barLabel', textContent: label }),
+      el('span', { className: 'barTrack' }, el('span', { className: 'barFill', style: `width:${n ? Math.max(n / max * 100, 1.5) : 0}%` })),
+      el('span', { className: 'barValue', textContent: n })))));
+}
+
 /* ---------- Export ---------- */
 function download(file) {
   const link = el('a', { href: URL.createObjectURL(file), download: file.name });
@@ -891,16 +1185,20 @@ $('#export').onclick = async () => {
   const label = view === 'expo' ? currentExpo().name.replace(/[^\p{L}\p{N}]+/gu, '-')
     : view === 'none' ? 'unassigned' : 'all';
   const stamp = localDate(Date.now()).replace(' ', '_').replace(':', '');
-  const file = new File([toCSV(batch, expoName)], `contacts_${label}_${stamp}.csv`, { type: 'text/csv' });
+  const file = new File([toCSV(batch, expoName, photoName)], `contacts_${label}_${stamp}.csv`, { type: 'text/csv' });
+  // Card photos travel with the CSV; the "Card photo" column names the file of each contact.
+  const photos = batch.filter(c => c.photo).map(c => new File([c.photo], photoName(c), { type: c.photo.type || 'image/jpeg' }));
+  const all = [file, ...photos];
   try {
-    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
-    else download(file);
+    if (navigator.canShare?.({ files: all })) await navigator.share({ files: all });
+    else all.forEach(download);
   } catch (error) {
     if (error.name !== 'AbortError') showError('Export failed: ' + error.message);
     return;
   }
   // The browser cannot tell whether the file was really kept, so ask.
-  if (!confirm('Did you save the CSV file?\n\nOK marks these contacts as exported.')) return;
+  const what = photos.length ? `the CSV file and the ${plural(photos.length, 'card photo')}` : 'the CSV file';
+  if (!confirm(`Did you save ${what}?\n\nOK marks these contacts as exported.`)) return;
   // Skip any contact changed while the question was open.
   const done = batch.filter(c => contacts.includes(c)).map(c => ({ ...c, exported: true }));
   try {
@@ -1052,7 +1350,8 @@ for (const box of pictureBoxes) {
 const SIZE_PARTS = [
   { key: 'titleSize', attribute: 'title', label: 'Title name' },
   { key: 'buttonSize', attribute: 'buttons', label: 'New contact and demo loop buttons' },
-  { key: 'slideSize', attribute: 'slides', label: 'Presentation shortcuts' }
+  { key: 'slideSize', attribute: 'slides', label: 'Presentation shortcuts' },
+  { key: 'qrSize', attribute: 'qr', label: 'QR code' }
 ];
 const SIZES = ['small', 'medium', 'large'];
 
@@ -1172,11 +1471,15 @@ function renderSettings() {
   renderColors();
   renderSizes();
   document.querySelectorAll('[data-setting]').forEach(input => {
-    input.value = currentExpo().settings[input.dataset.setting];
+    input.value = setting(input.dataset.setting) ?? '';
   });
 }
 document.querySelectorAll('[data-setting]').forEach(input => {
-  input.oninput = () => saveSetting(input.dataset.setting, input.value);
+  input.oninput = () => {
+    saveSetting(input.dataset.setting, input.value);
+    // The QR code changes on Home while typing.
+    if (input.dataset.setting.startsWith('qr')) renderQr({ [input.dataset.setting]: input.value });
+  };
 });
 
 // Turns the data of earlier versions into expos. Nothing is deleted.

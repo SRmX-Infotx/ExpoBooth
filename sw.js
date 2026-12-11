@@ -4,7 +4,7 @@
 // and the iPad really downloads the new files, even while the old ones are still cached.
 importScripts('version.js');
 const VERSION = 'expobooth-' + (new URL(location.href).searchParams.get('v') || self.EXPOBOOTH_RELEASE.version);
-const FILES = ['./', 'index.html', 'version.js', 'style.css', 'app.js', 'db.js', 'csv.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'version.js', 'style.css', 'app.js', 'db.js', 'csv.js', 'qr.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'pdf.min.js', 'pdf.worker.min.js',
   'jbig2.wasm', 'openjpeg.wasm', 'qcms_bg.wasm', 'jbig2_nowasm_fallback.js', 'openjpeg_nowasm_fallback.js'];
 
