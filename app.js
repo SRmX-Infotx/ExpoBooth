@@ -720,7 +720,10 @@ function renderContacts() {
         el('strong', { textContent: c.name }),
         el('small', { textContent: [c.company, c.email, c.phone].filter(Boolean).join(' · ') }),
         el('small', { textContent: [view === 'all' ? expoName(c.folder) || 'Unassigned' : '', c.priority, localDate(c.created),
-          c.exported ? '✓ exported' : '● not exported', c.followedUp ? '✉ followed up' : ''].filter(Boolean).join(' · ') }))))));
+          c.exported ? '✓ exported' : '● not exported', c.followedUp ? '✉ followed up' : ''].filter(Boolean).join(' · ') }))),
+    el('button', { className: 'followRow' + (c.followedUp ? ' done' : ''), ariaLabel: `Follow up with ${c.name}`, onclick: () => openFollowUp(c) },
+      el('span', { className: 'followIcon', textContent: c.followedUp ? '✓' : '✉' }),
+      el('span', { className: 'followText', textContent: c.followedUp ? 'Again' : 'Follow up' })))));
   if (!shown.length) $('#contactList').append(el('p', { textContent: listed.length ? 'No matches.' : 'No contacts here yet.' }));
   $('#contactTitle').textContent = `Contacts (${listed.length})`;
 
@@ -1011,20 +1014,22 @@ function showFollowInfo() {
   $('#followInfo').hidden = !when;
   if (when) {
     $('#followInfo').replaceChildren(`✉ Followed up on ${localDate(when)}. `,
-      el('button', { type: 'button', className: 'link', textContent: 'Clear', onclick: () => markFollowedUp(null) }));
+      el('button', { type: 'button', className: 'link', textContent: 'Clear', onclick: () => markFollowedUp(editing.id, null) }));
   }
 }
 
-async function markFollowedUp(when) {
-  const updated = { ...editing, followedUp: when ?? undefined };
+// Saves the follow-up date on the stored contact. Unsaved changes in an open form are not touched.
+async function markFollowedUp(id, when) {
+  const stored = contacts.find(c => c.id === id);
+  if (!stored) return;
+  const updated = { ...stored, followedUp: when ?? undefined };
   try {
     await put('contacts', updated);
-    contacts = contacts.map(c => c.id === updated.id ? updated : c);
-    editing = updated;
-    showFollowInfo();
+    contacts = contacts.map(c => c.id === id ? updated : c);
+    if (editing?.id === id) { editing = { ...editing, followedUp: updated.followedUp }; showFollowInfo(); }
     renderContacts();
-    if (when) toast('✉ Marked as followed up');
-  } catch (error) { formFailed(error); }
+    if (when) toast(`✉ ${updated.name} marked as followed up`);
+  } catch (error) { showError('Could not save the follow-up: ' + error.message); }
 }
 
 const fillIn = (template, contact) => {
@@ -1036,8 +1041,10 @@ const fillIn = (template, contact) => {
   return String(template).replace(/\{(name|first|company|expo|staff)\}/g, (_, key) => words[key]);
 };
 
-function openFollowUp() {
-  const contact = { ...editing, ...values() };
+// Opens from the contact list or from an open contact (then with what is typed in the form).
+let followContact = null;
+function openFollowUp(contact) {
+  followContact = contact;
   const expo = findExpo(contact.folder) ?? currentExpo();
   const followForm = $('#followForm');
   $('#followName').textContent = contact.name;
@@ -1055,7 +1062,7 @@ function openFollowUp() {
   $('#followDialog').showModal();
   fitAll($('#followDialog'));
 }
-$('#followUp').onclick = openFollowUp;
+$('#followUp').onclick = () => openFollowUp({ ...editing, ...values() });
 $('#cancelFollow').onclick = () => $('#followDialog').close();
 
 // Shares the message and the chosen presentations through the iPad share menu (Mail, WhatsApp…).
@@ -1080,16 +1087,16 @@ $('#followForm').onsubmit = async e => {
     return;
   }
   $('#followDialog').close();
-  markFollowedUp(Date.now());
+  markFollowedUp(followContact.id, Date.now());
 };
 
 // Opens the mail app with the message ready. Attachments are not possible this way.
 $('#mailFollow').onclick = () => {
   const { subject, message } = $('#followForm').elements;
-  const email = field('email').value.trim();
+  const email = followContact.email.trim();
   location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(message.value)}`;
   $('#followDialog').close();
-  markFollowedUp(Date.now());
+  markFollowedUp(followContact.id, Date.now());
 };
 
 /* ---------- QR code on Home ---------- */

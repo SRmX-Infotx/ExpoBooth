@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The iPads compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.8.2',
-  released: '2026-12-11T20:15:00+01:00',
+  version: '1.8.3',
+  released: '2026-12-11T20:20:00+01:00',
   notes: [
+    {
+      version: '1.8.3', date: '2026-12-11',
+      changes: [
+        'Each contact in the list has its own "✉ Follow up" button, so the contact does not need to be opened first.',
+        'Contacts already followed up show "✓ Again" instead. On narrow screens only the icon is shown.'
+      ]
+    },
     {
       version: '1.8.2', date: '2026-12-11',
       changes: [

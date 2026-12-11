@@ -175,6 +175,10 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 .contact.withPhoto { display:flex; gap:12px; align-items:center; }
 .contactText { display:block; min-width:0; }
 .contact strong { display:block; }
+.followRow { flex:none; display:flex; align-items:center; gap:8px; font-weight:600; color:var(--link); }
+.followRow.done { color:var(--muted); font-weight:400; }
+.followIcon { font-size:20px; }
+@media (max-width:640px) { .followText { display:none; } .followRow { padding:10px 14px; } }
 .listPhoto { width:64px; height:44px; object-fit:cover; border-radius:6px; flex:none; border:1px solid var(--line); }
 #extraFields { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); column-gap:16px; }
 #extraFields legend { grid-column:1 / -1; }
