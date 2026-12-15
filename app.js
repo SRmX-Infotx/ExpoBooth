@@ -174,7 +174,8 @@ function showTab(name) {
   if (name === 'settings') showStorage();
   if (name === 'stats') renderStats();
   fitAll($('#' + name));
-  scrollTo(0, 0);
+  // A new tab starts at the top, also when a form (such as the PIN) is still closing over the page.
+  if (pinnedAt !== null) pinnedAt = 0; else scrollTo(0, 0);
   syncPreview();
 }
 $('#tabs').onclick = e => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
@@ -895,6 +896,37 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') closeViewer();
 });
 addEventListener('resize', () => { if (pdf) draw().catch(() => {}); });
+
+/* ---------- The page behind a full-screen layer does not scroll ---------- */
+// Safari on iPad ignores "overflow: hidden" for finger scrolling, so the page is pinned in place
+// while a video, a presentation, attract mode, the thank-you screen or a form covers it,
+// and put back at the same spot when it closes. Inside a form, its own content still scrolls.
+const COVERS = ['#player', '#viewer', '#thanks', '#attractCatcher'];
+let pinnedAt = null;
+function syncScrollLock() {
+  // A full-screen layer hides the rest of the app completely: nothing is left behind a video.
+  const fullScreen = COVERS.some(s => !$(s).hidden);
+  if (fullScreen !== document.documentElement.classList.contains('fullScreen')) {
+    document.documentElement.classList.toggle('fullScreen', fullScreen);
+    const theme = document.querySelector('meta[name=theme-color]');
+    if (fullScreen) { theme.dataset.normal = theme.content; theme.content = '#000000'; }
+    else if (theme.dataset.normal) theme.content = theme.dataset.normal;
+  }
+  const covered = fullScreen || !!document.querySelector('dialog[open]');
+  const body = document.body.style;
+  if (covered && pinnedAt === null) {
+    pinnedAt = scrollY;
+    Object.assign(body, { position: 'fixed', top: `-${pinnedAt}px`, left: '0', right: '0' });
+  } else if (!covered && pinnedAt !== null) {
+    Object.assign(body, { position: '', top: '', left: '', right: '' });
+    scrollTo(0, pinnedAt);
+    pinnedAt = null;
+  }
+}
+// Reacts to every layer or form that opens or closes, wherever in the code it happens.
+const scrollWatcher = new MutationObserver(syncScrollLock);
+COVERS.forEach(s => scrollWatcher.observe($(s), { attributes: true, attributeFilter: ['hidden'] }));
+document.querySelectorAll('dialog').forEach(d => scrollWatcher.observe(d, { attributes: true, attributeFilter: ['open'] }));
 
 /* ---------- Text boxes that grow with their text ---------- */
 // Only visible boxes can be measured, so this also runs when a tab or a form is opened.

@@ -6,9 +6,23 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.7',
-  released: '2026-12-11T21:20:00+01:00',
+  version: '1.9.9',
+  released: '2026-12-15T23:35:00+01:00',
   notes: [
+    {
+      version: '1.9.9', date: '2026-12-15',
+      changes: [
+        'While a video or presentation plays full screen, nothing of the app is left behind it: the rest of the app is hidden and the background is black up to the edges of the screen, also when the screen is pulled.',
+        'The status bar turns black too, and everything comes back when the video or presentation closes.'
+      ]
+    },
+    {
+      version: '1.9.8', date: '2026-12-15',
+      changes: [
+        'Fixed: while a video or a presentation is playing, the page behind it no longer scrolls. The same applies to attract mode, the thank-you screen and the contact form.',
+        'When the video, presentation or form closes, the page is back at the same place as before.'
+      ]
+    },
     {
       version: '1.9.7', date: '2026-12-11',
       changes: [
