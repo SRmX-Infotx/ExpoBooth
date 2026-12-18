@@ -264,3 +264,14 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 /* Settings categories */
 .settingsGroup > h2 { margin:18px 0 6px; }
 #settingsScope, #deviceScope { margin:4px 0 0; }
+
+/* Selecting several contacts for a follow-up */
+.selectionBar { position:sticky; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:3; display:flex; flex-wrap:wrap;
+  align-items:center; gap:10px; margin-top:12px; padding:12px 14px; background:var(--card); border:1px solid var(--line);
+  border-radius:14px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
+.selectionBar strong { margin-right:auto; }
+.selectBox { flex:none; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px;
+  border:2px solid var(--line); border-radius:8px; font-weight:800; color:var(--on-blue); }
+.row.selected .selectBox { background:var(--blue); border-color:var(--blue); }
+.row.selected .contact { outline:2px solid var(--blue); outline-offset:-2px; }
+.followProgress { margin:0 0 4px; font-weight:700; color:var(--link); }

@@ -1075,19 +1075,26 @@ function renderContacts() {
     .filter(c => `${c.name} ${c.company} ${c.email} ${c.phone} ${Object.values(c.extra ?? {}).join(' ')}`
       .toLowerCase().includes(query))
     .sort((a, b) => b.created - a.created);
-  $('#contactList').replaceChildren(...shown.map(c => el('div', { className: 'row' },
-    el('button', { className: 'grow contact' + (c.photo ? ' withPhoto' : ''), onclick: () => openForm(c) },
+  shownContacts = shown;
+  $('#contactList').replaceChildren(...shown.map(c => el('div', { className: 'row' + (selected.has(c.id) ? ' selected' : '') },
+    el('button', {
+      className: 'grow contact' + (c.photo || selecting ? ' withPhoto' : ''), ariaPressed: selecting ? String(selected.has(c.id)) : null,
+      // While selecting, a tap ticks the contact instead of opening it.
+      onclick: () => selecting ? toggleSelected(c.id) : openForm(c)
+    },
+      ...(selecting ? [el('span', { className: 'selectBox', ariaHidden: 'true', textContent: selected.has(c.id) ? '✓' : '' })] : []),
       ...(c.photo ? [el('img', { className: 'listPhoto', src: photoUrl(c.photo), alt: '' })] : []),
       el('span', { className: 'contactText' },
         el('strong', { textContent: c.name }),
         el('small', { textContent: [c.company, c.email, c.phone].filter(Boolean).join(' · ') }),
         el('small', { textContent: [view === 'all' ? expoName(c.folder) || 'Unassigned' : '', c.priority, localDate(c.created),
           c.exported ? '✓ exported' : '● not exported', c.followedUp ? '✉ followed up' : ''].filter(Boolean).join(' · ') }))),
-    el('button', { className: 'followRow' + (c.followedUp ? ' done' : ''), ariaLabel: `Follow up with ${c.name}`, onclick: () => openFollowUp(c) },
+    el('button', { className: 'followRow' + (c.followedUp ? ' done' : ''), hidden: selecting, ariaLabel: `Follow up with ${c.name}`, onclick: () => openFollowUp(c) },
       el('span', { className: 'followIcon', textContent: c.followedUp ? '✓' : '✉' }),
       el('span', { className: 'followText', textContent: c.followedUp ? 'Again' : 'Follow up' })))));
   if (!shown.length) $('#contactList').append(el('p', { textContent: listed.length ? 'No matches.' : 'No contacts here yet.' }));
   $('#contactTitle').textContent = `Contacts (${listed.length})`;
+  renderSelectionBar();
 
   const here = contacts.filter(c => c.folder === currentId);
   const pending = here.filter(c => !c.exported).length;
@@ -1410,27 +1417,108 @@ const fillIn = (template, contact) => {
 
 // Opens from the contact list or from an open contact (then with what is typed in the form).
 let followContact = null;
-function openFollowUp(contact) {
+// Several contacts in a row: the same files for all, a message written for each one.
+let followQueue = [], followIndex = 0, followChosen = null, followSent = 0;
+const inBatch = () => followQueue.length > 0;
+
+function openFollowUp(contact, batch = false) {
+  if (!batch) { followQueue = []; followChosen = null; }
   followContact = contact;
   const expo = findExpo(contact.folder) ?? currentExpo();
   const followForm = $('#followForm');
   $('#followName').textContent = contact.name;
   $('#followTo').textContent = [contact.email, contact.phone].filter(Boolean).join(' · ');
-  const slides = sortedFiles('slides').filter(f => expo.content.includes(f.id));
+  // In a batch the presentations of every chosen contact's expo can be sent.
+  const expoList = batch ? [...new Set(followQueue.map(c => findExpo(c.folder) ?? currentExpo()))] : [expo];
+  const slides = sortedFiles('slides').filter(f => expoList.some(e => e.content.includes(f.id)));
+  const ticked = f => followChosen ? followChosen.has(f.id) : expoList.some(e => e.pins.includes(f.id));
   $('#followFiles').hidden = !slides.length;
-  $('#followFiles').replaceChildren(el('legend', { textContent: 'Presentations to send' }),
+  $('#followFiles').replaceChildren(el('legend', { textContent: batch ? 'Presentations to send to everyone' : 'Presentations to send' }),
     ...slides.map(f => el('label', { className: 'check' },
-      el('input', { type: 'checkbox', value: f.id, checked: expo.pins.includes(f.id) }), f.name)));
+      el('input', { type: 'checkbox', value: f.id, checked: ticked(f) }), f.name)));
+  if (batch && !followChosen) rememberChosen();
+  // The message is written for this contact: name, company, expo and staff are filled in.
   followForm.elements.subject.value = fillIn(setting('followSubject', expo), contact);
   followForm.elements.message.value = fillIn(setting('followMessage', expo), contact);
   $('#mailFollow').disabled = !contact.email;
   $('#mailFollow').title = contact.email ? '' : 'This contact has no email address';
+  $('#followProgress').hidden = !batch;
+  $('#followProgress').textContent = batch ? `Contact ${followIndex + 1} of ${followQueue.length}` : '';
+  $('#skipFollow').hidden = !batch;
+  $('#cancelFollow').textContent = batch ? 'Stop' : 'Cancel';
   $('#followError').hidden = true;
-  $('#followDialog').showModal();
+  if (!$('#followDialog').open) $('#followDialog').showModal();
   fitAll($('#followDialog'));
+  $('#followDialog').scrollTop = 0;
 }
+// The files chosen for the first contact stay chosen for the next ones.
+function rememberChosen() {
+  followChosen = new Set([...$('#followFiles').querySelectorAll('input:checked')].map(i => i.value));
+}
+$('#followFiles').addEventListener('change', () => { if (inBatch()) rememberChosen(); });
+
+function startBatchFollowUp(list) {
+  followQueue = list;
+  followIndex = 0;
+  followSent = 0;
+  followChosen = null;
+  openFollowUp(list[0], true);
+}
+// After a contact was sent to (or skipped), the next one comes; after the last, a summary.
+function followNext() {
+  if (inBatch() && followIndex < followQueue.length - 1) {
+    followIndex++;
+    return openFollowUp(followQueue[followIndex], true);
+  }
+  endFollow();
+}
+function endFollow() {
+  $('#followDialog').close();
+  if (!inBatch()) return;
+  toast(`✉ Followed up ${followSent} of ${plural(followQueue.length, 'contact')}`);
+  followQueue = [];
+  endSelection();
+}
+async function followSentTo(contact) {
+  await markFollowedUp(contact.id, Date.now());
+  followSent++;
+  followNext();
+}
+
 $('#followUp').onclick = () => openFollowUp({ ...editing, ...values() });
-$('#cancelFollow').onclick = () => $('#followDialog').close();
+$('#cancelFollow').onclick = endFollow;
+$('#skipFollow').onclick = followNext;
+$('#followDialog').addEventListener('cancel', e => { e.preventDefault(); endFollow(); });
+
+/* Selecting several contacts */
+let selecting = false, shownContacts = [];
+const selected = new Set();
+function toggleSelected(id) {
+  if (selected.has(id)) selected.delete(id); else selected.add(id);
+  renderContacts();
+}
+function endSelection() {
+  selecting = false;
+  selected.clear();
+  renderContacts();
+}
+function renderSelectionBar() {
+  // Only contacts that still exist count.
+  for (const id of selected) if (!contacts.some(c => c.id === id)) selected.delete(id);
+  $('#selectionBar').hidden = !selecting;
+  $('#selectContacts').textContent = selecting ? 'Done' : 'Select';
+  $('#selectionCount').textContent = `${selected.size} selected`;
+  $('#followSelected').disabled = !selected.size;
+}
+$('#selectContacts').onclick = () => { if (selecting) endSelection(); else { selecting = true; renderContacts(); } };
+$('#cancelSelect').onclick = endSelection;
+$('#selectAll').onclick = () => { shownContacts.forEach(c => selected.add(c.id)); renderContacts(); };
+$('#followSelected').onclick = () => {
+  // In the order they are shown in the list.
+  const list = shownContacts.filter(c => selected.has(c.id));
+  const hidden = contacts.filter(c => selected.has(c.id) && !list.includes(c));
+  startBatchFollowUp([...list, ...hidden]);
+};
 
 // Shares the message and the chosen presentations through the iPad share menu (Mail, WhatsApp…).
 $('#followForm').onsubmit = async e => {
@@ -1453,8 +1541,7 @@ $('#followForm').onsubmit = async e => {
     }
     return;
   }
-  $('#followDialog').close();
-  markFollowedUp(followContact.id, Date.now());
+  followSentTo(followContact);
 };
 
 // Opens the mail app with the message ready. Attachments are not possible this way.
@@ -1462,8 +1549,7 @@ $('#mailFollow').onclick = () => {
   const { subject, message } = $('#followForm').elements;
   const email = followContact.email.trim();
   location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(message.value)}`;
-  $('#followDialog').close();
-  markFollowedUp(followContact.id, Date.now());
+  followSentTo(followContact);
 };
 
 /* ---------- QR code on Home ---------- */

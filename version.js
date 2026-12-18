@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.11.0',
-  released: '2026-12-18T10:15:00+01:00',
+  version: '1.12.0',
+  released: '2026-12-18T10:45:00+01:00',
   notes: [
+    {
+      version: '1.12.0', date: '2026-12-18',
+      changes: [
+        'Follow up several contacts at once: in Contacts, tap "Select", tick the contacts (or "Select all shown") and tap "Follow up selected".',
+        'Choose the presentations once; they are kept for every contact. The subject and message are written for each contact with their name, company and expo.',
+        'The window goes from one contact to the next ("Contact 2 of 5"): Share or Email marks the contact as followed up and shows the next one, Skip leaves it out, Stop ends.'
+      ]
+    },
     {
       version: '1.11.0', date: '2026-12-18',
       changes: [

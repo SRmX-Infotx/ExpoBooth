@@ -85,6 +85,7 @@
   <section id="contacts" hidden>
     <header><h1 id="contactTitle">Contacts</h1>
       <span><label class="button plain">Import CSV<input id="importCsv" type="file" accept=".csv,text/csv"></label>
+        <button id="selectContacts">Select</button>
         <button id="export">Export CSV</button> <button id="newContact" class="primary">New contact</button></span>
     </header>
     <div id="viewBar" class="chips" aria-label="Which contacts to show"></div>
@@ -92,6 +93,12 @@
     <p id="saveTarget" class="muted"></p>
     <input id="search" type="search" placeholder="Search name, company, email or phone">
     <div id="contactList" class="list"></div>
+    <div id="selectionBar" class="selectionBar" hidden>
+      <strong id="selectionCount">0 selected</strong>
+      <button type="button" id="selectAll">Select all shown</button>
+      <button type="button" id="cancelSelect">Cancel</button>
+      <button type="button" id="followSelected" class="primary" disabled>✉ Follow up selected</button>
+    </div>
     <p><button id="clearExported" class="danger" hidden></button></p>
   </section>
 
@@ -312,6 +319,7 @@
 
 <dialog id="followDialog">
   <form id="followForm" novalidate>
+    <p id="followProgress" class="followProgress" hidden></p>
     <h2>Follow up with <span id="followName"></span></h2>
     <p id="followTo" class="muted"></p>
     <fieldset id="followFiles"><legend>Presentations to send</legend></fieldset>
@@ -320,6 +328,7 @@
     <p id="followError" class="warn" role="alert" hidden></p>
     <div class="actions"><span></span>
       <button type="button" id="cancelFollow">Cancel</button>
+      <button type="button" id="skipFollow" hidden>Skip</button>
       <button type="button" id="mailFollow">Email without files</button>
       <button type="submit" class="primary">Share…</button>
     </div>
