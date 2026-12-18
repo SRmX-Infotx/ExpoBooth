@@ -236,7 +236,9 @@
       <fieldset><legend>Staff PIN</legend>
       <p class="muted">When set, the staff tabs (Contacts, Statistics, Expos, Modes and Settings) ask for the PIN, so visitors cannot see other people's details. Home, Videos and Presentations stay open.</p>
       <button type="button" id="setPin">Set PIN</button>
+      <button type="button" id="newRecovery" hidden>New recovery code</button>
       <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
+      <p id="recoveryStatus" class="muted"></p>
     </fieldset>
       <p id="storage" class="muted"></p>
       <fieldset class="about"><legend>About this app</legend>
@@ -332,6 +334,7 @@
 <dialog id="pinDialog">
   <form id="pinForm" novalidate>
     <h2 id="pinHeading">Staff PIN</h2>
+    <p id="pinInfo" class="muted" hidden></p>
     <label id="pinLabel">PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label>
     <p id="pinError" class="warn" role="alert" hidden></p>
     <div class="actions"><button type="button" id="forgotPin" class="link">Forgot PIN?</button><span></span>
@@ -339,6 +342,15 @@
       <button type="submit" class="primary">OK</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="recoveryDialog">
+  <h2>Recovery code</h2>
+  <p id="recoveryIntro"></p>
+  <p id="recoveryCode" class="recoveryCode"></p>
+  <p class="muted">Write it down and keep it away from this device, for example with the company's passwords. It is shown only now. With it, staff can choose a new PIN if the PIN is forgotten; without it, the PIN cannot be replaced.</p>
+  <label class="check"><input type="checkbox" id="recoverySaved">I have written down the recovery code</label>
+  <div class="actions"><span></span><button type="button" id="recoveryDone" class="primary" disabled>Done</button></div>
 </dialog>
 
 <dialog id="libraryDialog">

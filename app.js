@@ -95,13 +95,21 @@ function staffOnly(action) {
   openPin({ mode: 'check', then: action });
 }
 
-function openPin(step) {
+function openPin(step, info = '') {
   pinStep = step;
   const form = $('#pinForm');
   form.reset();
-  $('#pinHeading').textContent = step.mode === 'check' ? 'Staff only' : 'Set a staff PIN';
+  $('#pinHeading').textContent = { check: 'Staff only', recover: 'Forgot the PIN?' }[step.mode] ?? 'Set a staff PIN';
   $('#pinLabel').firstChild.textContent = { check: 'Enter the staff PIN', new: 'New PIN (4 to 12 digits). Write it down.',
-    repeat: 'Type the new PIN again' }[step.mode];
+    repeat: 'Type the new PIN again', recover: 'Recovery code' }[step.mode];
+  // The recovery code has letters, the PIN only digits.
+  const recovering = step.mode === 'recover';
+  Object.assign(form.elements.pin, recovering
+    ? { type: 'text', inputMode: 'text', maxLength: 24, autocapitalize: 'characters', spellcheck: false }
+    : { type: 'password', inputMode: 'numeric', maxLength: 12 });
+  $('#pinInfo').textContent = info || (recovering
+    ? 'Type the recovery code that was shown when the PIN was set. Then you can choose a new PIN.' : '');
+  $('#pinInfo').hidden = !$('#pinInfo').textContent;
   $('#forgotPin').hidden = step.mode !== 'check';
   $('#pinError').hidden = true;
   if (!$('#pinDialog').open) $('#pinDialog').showModal();
@@ -142,12 +150,41 @@ function pinWait() {
   const { until = 0 } = read('pinFails', {});
   return Math.max(0, Math.ceil((until - Date.now()) / 1000));
 }
-function pinWrong() {
+function pinWrong(what = 'PIN') {
   const count = (read('pinFails', {}).count ?? 0) + 1;
   const until = count >= 5 ? Date.now() + Math.min(30e3 * 2 ** (count - 5), 15 * 60e3) : 0;
   write('pinFails', { count, until });
   const wait = pinWait();
-  pinFail(wait ? `Wrong PIN. Too many tries: wait ${wait} seconds before the next one.` : 'Wrong PIN.');
+  pinFail(wait ? `Wrong ${what}. Too many tries: wait ${wait} seconds before the next one.` : `Wrong ${what}.`);
+}
+
+/* Recovery code: the only way to replace a forgotten PIN. */
+// 16 characters without look-alikes (no 0/O, 1/I), shown in groups of four: about 80 bits, impossible to guess.
+function newRecoveryCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => letters[b % 32]).join('');
+  return code.match(/.{4}/g).join('-');
+}
+const normalizeCode = text => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+// Like the PIN, the code is stored only as a hash. It is shown once, until staff confirm they wrote it down.
+async function showRecoveryCode(intro) {
+  const code = newRecoveryCode();
+  write('recovery', { ...(await pinRecord(normalizeCode(code))), created: Date.now() });
+  renderPinButtons();
+  $('#recoveryIntro').textContent = intro;
+  $('#recoveryCode').textContent = code;
+  $('#recoverySaved').checked = false;
+  $('#recoveryDone').disabled = true;
+  $('#recoveryDialog').showModal();
+  return new Promise(resolve => {
+    $('#recoveryDone').onclick = () => { $('#recoveryDialog').close(); resolve(); };
+  });
+}
+$('#recoverySaved').onchange = e => { $('#recoveryDone').disabled = !e.target.checked; };
+$('#recoveryDialog').addEventListener('cancel', e => e.preventDefault());   // only "Done" closes it
+async function recoveryMatches(value) {
+  const stored = read('recovery', null);
+  return !!stored?.hash && await hashPin(normalizeCode(value), stored.salt) === stored.hash;
 }
 
 $('#pinForm').onsubmit = async e => {
@@ -163,43 +200,62 @@ $('#pinForm').onsubmit = async e => {
     $('#pinDialog').close();
     // Staff are back: the tabs stay visible until attract mode starts again.
     setAttractLock(false);
-    pinStep.then();
+    const next = pinStep.then;
+    // A PIN set before recovery codes existed gets one now.
+    if (!read('recovery', null)) await showRecoveryCode('This PIN has no recovery code yet. Here it is.');
+    next();
+  } else if (pinStep.mode === 'recover') {
+    const wait = pinWait();
+    if (wait) return pinFail(`Too many wrong tries. Wait ${wait} seconds and try again.`);
+    if (!read('recovery', null)) {
+      return pinFail('This PIN has no recovery code, so it cannot be replaced here. Ask the person who knows the PIN.');
+    }
+    if (!await recoveryMatches(value)) return pinWrong('recovery code');
+    write('pinFails', {});
+    openPin({ mode: 'new', then: pinStep.then }, '✓ Recovery code accepted. Choose a new PIN.');
   } else if (pinStep.mode === 'new') {
     if (!/^\d{4,12}$/.test(value)) return pinFail('Use 4 to 12 digits.');
-    openPin({ mode: 'repeat', first: value });
+    openPin({ mode: 'repeat', first: value, then: pinStep.then });
   } else if (value !== pinStep.first) {
-    openPin({ mode: 'new' });
+    openPin({ mode: 'new', then: pinStep.then });
     pinFail('The two PINs were different. Start again.');
   } else {
+    const next = pinStep.then;
     write('pin', await pinRecord(value));
     write('pinFails', {});
     unlocked = true;
+    lastTouch = Date.now();
+    setAttractLock(false);
     $('#pinDialog').close();
     renderPinButtons();
     renderModes();
+    // Every new PIN comes with a new recovery code; the old code stops working.
+    await showRecoveryCode('The staff PIN is set. This is its recovery code.');
     toast('Staff PIN set');
+    next?.();
   }
 };
 // A forgotten PIN must never lock staff out of their contacts.
-$('#forgotPin').onclick = () => {
-  const typed = prompt('Forgot the PIN? Type RESET to remove it. Contacts are not deleted.');
-  if (typed?.trim().toUpperCase() !== 'RESET') return;
-  write('pin', '');
-  // Without a PIN, kiosk mode could not be left safely, so it is turned off.
-  saveModes({ kiosk: false });
-  $('#pinDialog').close();
-  renderPinButtons();
-  pinStep.then();
-};
+// A forgotten PIN is replaced only with the recovery code shown when it was set.
+$('#forgotPin').onclick = () => openPin({ mode: 'recover', then: pinStep.then });
 function renderPinButtons() {
   $('#setPin').textContent = pin() ? 'Change PIN' : 'Set PIN';
-  $('#clearPin').hidden = !pin();
+  $('#clearPin').hidden = $('#newRecovery').hidden = !pin();
+  const recovery = read('recovery', null);
+  $('#recoveryStatus').textContent = !pin() ? ''
+    : recovery ? `✓ Recovery code created on ${localDate(recovery.created)}. Keep it written down away from this device.`
+    : '⚠ No recovery code yet. Create one so a forgotten PIN can be replaced.';
 }
+$('#newRecovery').onclick = () => {
+  if (read('recovery', null) && !confirm('Create a new recovery code? The old one stops working.')) return;
+  showRecoveryCode('This is the new recovery code. The old one no longer works.');
+};
 $('#setPin').onclick = () => openPin({ mode: 'new' });
 $('#clearPin').onclick = () => {
   if (modes.kiosk) return showError('Turn off kiosk mode in the Modes tab before removing the PIN.');
   if (!confirm('Remove the staff PIN? Anyone using this device will be able to see the contacts.')) return;
   write('pin', '');
+  write('recovery', null);
   renderPinButtons();
   toast('Staff PIN removed');
 };

@@ -6,9 +6,18 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.10.0',
-  released: '2026-12-18T07:15:00+01:00',
+  version: '1.11.0',
+  released: '2026-12-18T10:15:00+01:00',
   notes: [
+    {
+      version: '1.11.0', date: '2026-12-18',
+      changes: [
+        'Security: "Forgot PIN?" no longer removes the PIN by typing RESET. A forgotten PIN can now be replaced only with the recovery code.',
+        'Every new or changed PIN comes with a recovery code of 16 characters, shown once. Write it down and keep it away from the device; the app stores only a protected hash of it.',
+        'A PIN set in an earlier version gets its recovery code the next time it is entered.',
+        'Settings › This device shows when the recovery code was created and has a "New recovery code" button. Wrong recovery codes count towards the same waiting time as wrong PINs.'
+      ]
+    },
     {
       version: '1.10.0', date: '2026-12-18',
       changes: [

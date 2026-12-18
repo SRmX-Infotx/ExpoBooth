@@ -210,6 +210,8 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 .barFill { display:block; height:100%; background:var(--blue); border-radius:0 4px 4px 0; }
 .barValue { font-size:15px; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
 
+.recoveryCode { margin:12px 0; padding:16px; border:2px dashed var(--line); border-radius:12px; text-align:center;
+  font:700 clamp(22px, 4vw, 32px)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.06em; user-select:all; }
 /* Modes */
 .callout { border:2px solid var(--blue); border-radius:14px; padding:4px 16px 14px; margin:12px 0; background:var(--card); }
 #kioskSettings[disabled], #attractSettings[disabled] { opacity:.5; }
