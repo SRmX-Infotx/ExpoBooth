@@ -3,6 +3,12 @@ import { toCSV, fromCSV, localDate } from './csv.js';
 import { qrSvg } from './qr.js';
 
 const $ = selector => document.querySelector(selector);
+
+// ExpoBooth never runs inside another website's page, so no page can trick staff into tapping its buttons.
+if (window.top !== window.self) {
+  document.body.textContent = 'ExpoBooth can only be used on its own page.';
+  throw new Error('ExpoBooth was opened inside another page');
+}
 const DEFAULTS = {
   staff: '', interests: 'Product A, Product B, Product C',
   consent: 'The visitor agrees to be contacted and to have this information stored.',
@@ -107,11 +113,51 @@ const pinFail = message => {
   $('#pinForm').elements.pin.select();
 };
 $('#cancelPin').onclick = () => $('#pinDialog').close();
-$('#pinForm').onsubmit = e => {
+
+// The PIN is never stored as typed: only a salted PBKDF2 hash of it.
+const bytesToHex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function hashPin(value, salt) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(value), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 150000 }, key, 256);
+  return bytesToHex(bits);
+}
+async function pinRecord(value) {
+  const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+  return { salt, hash: await hashPin(value, salt) };
+}
+async function pinMatches(value) {
+  const stored = pin();
+  // A PIN saved by an earlier version as plain text is checked once, then stored as a hash.
+  if (typeof stored === 'string') {
+    if (value !== stored) return false;
+    write('pin', await pinRecord(value));
+    return true;
+  }
+  return !!stored?.hash && await hashPin(value, stored.salt) === stored.hash;
+}
+
+// After 5 wrong PINs, each further try waits longer: 30 s, 1 min, 2 min… up to 15 min.
+function pinWait() {
+  const { until = 0 } = read('pinFails', {});
+  return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+}
+function pinWrong() {
+  const count = (read('pinFails', {}).count ?? 0) + 1;
+  const until = count >= 5 ? Date.now() + Math.min(30e3 * 2 ** (count - 5), 15 * 60e3) : 0;
+  write('pinFails', { count, until });
+  const wait = pinWait();
+  pinFail(wait ? `Wrong PIN. Too many tries: wait ${wait} seconds before the next one.` : 'Wrong PIN.');
+}
+
+$('#pinForm').onsubmit = async e => {
   e.preventDefault();
   const value = $('#pinForm').elements.pin.value.trim();
   if (pinStep.mode === 'check') {
-    if (value !== pin()) return pinFail('Wrong PIN.');
+    const wait = pinWait();
+    if (wait) return pinFail(`Too many wrong PINs. Wait ${wait} seconds and try again.`);
+    if (!await pinMatches(value)) return pinWrong();
+    write('pinFails', {});
     unlocked = true;
     lastTouch = Date.now();
     $('#pinDialog').close();
@@ -125,7 +171,8 @@ $('#pinForm').onsubmit = e => {
     openPin({ mode: 'new' });
     pinFail('The two PINs were different. Start again.');
   } else {
-    write('pin', value);
+    write('pin', await pinRecord(value));
+    write('pinFails', {});
     unlocked = true;
     $('#pinDialog').close();
     renderPinButtons();
@@ -769,7 +816,7 @@ function thumbnail(file) {
 
 async function drawThumb(file) {
   const library = await loadPdfLibrary();
-  const task = library.getDocument({ data: await file.blob.arrayBuffer(), wasmUrl: new URL('./', import.meta.url).href });
+  const task = library.getDocument({ data: await file.blob.arrayBuffer(), wasmUrl: new URL('./', import.meta.url).href, isEvalSupported: false });
   try {
     const sheet = await (await task.promise).getPage(1);
     const view = sheet.getViewport({ scale: 640 / sheet.getViewport({ scale: 1 }).width });
@@ -801,7 +848,8 @@ async function openSlides(file) {
     await loadPdfLibrary();
     const data = await file.blob.arrayBuffer();
     if (mine !== request) return;
-    loading = pdfLibrary.getDocument({ data, wasmUrl: new URL('./', import.meta.url).href });
+    // isEvalSupported: false — a PDF can never make the viewer run generated code.
+    loading = pdfLibrary.getDocument({ data, wasmUrl: new URL('./', import.meta.url).href, isEvalSupported: false });
     const loaded = await loading.promise;
     if (mine !== request) return;
     pdf = loaded;
@@ -1069,12 +1117,14 @@ function checkForm() {
     !contacts.some(c => c.id !== editing?.id && expoOf(c) === v.folder && c.email.toLowerCase() === v.email.toLowerCase());
 }
 
+// Names that could change how JavaScript objects behave are never used as field names.
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 // "Country: Mexico, USA" becomes a field with choices; "Industry" a free text field.
 function parseFields(text) {
   const fields = [];
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const [name, choices] = line.split(/:(.*)/s).map(part => part?.trim());
-    if (!name || fields.some(f => sameName(f.name, name))) continue;
+    if (!name || UNSAFE_KEYS.has(name) || fields.some(f => sameName(f.name, name))) continue;
     fields.push({ name, choices: choices ? choices.split(',').map(c => c.trim()).filter(Boolean) : null });
   }
   return fields;

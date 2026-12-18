@@ -6,9 +6,19 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.9.9',
-  released: '2026-12-15T23:35:00+01:00',
+  version: '1.10.0',
+  released: '2026-12-18T07:15:00+01:00',
   notes: [
+    {
+      version: '1.10.0', date: '2026-12-18',
+      changes: [
+        'Security: after 5 wrong staff PINs, each further try must wait longer (30 seconds, then 1, 2, 4 minutes, up to 15 minutes), so the PIN cannot be guessed by trying many numbers.',
+        'Security: the staff PIN is no longer stored as typed, only as a protected hash. A PIN set in an earlier version is converted the next time it is entered.',
+        'Security: the app tells the browser to run only its own files, and PDF presentations can never make the viewer run code.',
+        'Security: ExpoBooth cannot be shown inside another website\'s page.',
+        'Security: imported CSV files cannot use column names that would change how the app works.'
+      ]
+    },
     {
       version: '1.9.9', date: '2026-12-15',
       changes: [

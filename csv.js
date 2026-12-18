@@ -79,7 +79,9 @@ export function fromCSV(text) {
     const extra = {};
     header.forEach((title, i) => {
       const value = clean(row[i]);
-      if (title.trim() && value && !STANDARD.has(columns[i])) extra[title.trim()] = value;
+      const name = title.trim();
+      // Column names that could change how JavaScript objects behave are skipped.
+      if (name && value && !STANDARD.has(columns[i]) && !['__proto__', 'constructor', 'prototype'].includes(name)) extra[name] = value;
     });
     const priority = get('Priority').toLowerCase();
     return {
