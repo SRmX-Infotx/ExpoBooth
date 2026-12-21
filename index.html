@@ -1,405 +1,1618 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Pide a los buscadores (Google, Bing…) que no muestren la app en sus resultados -->
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ExpoBooth">
-<!-- The browser runs only the app's own files: no code from other sites, no plugins, no forms sent elsewhere. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#1d4ed8">
-<title>ExpoBooth</title>
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vacaciones">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css">
+<title>Control de Vacaciones</title>
+<style>
+  /* ============ Base ============ */
+  :root{
+    --accent:#0f766e;
+    --bg:#f4f6f8; --card:#fff; --text:#1d2530; --muted:#6b7684; --line:#e3e7ec;
+    --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --info:#1d4ed8;
+    --radius:14px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0f1318; --card:#181e26; --text:#e8edf2; --muted:#93a0ae; --line:#2a333e; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  /* La página no se desplaza (evita que Safari mueva la barra inferior); solo se desplaza <main> */
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{flex-shrink:0;z-index:5;background:var(--accent);color:#fff;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  header h1{font-size:18px;margin:0;font-weight:650}
+  header .chip{font-size:13px;background:rgba(255,255,255,.18);padding:4px 10px;border-radius:99px;white-space:nowrap}
+  main{flex:1;min-height:0;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    padding:16px max(16px, calc((100% - 720px) / 2)) 32px}
+  h2{font-size:17px;margin:22px 4px 10px}
+  h3{font-size:15px;margin:0 0 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .row{display:flex;gap:10px;align-items:center}
+  .row.between{justify-content:space-between}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid2>*{min-width:0}
+  .stack>*+*{margin-top:12px}
+
+  /* ============ Formularios ============ */
+  label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=number],input[type=date],input[type=email],input[type=tel],select,textarea{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);
+    min-height:44px;-webkit-appearance:none;appearance:none}
+  input[type=date]{display:block}
+  /* Íconos: flecha en listas desplegables y calendario en fechas (indican que hay opciones para elegir) */
+  select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a95a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;background-size:18px;padding-right:42px;cursor:pointer}
+  input[type=date]{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a95a3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;background-size:18px;padding-right:36px;cursor:pointer;text-align:left;position:relative}
+  input[type=date]::-webkit-date-and-time-value{text-align:left}
+  input[type=date]::-webkit-calendar-picker-indicator{opacity:0;cursor:pointer;position:absolute;right:0;top:0;width:40px;height:100%;margin:0;padding:0}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0}
+  .check{display:flex;align-items:center;gap:8px;min-height:40px}
+  .check input{width:20px;height:20px;accent-color:var(--accent)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;
+    padding:11px 16px;min-height:44px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+  .btn.block{width:100%}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+  .btn.danger{background:var(--bad)}
+  .btn.sm{min-height:36px;padding:7px 12px;font-size:14px}
+  .btn:disabled{opacity:.45}
+
+  /* ============ Inicio ============ */
+  .hero{background:var(--accent);color:#fff;border:0;text-align:center;padding:22px 16px}
+  .hero .big{font-size:56px;font-weight:750;line-height:1}
+  .hero .lbl{opacity:.9;margin-top:4px}
+  .hero .stats{display:flex;justify-content:center;gap:24px;margin-top:14px;font-size:14px}
+  .hero .stats b{display:block;font-size:20px}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+  .bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .bar.time>i{background:var(--ok)}
+  .bar.time.warn>i{background:var(--warn)}
+  .bar.time.bad>i{background:var(--bad)}
+  .badge{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .b-ok{background:#dcfce7;color:#166534} .b-warn{background:#fef3c7;color:#92400e}
+  .b-bad{background:#fee2e2;color:#991b1b} .b-info{background:#dbeafe;color:#1e40af}
+  .b-mute{background:var(--line);color:var(--muted)}
+  .countdown{font-weight:650}
+  .countdown.ok{color:var(--ok)} .countdown.warn{color:var(--warn)} .countdown.bad{color:var(--bad)}
+  .alert{border-left:5px solid var(--warn)}
+  .alert.bad{border-left-color:var(--bad)}
+
+  /* ============ Historial ============ */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+  .chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 14px;white-space:nowrap;min-height:36px}
+  .chips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .req .num{font-weight:700}
+  .req .days{font-size:22px;font-weight:750}
+  .req .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .log{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* ============ Calendario ============ */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .cal-head b{font-size:17px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-wd{font-size:11px;color:var(--muted);text-align:center;padding:2px 0}
+  .cal-d{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:var(--card);
+    font-size:14px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:var(--text)}
+  .cal-d.empty{border:0;background:none;cursor:default}
+  .cal-d.off{color:var(--muted);background:var(--bg)}
+  .cal-d.abs{background:var(--c);border-color:var(--c);color:#fff;font-weight:650}
+  .cal-d.abs.pend{opacity:.55}
+  .cal-d.today{outline:2px solid var(--accent);outline-offset:1px}
+  .cal-d.sel{box-shadow:inset 0 0 0 3px var(--text)}
+  .cal-d .hd{position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--bad);border:1px solid #fff}
+  .cal-d .od{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:16px;height:3px;border-radius:2px;background:var(--warn)}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:12px;color:var(--muted);margin-top:12px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+  .tbadge{display:inline-block;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+
+  /* ============ Navegación ============ */
+  nav{flex-shrink:0;z-index:5;background:var(--card);border-top:1px solid var(--line);
+    display:flex;padding-bottom:var(--safe-b)}
+  nav[hidden]{display:none}
+  nav button{flex:1;border:0;background:none;padding:9px 4px 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+  nav button svg{width:24px;height:24px}
+  nav button.on{color:var(--accent);font-weight:650}
+
+  /* ============ Modal / toast ============ */
+  .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + var(--safe-b));max-height:90vh;overflow:auto}
+  @media (min-width:600px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+  .sheet.wide{max-width:min(1100px,96vw);height:94vh;max-height:94vh;display:flex;flex-direction:column}
+  @media (max-width:599px){.sheet.wide{height:96vh;max-height:96vh;padding-top:14px}}
+  .pdf-wrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;margin:12px 0;background:#fff}
+  .pdf-wrap iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+  .pdf-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pdf-zoom{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .pdf-zoom span{min-width:46px;text-align:center;font-size:13px;color:var(--muted)}
+  /* Pantalla completa dentro de la app */
+  .sheet-bg.full{padding:0;align-items:stretch}
+  .sheet.wide.full{max-width:none;width:100vw;height:100vh;max-height:none;border-radius:0;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .sheet.wide.full .pdf-wrap{margin:8px 0}
+  .sheet.wide .pdf-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .sheet.wide h3{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:#222;color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+  #toast.show{opacity:1}
+  ul.notes{margin:4px 0 0;padding-left:20px}
+  .list-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .list-line:first-child{border-top:0}
+  .wd{display:flex;gap:6px;flex-wrap:wrap}
+  .wd label{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;gap:6px;align-items:center}
+
+</style>
 </head>
 <body>
-<nav id="tabs">
-  <button data-tab="home">Home</button>
-  <button data-tab="videos">Videos</button>
-  <button data-tab="slides">Presentations</button>
-  <button data-tab="contacts">Contacts</button>
-  <button data-tab="stats">Statistics</button>
-  <button data-tab="expos">Expos</button>
-  <button data-tab="modes">Modes</button>
-  <button data-tab="settings">Settings</button>
-</nav>
-<p id="banner" role="alert" hidden></p>
-<p id="update" role="status" hidden></p>
-<p id="notice" role="status" hidden></p>
-<p id="toast" role="status" popover="manual" hidden></p>
+<header>
+  <h1 id="title">Control de Vacaciones</h1>
+  <span class="chip" id="userChip" hidden></span>
+</header>
+<main id="view"></main>
+<nav id="nav" hidden></nav>
+<div id="toast"></div>
 
-<main>
-  <section id="home">
-    <img id="headerImage" class="banner" alt="" hidden>
-    <div id="backdrop">
-      <img id="backgroundImage" alt="" hidden>
-      <h1 id="title">Welcome</h1>
-      <button id="nameExpo" class="link" hidden>Give this expo its real name</button>
-      <div class="hero">
-        <button id="newHome" class="big withIcon">
-          <span class="bigIcon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="19" cy="16" r="7.5"/>
-            <path d="M5.5 40c0-7.6 6-13.2 13.5-13.2S32.5 32.4 32.5 40"/>
-            <circle cx="36.5" cy="30.5" r="8.5" fill="currentColor" stroke="none"/>
-            <path d="M36.5 26v9M32 30.5h9" class="plus"/>
-          </svg></span>
-          <span>New contact</span>
-        </button>
-        <button id="loop" class="big alt">⟳ Play demo loop</button>
+<script src="config.js"></script>
+<script src="pdf-form.js"></script>
+<script>
+/* =====================================================================
+   Control de Vacaciones / Vacation Tracker
+   Sitio estático (GitHub Pages). Los datos viven solo en el dispositivo
+   (localStorage) y se pueden respaldar/abrir como archivo .json.
+   ===================================================================== */
+
+const APP_VERSION = '2.1.3';
+const RELEASES = [
+  { v: '2.1.3', date: '2026-12-21',
+    es: ['Las listas desplegables muestran una flecha y los campos de fecha un ícono de calendario, para indicar que tienen opciones para elegir.'],
+    en: ['Drop-down lists show an arrow and date fields a calendar icon, to indicate they have options to choose from.'] },
+  { v: '2.1.2', date: '2026-12-21',
+    es: ['Se retiró el "Reporte PDF" de la sección de respaldo.'],
+    en: ['The "PDF report" was removed from the backup section.'] },
+  { v: '2.1.1', date: '2026-12-21',
+    es: ['"Buscar actualizaciones" ahora consulta la versión publicada, avisa si ya estás al día y, si hay una nueva, la descarga sin usar copias guardadas.',
+         'La app siempre pide al servidor la versión más reciente de sus archivos (sigue funcionando sin conexión).'],
+    en: ['"Check for updates" now checks the published version, tells you if you are up to date and, if there is a new one, downloads it without using stored copies.',
+         'The app always asks the server for the latest version of its files (it still works offline).'] },
+  { v: '2.1.0', date: '2026-12-21',
+    es: ['Ajuste inicial del saldo: si ya usaste días antes de empezar a usar la app, escribe cuántos te quedan hoy y la diferencia se descuenta de los periodos que vencen primero.',
+         'El ajuste se puede hacer en la configuración inicial o una sola vez en Ajustes.'],
+    en: ['Initial balance adjustment: if you used days before starting to use the app, enter how many you have left today and the difference is deducted from the periods that expire first.',
+         'The adjustment can be made during initial setup or only once in Settings.'] },
+  { v: '2.0.1', date: '2026-12-21',
+    es: ['La barra inferior queda fija abajo en iPad y iPhone: ahora solo se desplaza el contenido, no toda la página.'],
+    en: ['The bottom bar stays fixed on iPad and iPhone: now only the content scrolls, not the whole page.'] },
+  { v: '2.0.0', date: '2026-12-21',
+    es: ['Enviar a aprobación: comparte el PDF con asunto y mensaje listos; los correos del jefe y de RH se copian para pegarlos.',
+         'Adjuntar PDF firmado: al cargarlo, la solicitud pasa a Aprobada y el PDF queda guardado como comprobante (se incluye en el respaldo).',
+         'Nueva pestaña Calendario con vacaciones, ausencias, festivos y días no laborables.',
+         'Festivos oficiales de México precargados (y festivos de la empresa desde config.js).',
+         'Exportar al calendario (.ics) y exportar CSV para Planning.',
+         'Otros tipos de ausencia: permisos con y sin goce, incapacidad, capacitación y otros (no descuentan vacaciones).',
+         'Aviso de fuera de oficina: fechas, contacto de respaldo y mensaje en español/inglés listo para copiar.'],
+    en: ['Send for approval: share the PDF with subject and message ready; manager and HR emails are copied to paste.',
+         'Attach signed PDF: once uploaded, the request becomes Approved and the PDF is kept as proof (included in the backup).',
+         'New Calendar tab with vacations, absences, holidays and non-working days.',
+         'Official Mexican holidays preloaded (and company holidays from config.js).',
+         'Export to calendar (.ics) and export CSV for Planning.',
+         'Other absence types: paid and unpaid leave, sick leave, training and other (do not deduct vacation).',
+         'Out-of-office notice: dates, backup contact and Spanish/English message ready to copy.'] },
+  { v: '1.9.0', date: '2026-12-21',
+    es: ['Se retiró el botón "Borrar todos los datos" de Ajustes.'],
+    en: ['The "Delete all data" button was removed from Settings.'] },
+  { v: '1.8.0', date: '2026-12-21',
+    es: ['"Pantalla completa" abre el PDF dentro de la misma ventana de la app, sin abrir otra página.',
+         'Botones de zoom (− / +) para ver el PDF más grande.'],
+    en: ['"Full screen" opens the PDF inside the same app window, without opening another page.',
+         'Zoom buttons (− / +) to view the PDF larger.'] },
+  { v: '1.7.0', date: '2026-12-21',
+    es: ['La vista previa del PDF ocupa casi toda la pantalla en iPad y computadora.',
+         'Nuevo botón "Pantalla completa" para ver el PDF con zoom en el visor del navegador.',
+         'En el PDF, los días por contrato se calculan con los años de antigüedad.'],
+    en: ['The PDF preview fills almost the whole screen on iPad and computer.',
+         'New "Full screen" button to view the PDF with zoom in the browser viewer.',
+         'In the PDF, contract days are calculated from years of seniority.'] },
+  { v: '1.6.0', date: '2026-12-21',
+    es: ['La configuración inicial se captura una sola vez; después se muestra en Ajustes solo como información.',
+         'Los periodos de vacaciones ya no se pueden editar, agregar ni eliminar a mano.',
+         'La configuración inicial pide confirmación y exige todos los datos del formato PDF.'],
+    en: ['Initial setup is entered only once; afterwards it is shown in Settings as information only.',
+         'Vacation periods can no longer be edited, added or deleted manually.',
+         'Initial setup asks for confirmation and requires all PDF form data.'] },
+  { v: '1.5.0', date: '2026-12-20',
+    es: ['Los días se acumulan de forma proporcional durante el año: cada día trabajado suma una parte de los días del año en curso.',
+         'Los días proporcionales ya acumulados se pueden solicitar (en medios días).',
+         'Al cumplir el aniversario, el periodo en curso se completa con todos sus días.'],
+    en: ['Days accrue proportionally during the year: each day worked adds part of the current year\'s days.',
+         'Accrued proportional days can be requested (in half days).',
+         'On the anniversary, the period in progress is completed with all its days.'] },
+  { v: '1.4.0', date: '2026-12-20',
+    es: ['Los días de vacaciones se calculan automáticamente con la fecha de ingreso: cada aniversario se suma un periodo nuevo con un día más que el anterior.',
+         'Inicio muestra la antigüedad y cuántos días recibirás en tu próximo aniversario.',
+         'Si una pantalla falla, la app muestra el error en lugar de quedarse sin cambiar.'],
+    en: ['Vacation days are calculated automatically from the hire date: each anniversary adds a new period with one more day than the previous one.',
+         'Home shows seniority and how many days you will get on your next anniversary.',
+         'If a screen fails, the app shows the error instead of not changing.'] },
+  { v: '1.3.0', date: '2026-12-20',
+    es: ['La app ya no aparece en buscadores como Google o Bing (noindex).'],
+    en: ['The app no longer appears in search engines such as Google or Bing (noindex).'] },
+  { v: '1.2.0', date: '2026-12-20',
+    es: ['Mejora del modo sin conexión: ya no guarda redirecciones ni páginas de inicio de sesión.',
+         'Preparada para mudarse a un hospedaje privado en el futuro.'],
+    en: ['Improved offline mode: redirects and sign-in pages are no longer cached.',
+         'Prepared for a future move to private hosting.'] },
+  { v: '1.1.0', date: '2026-12-19',
+    es: ['Formato PDF "M2 VL 002 Solicitud de Vacaciones" por solicitud, con vista previa y botón para compartir.',
+         'Campos de firma digital para Empleado, Jefe directo y Recursos Humanos.',
+         'Nuevos datos de perfil: departamento, jefe directo, puesto, fecha de ingreso y logo.',
+         'La antigüedad se calcula con la fecha de ingreso.',
+         'Fecha de regreso a labores calculada automáticamente (editable).'],
+    en: ['PDF form "M2 VL 002 Vacation Request" per request, with preview and share button.',
+         'Digital signature fields for Employee, Direct manager and HR.',
+         'New profile data: department, direct manager, position, hire date and logo.',
+         'Seniority is calculated from the hire date.',
+         'Back-to-work date calculated automatically (editable).'] },
+  { v: '1.0.0', date: '2026-12-19',
+    es: ['Versión inicial.',
+         'Configuración inicial con días por contrato y fecha de vencimiento.',
+         'Solicitudes con cálculo automático de días laborables y descuento del saldo.',
+         'Cuenta regresiva de validez de los días por periodo.',
+         'Historial con estados (pendiente, aprobada, rechazada, cancelada).',
+         'Respaldo en archivo, reporte PDF, idioma, color y días festivos.'],
+    en: ['Initial release.',
+         'Initial setup with contract days and expiration date.',
+         'Requests with automatic working-day count and balance deduction.',
+         'Validity countdown for each period.',
+         'History with statuses (pending, approved, rejected, cancelled).',
+         'File backup, PDF report, language, color and holidays.'] }
+];
+
+const STORE_KEY = 'vacationTracker.v1';
+const DAY_MS = 86400000;
+const ACTIVE = ['pending', 'approved'];   // estados que descuentan días
+
+/* ---------------- Textos (ES / EN) ---------------- */
+const I18N = {
+  es: {
+    appTitle:'Control de Vacaciones', tabHome:'Inicio', tabNew:'Solicitar', tabHistory:'Historial', tabSettings:'Ajustes',
+    setupTitle:'Configuración inicial',
+    setupIntro:'Ingresa tus datos y los días de vacaciones que te corresponden por contrato. Podrás agregar más periodos después en Ajustes.',
+    name:'Nombre', empId:'ID de empleado', daysPerYear:'Días de vacaciones por contrato (año)',
+    periodLabel:'Nombre del periodo', periodStart:'Inicio del periodo', expires:'Fecha en que vencen estos días',
+    startBtn:'Comenzar', available:'días disponibles', used:'Usados', pendingLbl:'Pendientes',
+    periods:'Periodos', ofDays:'{a} de {b} días disponibles', usedOf:'{u} usados de {b}',
+    expiresOn:'Vencen el {d}', leftTime:'Quedan {x} de validez', expiredAgo:'Vencieron hace {n} días',
+    expiresToday:'Vencen hoy', lost:'{n} días no usados se perdieron', nextExpiry:'Próximo vencimiento',
+    nextExpiryText:'{n} días vencen el {d}. Te quedan {x} para usarlos.',
+    stActive:'Vigente', stSoon:'Por vencer', stExpired:'Vencido', stFuture:'Aún no inicia',
+    newReq:'Nueva solicitud', from:'Desde', to:'Hasta', halfDay:'Medio día',
+    daysToDeduct:'Días a descontar', calcHint:'Se calculan con tus días laborables y festivos (Ajustes). Puedes ajustarlos.',
+    note:'Comentario (opcional)', submit:'Registrar solicitud', balanceAfter:'Saldo después de esta solicitud: {n} días',
+    notEnough:'No tienes suficientes días vigentes para esa fecha (disponibles: {n}).',
+    confirmReq:'¿Registrar solicitud de {n} días, del {a} al {b}?',
+    overlap:'Ya tienes una solicitud activa que se cruza con esas fechas.', invalidRange:'La fecha final no puede ser anterior a la inicial.',
+    zeroDays:'Los días a descontar deben ser mayores que 0.', reqSaved:'Solicitud {n} registrada',
+    request:'Solicitud', all:'Todas', pending:'Pendiente', approved:'Aprobada', rejected:'Rechazada', cancelled:'Cancelada',
+    approve:'Aprobar', reject:'Rechazar', cancel:'Cancelar solicitud', noRequests:'Aún no hay solicitudes.',
+    confirmReject:'¿Marcar {n} como rechazada? Los días regresarán a tu saldo.',
+    confirmCancel1:'¿Cancelar la solicitud {n}? Los días regresarán a tu saldo.',
+    confirmCancel2:'Confirma de nuevo: cancelar {n}. Esta acción no se puede deshacer.',
+    deductedFrom:'Descontado de', created:'Registrada', days:'días', day:'día',
+    profile:'Perfil', language:'Idioma', color:'Color de la app', workDays:'Días laborables',
+    holidays:'Días festivos', holidayName:'Nombre del festivo', addHoliday:'Agregar festivo', noHolidays:'Sin festivos.',
+    warnDays:'Avisar cuando falten estos días para el vencimiento', addPeriod:'Agregar periodo', editPeriod:'Editar periodo',
+    save:'Guardar', close:'Cerrar', edit:'Editar', del:'Eliminar', saved:'Guardado',
+    cantDeletePeriod:'Este periodo tiene solicitudes registradas; no se puede eliminar.',
+    confirmDelPeriod:'¿Eliminar el periodo {n}?', daysBelowUsed:'Los días no pueden ser menores a los ya usados ({n}).',
+    badDates:'La fecha de vencimiento debe ser posterior al inicio del periodo.', fillAll:'Completa todos los campos.',
+    backup:'Respaldo', backupHint:'Tus datos solo se guardan en este dispositivo. Exporta un respaldo para no perderlos o para continuar en otro dispositivo.',
+    exportBackup:'Exportar respaldo', importBackup:'Abrir respaldo', printReport:'Reporte PDF',
+    confirmImport:'Esto reemplazará los datos actuales por los del respaldo. ¿Continuar?', importOk:'Respaldo cargado', importBad:'El archivo no es un respaldo válido.',
+    resetAll:'Borrar todos los datos', confirmReset1:'¿Borrar TODOS los datos de vacaciones de este dispositivo?', confirmReset2:'Confirma de nuevo. Te recomendamos exportar un respaldo antes.',
+    about:'Acerca de', version:'Versión', releaseNotes:'Notas de la versión', checkUpdates:'Buscar actualizaciones',
+    reportTitle:'Registro de vacaciones', generated:'Generado el', status:'Estado', dates:'Fechas',
+    period:'Periodo', total:'Total', remaining:'Disponibles', expiration:'Vencimiento',
+    lastBackup:'Último respaldo: {d}', never:'nunca',
+    department:'Departamento', manager:'Jefe directo', position:'Cargo / Puesto', hireDate:'Fecha de ingreso',
+    formData:'Datos para el formato PDF', formDataHint:'Necesarios para generar la solicitud que envías a tu jefe y a RH.',
+    logo:'Logo del PDF', logoHint:'Elige el logo de la empresa (se guarda solo en este dispositivo).', chooseLogo:'Elegir logo', removeLogo:'Quitar logo',
+    fullScreen:'Pantalla completa', exitFullScreen:'Salir', backToWork:'Regreso a labores', pdfForm:'Formato PDF', share:'Compartir / Guardar', generating:'Generando PDF…',
+    completeProfile:'Completa los datos para el formato PDF en Ajustes.', pdfError:'No se pudo generar el PDF.',
+    firstYearDays:'Días de vacaciones de tu primer año (contrato)',
+    firstYearHint:'Cada aniversario se suma {n} día más. Los días se acumulan automáticamente con tu fecha de ingreso.',
+    currentExpiry:'Fecha en que vencen tus días actuales', seniority:'Antigüedad', yearsN:'{n} años', yearN:'{n} año',
+    nextAnniv:'Próximo aniversario', nextAnnivText:'El {d} se completan tus {n} días del año en curso (faltan {x}).',
+    firstAnnivText:'Tu primer año ({n} días) se completa el {d} (faltan {x}).',
+    setupPreview:'Antigüedad: {y}. Periodo actual: {n} días (desde el {d}).', setupPreviewNone:'Aún no cumples tu primer año; tus días se acumulan de forma proporcional hasta el {d}.',
+    setupData:'Configuración inicial', lockedHint:'Estos datos se capturaron en la configuración inicial y no se pueden cambiar.',
+    confirmSetup:'Revisa tus datos. Después de comenzar no se podrán cambiar.\n\n¿Son correctos?', missingField:'Falta capturar este dato (solo se puede hacer una vez).',
+    periodYear:'Año {n}', accruing:'Acumulando', inProgress:'en curso',
+    accruedOf:'Acumulados {a} de {b} días ({p}%). Se completa el {d}.',
+    accrualToday:'Hoy llevas {a} de {b} días del año en curso.', hireRequired:'La fecha de ingreso es obligatoria.', screenError:'No se pudo mostrar esta pantalla. Envía este mensaje a quien administra la app:',
+    adjTitle:'Ajuste inicial del saldo', adjHint:'¿Ya usaste días antes de empezar a usar la app? Escribe cuántos días te quedan hoy según RH. La diferencia se descuenta primero de los días que vencen antes. Solo se puede hacer una vez.',
+    adjAvailable:'Días que te quedan hoy (según RH)', adjBtn:'Ajustar saldo', adjCalc:'La app calcula {n} días disponibles hoy.',
+    adjConfirm:'Se registrarán {u} días usados antes de la app y tu saldo quedará en {n} días.\n\nEste ajuste solo se puede hacer una vez. ¿Continuar?',
+    adjTooHigh:'No puede ser mayor que los días calculados ({n}).', adjDone:'Ajuste inicial del {d}: {u} días usados antes de la app.',
+    adjNoNeed:'Sin cambios: el saldo ya coincide.', priorUsed:'Usados antes de la app: {n}', adjHomeHint:'¿Tu saldo no coincide con el de RH? Ajústalo una vez en Ajustes → Periodos.',
+    adjSetupLbl:'Días que te quedan hoy según RH (opcional)', adjSetupHint:'Déjalo vacío si no has usado días de tu periodo actual.',
+    checkingUpdates:'Buscando actualizaciones…', upToDate:'Ya tienes la versión más reciente ({v}).',
+    updating:'Actualizando a la versión {v}…', updateOffline:'Sin conexión: no se pudo buscar actualizaciones.', updated:'App actualizada a la versión {v}.',
+    tabCalendar:'Calendario', absType:'Tipo de ausencia', allTypes:'Todos los tipos', workdaysCount:'Días hábiles',
+    confirmAbsence:'¿Registrar {type} del {a} al {b} ({n} días hábiles)?',
+    sendApproval:'Enviar a aprobación', mailTo:'Para', subject:'Asunto', sharePdf:'Compartir PDF', openMail:'Abrir correo (sin adjunto)',
+    sendHint:'Al tocar "Compartir PDF" elige Mail u Outlook: los correos quedan copiados para pegarlos en "Para". Con "Abrir correo" tendrás que adjuntar el PDF a mano.',
+    emailsCopied:'Correos copiados: pégalos en "Para"', noManagerEmail:'Falta el correo de tu jefe. Captúralo en Ajustes (solo una vez).',
+    mailBody:'Hola {to}:\n\nTe envío mi solicitud de vacaciones del {a} al {b} ({n} días), con regreso a labores el {back}.\n\nQuedo atento a tu aprobación.\n\nSaludos,\n{name}',
+    managerEmail:'Correo del jefe directo', attachSigned:'Adjuntar PDF firmado', viewSigned:'Ver PDF firmado', replaceSigned:'Reemplazar',
+    signedSaved:'PDF firmado guardado: solicitud aprobada', signedMissing:'No se encontró el PDF firmado en este dispositivo.',
+    fileError:'No se pudo guardar el archivo.', signedFile:'PDF firmado', sent:'Enviada', signed:'Firmada',
+    addToCalendar:'Calendario', exportIcs:'Exportar al calendario (.ics)', exportCsv:'Exportar CSV para Planning',
+    icsHint:'El archivo .ics agrega las ausencias a tu calendario (iPhone, Outlook o Google). Las solicitudes pendientes y aprobadas se incluyen.',
+    holidayLbl:'Día festivo', nonWorking:'No laborable', pendingLight:'Pendiente (tono claro)', noEventsMonth:'Sin ausencias ni festivos este mes.',
+    officialHolidays:'Festivos oficiales y de la empresa ({y})', ownHolidays:'Festivos adicionales (solo en este dispositivo)',
+    oooTitle:'Aviso de fuera de oficina', oooBtn:'Aviso de fuera de oficina', oooActive:'Fuera de oficina del {a} al {b}',
+    oooIntro:'Configura los días que estarás fuera y genera el mensaje de respuesta automática para tu correo.',
+    oooFromReq:'Tomar fechas de una solicitud', contactName:'Contacto de respaldo', contactEmail:'Correo del contacto', contactPhone:'Teléfono del contacto (opcional)',
+    msgLang:'Idioma del mensaje', langBoth:'Español e inglés', message:'Mensaje de respuesta automática', resetMsg:'Restablecer mensaje',
+    copyMsg:'Copiar mensaje', copied:'Mensaje copiado', removeOoo:'Quitar aviso', oooRemoved:'Aviso eliminado', back:'Volver', viewOoo:'Ver aviso',
+    oooSteps:'En Outlook: Configuración → Correo → Respuestas automáticas. Activa las respuestas, marca "Enviar solo durante este periodo", elige las fechas y pega el mensaje.',
+    oooEvent:'Fuera de oficina', none:'—', csvDone:'CSV generado',
+    weekdays:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
+    dur:(m,d)=> [m?`${m} ${m===1?'mes':'meses'}`:'', d||!m?`${d} ${d===1?'día':'días'}`:''].filter(Boolean).join(' y '),
+  },
+  en: {
+    appTitle:'Vacation Tracker', tabHome:'Home', tabNew:'Request', tabHistory:'History', tabSettings:'Settings',
+    setupTitle:'Initial setup',
+    setupIntro:'Enter your details and the vacation days your contract gives you. You can add more periods later in Settings.',
+    name:'Name', empId:'Employee ID', daysPerYear:'Vacation days per contract (year)',
+    periodLabel:'Period name', periodStart:'Period start', expires:'Date these days expire',
+    startBtn:'Start', available:'days available', used:'Used', pendingLbl:'Pending',
+    periods:'Periods', ofDays:'{a} of {b} days available', usedOf:'{u} used of {b}',
+    expiresOn:'Expire on {d}', leftTime:'{x} of validity left', expiredAgo:'Expired {n} days ago',
+    expiresToday:'Expire today', lost:'{n} unused days were lost', nextExpiry:'Next expiration',
+    nextExpiryText:'{n} days expire on {d}. You have {x} left to use them.',
+    stActive:'Valid', stSoon:'Expiring soon', stExpired:'Expired', stFuture:'Not started',
+    newReq:'New request', from:'From', to:'To', halfDay:'Half day',
+    daysToDeduct:'Days to deduct', calcHint:'Calculated from your working days and holidays (Settings). You can adjust it.',
+    note:'Comment (optional)', submit:'Register request', balanceAfter:'Balance after this request: {n} days',
+    notEnough:'Not enough valid days for that date (available: {n}).',
+    confirmReq:'Register a request for {n} days, from {a} to {b}?',
+    overlap:'You already have an active request overlapping those dates.', invalidRange:'End date cannot be before start date.',
+    zeroDays:'Days to deduct must be greater than 0.', reqSaved:'Request {n} registered',
+    request:'Request', all:'All', pending:'Pending', approved:'Approved', rejected:'Rejected', cancelled:'Cancelled',
+    approve:'Approve', reject:'Reject', cancel:'Cancel request', noRequests:'No requests yet.',
+    confirmReject:'Mark {n} as rejected? The days will return to your balance.',
+    confirmCancel1:'Cancel request {n}? The days will return to your balance.',
+    confirmCancel2:'Confirm again: cancel {n}. This cannot be undone.',
+    deductedFrom:'Deducted from', created:'Registered', days:'days', day:'day',
+    profile:'Profile', language:'Language', color:'App color', workDays:'Working days',
+    holidays:'Holidays', holidayName:'Holiday name', addHoliday:'Add holiday', noHolidays:'No holidays.',
+    warnDays:'Warn when this many days remain before expiration', addPeriod:'Add period', editPeriod:'Edit period',
+    save:'Save', close:'Close', edit:'Edit', del:'Delete', saved:'Saved',
+    cantDeletePeriod:'This period has requests; it cannot be deleted.',
+    confirmDelPeriod:'Delete period {n}?', daysBelowUsed:'Days cannot be lower than days already used ({n}).',
+    badDates:'Expiration must be after the period start.', fillAll:'Fill in all fields.',
+    backup:'Backup', backupHint:'Your data is stored only on this device. Export a backup so you don\'t lose it, or to continue on another device.',
+    exportBackup:'Export backup', importBackup:'Open backup', printReport:'PDF report',
+    confirmImport:'This will replace current data with the backup. Continue?', importOk:'Backup loaded', importBad:'The file is not a valid backup.',
+    resetAll:'Delete all data', confirmReset1:'Delete ALL vacation data from this device?', confirmReset2:'Confirm again. We recommend exporting a backup first.',
+    about:'About', version:'Version', releaseNotes:'Release notes', checkUpdates:'Check for updates',
+    reportTitle:'Vacation record', generated:'Generated on', status:'Status', dates:'Dates',
+    period:'Period', total:'Total', remaining:'Available', expiration:'Expiration',
+    lastBackup:'Last backup: {d}', never:'never',
+    department:'Department', manager:'Direct manager', position:'Position', hireDate:'Hire date',
+    formData:'PDF form data', formDataHint:'Required to generate the request you send to your manager and HR.',
+    logo:'PDF logo', logoHint:'Choose the company logo (stored only on this device).', chooseLogo:'Choose logo', removeLogo:'Remove logo',
+    fullScreen:'Full screen', exitFullScreen:'Exit', backToWork:'Back to work', pdfForm:'PDF form', share:'Share / Save', generating:'Generating PDF…',
+    completeProfile:'Complete the PDF form data in Settings.', pdfError:'The PDF could not be generated.',
+    firstYearDays:'Vacation days in your first year (contract)',
+    firstYearHint:'Each anniversary adds {n} more day. Days accrue automatically from your hire date.',
+    currentExpiry:'Date your current days expire', seniority:'Seniority', yearsN:'{n} years', yearN:'{n} year',
+    nextAnniv:'Next anniversary', nextAnnivText:'On {d} your {n} days of the current year are complete ({x} left).',
+    firstAnnivText:'Your first year ({n} days) completes on {d} ({x} left).',
+    setupPreview:'Seniority: {y}. Current period: {n} days (since {d}).', setupPreviewNone:'You have not completed your first year; your days accrue proportionally until {d}.',
+    setupData:'Initial setup', lockedHint:'These details were entered during initial setup and cannot be changed.',
+    confirmSetup:'Review your details. They cannot be changed after you start.\n\nAre they correct?', missingField:'This detail is missing (it can be entered only once).',
+    periodYear:'Year {n}', accruing:'Accruing', inProgress:'in progress',
+    accruedOf:'Accrued {a} of {b} days ({p}%). Completes on {d}.',
+    accrualToday:'Today you have {a} of {b} days of the current year.', hireRequired:'Hire date is required.', screenError:'This screen could not be shown. Send this message to the app administrator:',
+    adjTitle:'Initial balance adjustment', adjHint:'Did you use days before starting to use the app? Enter how many days you have left today according to HR. The difference is deducted first from the days that expire sooner. This can only be done once.',
+    adjAvailable:'Days you have left today (per HR)', adjBtn:'Adjust balance', adjCalc:'The app calculates {n} days available today.',
+    adjConfirm:'{u} days used before the app will be recorded and your balance will be {n} days.\n\nThis adjustment can only be made once. Continue?',
+    adjTooHigh:'It cannot be higher than the calculated days ({n}).', adjDone:'Initial adjustment on {d}: {u} days used before the app.',
+    adjNoNeed:'No changes: the balance already matches.', priorUsed:'Used before the app: {n}', adjHomeHint:'Does your balance not match HR? Adjust it once in Settings → Periods.',
+    adjSetupLbl:'Days you have left today per HR (optional)', adjSetupHint:'Leave it empty if you have not used days from your current period.',
+    checkingUpdates:'Checking for updates…', upToDate:'You already have the latest version ({v}).',
+    updating:'Updating to version {v}…', updateOffline:'Offline: could not check for updates.', updated:'App updated to version {v}.',
+    tabCalendar:'Calendar', absType:'Absence type', allTypes:'All types', workdaysCount:'Working days',
+    confirmAbsence:'Register {type} from {a} to {b} ({n} working days)?',
+    sendApproval:'Send for approval', mailTo:'To', subject:'Subject', sharePdf:'Share PDF', openMail:'Open email (no attachment)',
+    sendHint:'Tap "Share PDF" and choose Mail or Outlook: the emails are copied so you can paste them into "To". With "Open email" you must attach the PDF manually.',
+    emailsCopied:'Emails copied: paste them into "To"', noManagerEmail:'Your manager\'s email is missing. Enter it in Settings (only once).',
+    mailBody:'Hello {to},\n\nPlease find my vacation request from {a} to {b} ({n} days), returning to work on {back}.\n\nI look forward to your approval.\n\nBest regards,\n{name}',
+    managerEmail:'Direct manager email', attachSigned:'Attach signed PDF', viewSigned:'View signed PDF', replaceSigned:'Replace',
+    signedSaved:'Signed PDF saved: request approved', signedMissing:'The signed PDF was not found on this device.',
+    fileError:'The file could not be saved.', signedFile:'Signed PDF', sent:'Sent', signed:'Signed',
+    addToCalendar:'Calendar', exportIcs:'Export to calendar (.ics)', exportCsv:'Export CSV for Planning',
+    icsHint:'The .ics file adds the absences to your calendar (iPhone, Outlook or Google). Pending and approved requests are included.',
+    holidayLbl:'Holiday', nonWorking:'Non-working', pendingLight:'Pending (light shade)', noEventsMonth:'No absences or holidays this month.',
+    officialHolidays:'Official and company holidays ({y})', ownHolidays:'Additional holidays (this device only)',
+    oooTitle:'Out-of-office notice', oooBtn:'Out-of-office notice', oooActive:'Out of office from {a} to {b}',
+    oooIntro:'Set the days you will be away and generate the automatic reply message for your email.',
+    oooFromReq:'Use dates from a request', contactName:'Backup contact', contactEmail:'Contact email', contactPhone:'Contact phone (optional)',
+    msgLang:'Message language', langBoth:'Spanish and English', message:'Automatic reply message', resetMsg:'Reset message',
+    copyMsg:'Copy message', copied:'Message copied', removeOoo:'Remove notice', oooRemoved:'Notice removed', back:'Back', viewOoo:'View notice',
+    oooSteps:'In Outlook: Settings → Mail → Automatic replies. Turn replies on, check "Send replies only during a time period", choose the dates and paste the message.',
+    oooEvent:'Out of office', none:'—', csvDone:'CSV generated',
+    weekdays:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    dur:(m,d)=> [m?`${m} ${m===1?'month':'months'}`:'', d||!m?`${d} ${d===1?'day':'days'}`:''].filter(Boolean).join(' and '),
+  }
+};
+
+/* ---------------- Estado ---------------- */
+function defaultState(){
+  return {
+    schema: 1,
+    profile: { name:'', empId:'', department:'', manager:'', managerEmail:'', position:'', hireDate:'', firstYearDays:null },
+    settings: { lang:'es', color:'#0f766e', workDays:[1,2,3,4,5], holidays:[], warnDays:60, logo:null },
+    periods: [],     // {id, label, days, start, expires}
+    requests: [],    // {id, num, start, end, half, days, note, status, alloc:[{pid,days}], log:[{status,at}]}
+    seq: 0,
+    setupDone: false,   // configuración inicial terminada
+    accrualFrom: null,  // no se crean periodos que vencieron antes de esta fecha
+    skipYears: [],      // años de antigüedad que el empleado eliminó
+    ooo: null,          // aviso de fuera de oficina {start,end,back,contact,contactEmail,contactPhone,lang,message,custom}
+    lastBackup: null
+  };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    const d = defaultState();
+    return { ...d, ...s, profile:{...d.profile, ...s.profile}, settings:{...d.settings, ...s.settings} };
+  }catch(e){ return defaultState(); }
+}
+let S = loadState();
+let tab = 'home';
+let histFilter = 'all';
+let histType = 'all';
+let calMonth = null, calSel = null;
+
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch(e){ toast('⚠️ ' + e.message); }
+}
+// Pide al navegador que no borre el almacenamiento (Safari/Chrome)
+if(navigator.storage && navigator.storage.persist){ navigator.storage.persist().catch(()=>{}); }
+
+/* ---------------- Utilidades ---------------- */
+const L = () => I18N[S.settings.lang] || I18N.es;
+function t(key, vars={}){
+  let s = L()[key] ?? key;
+  for(const k in vars) s = s.replaceAll('{'+k+'}', vars[k]);
+  return s;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round = n => Math.round(n*2)/2;          // medios días
+const num = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today = () => iso(new Date());
+const fmt = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };   // DD/MM/AAAA
+const diffDays = (a,b) => Math.round((parseD(b) - parseD(a)) / DAY_MS);                  // b - a
+const fmtDot = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}.${m}.${y.slice(2)}`; };  // DD.MM.AA (formato)
+const yearsBetween = (a,b) => { const x = parseD(a), y = parseD(b); let n = y.getFullYear()-x.getFullYear();
+  if(y.getMonth()<x.getMonth() || (y.getMonth()===x.getMonth() && y.getDate()<x.getDate())) n--; return Math.max(0,n); };
+const CONFIG = window.APP_CONFIG || { form:{} };
+const addYears = (s,n) => { const d = parseD(s); d.setFullYear(d.getFullYear()+n); return iso(d); };
+
+// Tiempo restante en meses y días (calendario)
+function duration(fromIso, toIso){
+  const a = parseD(fromIso), b = parseD(toIso);
+  let m = (b.getFullYear()-a.getFullYear())*12 + (b.getMonth()-a.getMonth());
+  let base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate());
+  if(base > b){ m--; base = new Date(a.getFullYear(), a.getMonth()+m, a.getDate()); }
+  const d = Math.max(0, Math.round((b - base)/DAY_MS));
+  m = Math.max(0, m);
+  const y = Math.floor(m / 12), rest = L().dur(m % 12, d);
+  if(!y) return rest;
+  return t(y === 1 ? 'yearN' : 'yearsN', {n:y}) + ((m % 12) || d ? ' + ' + rest : '');
+}
+
+/* ---------------- Días festivos ---------------- */
+// Festivos oficiales (LFT art. 74), festivos de la empresa (config.js) y festivos propios del empleado
+const HOL = Object.assign({ mexico:true, company:[] }, CONFIG.holidays || {});
+function nthMonday(y, m, n){                       // m: 0-11
+  const first = new Date(y, m, 1), off = (8 - first.getDay()) % 7;
+  return iso(new Date(y, m, 1 + off + (n - 1) * 7));
+}
+const holidayCache = {};
+function holidaysOfYear(y){
+  if(holidayCache[y]) return holidayCache[y];
+  const list = [], add = (date, es, en, kind) => list.push({ date, es, en, kind });
+  if(HOL.mexico){
+    add(`${y}-01-01`, 'Año Nuevo', "New Year's Day", 'official');
+    add(nthMonday(y, 1, 1), 'Día de la Constitución', 'Constitution Day', 'official');
+    add(nthMonday(y, 2, 3), 'Natalicio de Benito Juárez', 'Benito Juárez Day', 'official');
+    add(`${y}-05-01`, 'Día del Trabajo', 'Labor Day', 'official');
+    add(`${y}-09-16`, 'Día de la Independencia', 'Independence Day', 'official');
+    if(y >= 2024 && (y - 2024) % 6 === 0) add(`${y}-10-01`, 'Transmisión del Poder Ejecutivo Federal', 'Presidential inauguration', 'official');
+    add(nthMonday(y, 10, 3), 'Día de la Revolución', 'Revolution Day', 'official');
+    add(`${y}-12-25`, 'Navidad', 'Christmas Day', 'official');
+  }
+  (HOL.company || []).forEach(h => add(`${y}-${h.date}`, h.es || h.name || '', h.en || h.es || '', 'company'));
+  return holidayCache[y] = list.sort((a,b) => a.date.localeCompare(b.date));
+}
+function holidayOn(dateIso){
+  const own = S.settings.holidays.find(h => h.date === dateIso);
+  if(own) return { date:dateIso, es:own.name, en:own.name, kind:'own' };
+  return holidaysOfYear(+dateIso.slice(0,4)).find(h => h.date === dateIso) || null;
+}
+const holidayName = h => h ? (h[S.settings.lang] || h.es) : '';
+const isWorkday = dateIso => S.settings.workDays.includes(parseD(dateIso).getDay()) && !holidayOn(dateIso);
+
+// Días hábiles en un rango
+function workingDaysBetween(start, end){
+  let n = 0;
+  for(let d = parseD(start); d <= parseD(end); d.setDate(d.getDate()+1)) if(isWorkday(iso(d))) n++;
+  return n;
+}
+// Primer día hábil después de una fecha (regreso a labores)
+function nextWorkday(dateIso){
+  const d = parseD(dateIso);
+  for(let i = 0; i < 60; i++){ d.setDate(d.getDate()+1); if(isWorkday(iso(d))) break; }
+  return iso(d);
+}
+
+/* ---------------- Tipos de ausencia ---------------- */
+const TYPES = (CONFIG.absenceTypes && CONFIG.absenceTypes.length) ? CONFIG.absenceTypes
+  : [{ id:'vacation', es:'Vacaciones', en:'Vacation', color:'#0f766e', deducts:true, pdf:true }];
+const typeOf = r => TYPES.find(x => x.id === (r.type || 'vacation')) || TYPES[0];
+const typeName = ty => ty[S.settings.lang] || ty.es || ty.id;
+const isVacation = r => !!typeOf(r).deducts;
+const typeBadge = r => { const ty = typeOf(r); return `<span class="tbadge" style="background:${ty.color}">${esc(typeName(ty))}</span>`; };
+
+/* ---------------- Días por antigüedad ---------------- */
+// Reglas del dueño del repo (config.js). Cada aniversario genera un periodo nuevo.
+const VAC = Object.assign({ firstYearDays:15, yearlyIncrement:1, maxDays:null, validityMonths:12, proportional:true }, CONFIG.vacation || {});
+function addMonths(s, n){
+  const d = parseD(s), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); return iso(d);
+}
+const anniversary = k => addYears(S.profile.hireDate, k);
+const completedYears = () => S.profile.hireDate ? yearsBetween(S.profile.hireDate, today()) : 0;
+function daysForYear(k){
+  let d = (+S.profile.firstYearDays || VAC.firstYearDays) + (k-1) * VAC.yearlyIncrement;
+  if(VAC.maxDays) d = Math.min(d, VAC.maxDays);
+  return round(d);
+}
+// Días proporcionales del año k en curso (se redondea hacia abajo a medios días)
+function accruedFor(k, ref = today()){
+  const from = anniversary(k-1), to = anniversary(k);
+  const ratio = Math.max(0, Math.min(1, diffDays(from, ref) / Math.max(1, diffDays(from, to))));
+  return { days: Math.floor(daysForYear(k) * ratio * 2) / 2, exact: daysForYear(k) * ratio, pct: Math.floor(ratio * 100) };
+}
+function periodLabel(k){ const y = parseD(anniversary(k)).getFullYear(); return `${t('periodYear',{n:k})} · ${y-1}–${y}`; }
+function seniorityText(){
+  const n = completedYears(); if(!S.profile.hireDate) return '';
+  const rest = duration(anniversary(n), today());
+  return `${t(n===1?'yearN':'yearsN',{n})}${rest.startsWith('0 ') ? '' : ' + ' + rest}`;
+}
+// Crea los periodos de cada aniversario cumplido (no duplica y respeta ediciones del empleado)
+function syncAccruals(){
+  if(!S.setupDone || !S.profile.hireDate) return false;
+  let changed = false;
+  const n = completedYears();
+  // Años completos (k <= n) y año en curso (k = n + 1, proporcional)
+  for(let k = 1; k <= n + 1; k++){
+    const inProgress = k === n + 1;
+    if(inProgress && !VAC.proportional) break;
+    const earned = anniversary(k), expires = addMonths(earned, VAC.validityMonths);
+    const days = inProgress ? accruedFor(k).days : daysForYear(k);
+    let p = S.periods.find(x => x.year === k);
+    if(p && !p.edited && p.label !== periodLabel(k)){ p.label = periodLabel(k); changed = true; }
+    if(!p){
+      if((S.skipYears || []).includes(k)) continue;
+      if(k < n && S.accrualFrom && expires < S.accrualFrom) continue;   // ya había vencido al empezar a usar la app
+      if(S.legacyUntil && earned <= S.legacyUntil) continue;            // cubierto por periodos capturados a mano (v1.x)
+      S.periods.push({ id:uid(), year:k, label:periodLabel(k), days, full:daysForYear(k),
+                       start: inProgress ? anniversary(k-1) : earned, expires, accruing: inProgress });
+      changed = true; continue;
+    }
+    if(p.accruing && !inProgress){                    // se cumplió el aniversario: se completa el periodo
+      p.accruing = false; p.days = daysForYear(k); p.full = p.days; p.start = earned;
+      p.label = periodLabel(k); changed = true;
+    } else if(p.accruing && !p.edited){              // sigue acumulando
+      if(p.days !== days || p.full !== daysForYear(k)){ p.days = days; p.full = daysForYear(k); changed = true; }
+    } else if(!p.accruing && !p.edited && usedIn(p.id) === 0 && p.days !== daysForYear(k)){
+      p.days = daysForYear(k); p.full = p.days; changed = true;
+    }
+  }
+  if(changed) save();
+  return changed;
+}
+// Al cambiar la fecha de ingreso: quita periodos automáticos sin solicitudes y recalcula
+function rebuildAccruals(){
+  S.periods = S.periods.filter(p => !p.year || usedIn(p.id) > 0);
+  S.skipYears = [];
+  syncAccruals();
+}
+// Migración de versiones anteriores (periodos capturados a mano)
+function migrate(){
+  if(S.setupDone || !S.periods.length) return;
+  S.setupDone = true; S.accrualFrom = today();
+  const used = S.requests.length > 0;
+  if(!used && S.profile.hireDate){ S.periods = []; }        // sin solicitudes: se recalcula con la antigüedad
+  else S.legacyUntil = today();                              // con solicitudes: se conservan y solo se suman los próximos aniversarios
+  save();
+}
+
+/* ---------------- Saldos ---------------- */
+function usedIn(pid){
+  return round(S.requests.filter(r => ACTIVE.includes(r.status))
+    .reduce((a,r) => a + r.alloc.filter(x => x.pid === pid).reduce((b,x) => b + x.days, 0), 0));
+}
+const balance = p => round(p.days - usedIn(p.id) - (p.priorUsed || 0));
+const isExpired = (p, ref = today()) => p.expires < ref;
+const usablePeriods = refDate => S.periods.filter(p => p.expires >= refDate).sort((a,b) => a.expires.localeCompare(b.expires));
+const availableAt = refDate => round(usablePeriods(refDate).reduce((a,p) => a + Math.max(0, balance(p)), 0));
+// Ajuste inicial: registra días usados antes de la app (primero en los periodos que vencen antes)
+function applyBalanceAdjustment(remaining){
+  const calc = availableAt(today());
+  let diff = round(calc - remaining);
+  if(diff <= 0) return 0;
+  const total = diff;
+  for(const p of usablePeriods(today())){
+    const take = Math.min(Math.max(0, balance(p)), diff);
+    if(take > 0){ p.priorUsed = round((p.priorUsed || 0) + take); diff = round(diff - take); }
+    if(diff <= 0) break;
+  }
+  S.balanceAdjust = { at:new Date().toISOString(), used:total, remaining };
+  save();
+  return total;
+}
+const sumDays = status => round(S.requests.filter(r => r.status === status && isVacation(r)).reduce((a,r) => a + r.days, 0));
+
+// Descuenta primero de los días que vencen antes
+function allocate(days, refDate){
+  let left = days; const alloc = [];
+  for(const p of usablePeriods(refDate)){
+    const b = balance(p); if(b <= 0) continue;
+    const take = Math.min(b, left);
+    alloc.push({ pid:p.id, days:round(take) });
+    left = round(left - take);
+    if(left <= 0) break;
+  }
+  return left > 0 ? null : alloc;
+}
+
+function periodState(p){
+  const n = diffDays(today(), p.expires);
+  if(n < 0) return { cls:'bad', badge:'b-bad', label:t('stExpired'), n };
+  if(p.start > today()) return { cls:'ok', badge:'b-info', label:t('stFuture'), n };
+  if(n <= S.settings.warnDays) return { cls:'warn', badge:'b-warn', label:t('stSoon'), n };
+  return { cls:'ok', badge:'b-ok', label:t('stActive'), n };
+}
+function countdownText(p){
+  const n = diffDays(today(), p.expires);
+  if(n < 0) return t('expiredAgo', {n:-n});
+  if(n === 0) return t('expiresToday');
+  return t('leftTime', {x: duration(today(), p.expires)});
+}
+const reqName = r => `${S.profile.empId || 'VAC'}-${String(r.num).padStart(3,'0')}`;
+const statusBadge = s => `<span class="badge ${({pending:'b-warn',approved:'b-ok',rejected:'b-bad',cancelled:'b-mute'})[s]}">${t(s)}</span>`;
+
+/* ---------------- UI general ---------------- */
+const $ = sel => document.querySelector(sel);
+const scrollToTop = () => { const m = document.getElementById('view'); if(m) m.scrollTop = 0; };
+let toastTimer;
+function toast(msg){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function openSheet(html, mount, cls = ''){
+  const bg = document.createElement('div'); bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet ${cls}">${html}</div>`;
+  bg.addEventListener('click', e => { if(e.target === bg) bg.remove(); });
+  document.body.appendChild(bg);
+  mount && mount(bg, () => bg.remove());
+}
+
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+  new:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M7 14h2M11 14h2M15 14h2M7 17.5h2M11 17.5h2"/></svg>',
+  history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
+};
+
+function render(){
+  document.documentElement.style.setProperty('--accent', S.settings.color);
+  document.querySelector('meta[name=theme-color]').content = S.settings.color;
+  document.documentElement.lang = S.settings.lang;
+  document.title = t('appTitle');
+  $('#title').textContent = t('appTitle');
+
+  const ready = S.setupDone;
+  const chip = $('#userChip');
+  chip.hidden = !ready || !S.profile.empId;
+  chip.textContent = [S.profile.empId, S.profile.name.split(' ')[0]].filter(Boolean).join(' · ');
+
+  const nav = $('#nav');
+  nav.hidden = !ready;
+  nav.innerHTML = ['home','new','calendar','history','settings'].map(k =>
+    `<button data-tab="${k}" class="${tab===k?'on':''}">${ICONS[k]}<span>${t('tab'+k[0].toUpperCase()+k.slice(1))}</span></button>`).join('');
+  nav.querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); scrollToTop(); });
+
+  const v = $('#view');
+  if(!ready) return viewSetup(v);
+  try{
+    ({home:viewHome, new:viewNew, calendar:viewCalendar, history:viewHistory, settings:viewSettings, ooo:viewOoo})[tab](v);
+  }catch(err){
+    v.innerHTML = `<div class="card alert bad"><b>${t('screenError')}</b>
+      <pre class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(tab + ' · v' + APP_VERSION + '\n' + (err && (err.stack || err.message) || err))}</pre></div>`;
+  }
+}
+
+/* ---------------- Vista: configuración inicial ---------------- */
+function viewSetup(v){
+  v.innerHTML = `
+    <h2>${t('setupTitle')}</h2>
+    <div class="card stack">
+      <p class="muted small" style="margin:0">${t('setupIntro')}</p>
+      <div><label class="f">${t('language')}</label>
+        <select id="s-lang"><option value="es">Español</option><option value="en">English</option></select></div>
+      <div><label class="f">${t('name')}</label><input type="text" id="s-name" value="${esc(S.profile.name)}" autocomplete="name"></div>
+      <div><label class="f">${t('empId')}</label><input type="text" id="s-id" value="${esc(S.profile.empId)}" placeholder="SR1" autocapitalize="characters"></div>
+      <div><label class="f">${t('department')}</label><input type="text" id="s-dep" value="${esc(S.profile.department || 'Soporte Técnico')}"></div>
+      <div><label class="f">${t('manager')}</label><input type="text" id="s-man" value="${esc(S.profile.manager)}"></div>
+      <div><label class="f">${t('managerEmail')}</label><input type="email" id="s-mail" value="${esc(S.profile.managerEmail)}" autocapitalize="off" inputmode="email"></div>
+      <div class="grid2">
+        <div><label class="f">${t('position')}</label><input type="text" id="s-pos" value="${esc(S.profile.position || 'Soporte Técnico')}"></div>
+        <div><label class="f">${t('hireDate')}</label><input type="date" id="s-hire" value="${esc(S.profile.hireDate)}"></div>
+      </div>
+      <div><label class="f">${t('firstYearDays')}</label>
+        <input type="number" id="s-first" inputmode="decimal" min="0.5" step="0.5" value="${S.profile.firstYearDays || VAC.firstYearDays}">
+        <div class="small muted" style="margin-top:4px">${t('firstYearHint',{n:VAC.yearlyIncrement})}</div></div>
+      <div id="s-preview" class="small"></div>
+      <div id="s-exp-wrap"><label class="f">${t('currentExpiry')}</label><input type="date" id="s-exp"></div>
+      <div><label class="f">${t('adjSetupLbl')}</label><input type="number" id="s-adj" inputmode="decimal" min="0" step="0.5">
+        <div class="small muted" style="margin-top:4px" id="s-adj-hint">${t('adjSetupHint')}</div></div>
+      <button class="btn block" id="s-go">${t('startBtn')}</button>
+    </div>`;
+  const hire = $('#s-hire'), first = $('#s-first'), exp = $('#s-exp');
+  function preview(){
+    S.profile.hireDate = hire.value; S.profile.firstYearDays = +first.value || null;
+    if(!hire.value){ $('#s-preview').textContent = ''; $('#s-exp-wrap').style.display = 'none'; return; }
+    const n = completedYears();
+    if(n === 0){
+      $('#s-preview').textContent = t('setupPreviewNone',{d:fmt(anniversary(1))});
+      $('#s-exp-wrap').style.display = 'none';
+    } else {
+      $('#s-preview').innerHTML = `<b>${t('setupPreview',{y:seniorityText(), n:num(daysForYear(n)), d:fmt(anniversary(n))})}</b>`;
+      $('#s-exp-wrap').style.display = '';
+      exp.value = addMonths(anniversary(n), VAC.validityMonths);
+    }
+    const expected = round((n >= 1 ? daysForYear(n) : 0) + (VAC.proportional ? accruedFor(n + 1).days : 0));
+    $('#s-adj').placeholder = num(expected);
+    $('#s-adj-hint').textContent = t('adjCalc',{n:num(expected)}) + ' ' + t('adjSetupHint');
+  }
+  hire.onchange = preview; first.oninput = preview; preview();
+  $('#s-lang').value = S.settings.lang;
+  $('#s-lang').onchange = e => {
+    Object.assign(S.profile, { name:$('#s-name').value, empId:$('#s-id').value, department:$('#s-dep').value,
+                               manager:$('#s-man').value, managerEmail:$('#s-mail').value, position:$('#s-pos').value });
+    S.settings.lang = e.target.value; save(); render();
+  };
+  $('#s-go').onclick = () => {
+    const name = $('#s-name').value.trim(), id = $('#s-id').value.trim().toUpperCase();
+    if(!hire.value) return toast(t('hireRequired'));
+    if(!name || !id || !(+first.value > 0) || !$('#s-dep').value.trim() || !$('#s-man').value.trim() || !$('#s-pos').value.trim()) return toast(t('fillAll'));
+    if(hire.value > today()) return toast(t('badDates'));
+    const adjRaw = $('#s-adj').value.trim(), adjVal = round(+adjRaw);
+    if(adjRaw !== '' && !(adjVal >= 0)) return toast(t('fillAll'));
+    if(!confirm(t('confirmSetup'))) return;
+    S.profile = { name, empId:id, department:$('#s-dep').value.trim(), manager:$('#s-man').value.trim(),
+                  managerEmail:$('#s-mail').value.trim(), position:$('#s-pos').value.trim(), hireDate:hire.value, firstYearDays:round(+first.value) };
+    S.setupDone = true; S.accrualFrom = today(); S.periods = []; S.skipYears = [];
+    syncAccruals();
+    const n = completedYears(), cur = S.periods.find(p => p.year === n);
+    if(cur && exp.value && exp.value > cur.start){ cur.expires = exp.value; cur.edited = true; }
+    if(adjRaw !== '' && adjVal < availableAt(today())) applyBalanceAdjustment(adjVal);
+    save(); tab = 'home'; render();
+  };
+}
+
+/* ---------------- Vista: inicio ---------------- */
+function periodCard(p){
+  const b = balance(p), u = round(p.days - b), st = periodState(p);
+  const total = Math.max(1, diffDays(p.start, p.expires));
+  const leftPct = Math.max(0, Math.min(100, st.n / total * 100));
+  const lostLine = (st.n < 0 && b > 0 ? `<div class="small countdown bad">${t('lost',{n:num(b)})}</div>` : '')
+    + (p.priorUsed ? `<div class="small muted">${t('priorUsed',{n:num(p.priorUsed)})}</div>` : '');
+  let accLine = '';
+  if(p.accruing){
+    const a = accruedFor(p.year);
+    accLine = `<div class="small" style="margin-top:6px">${t('accruedOf',{a:num(p.days), b:num(p.full), p:a.pct, d:fmt(anniversary(p.year))})}</div>
+      <div class="bar"><i style="width:${a.pct}%;background:var(--info)"></i></div>`;
+  }
+  const badge = p.accruing && st.n >= 0 ? `<span class="badge b-info">${t('accruing')}</span>` : `<span class="badge ${st.badge}">${st.label}</span>`;
+  return `<div class="card">
+    <div class="row between"><h3 style="margin:0">${esc(p.label)}${p.accruing?` <span class="muted small">(${t('inProgress')})</span>`:''}</h3>${badge}</div>
+    ${accLine}
+    <div style="margin-top:8px"><b style="font-size:20px">${num(Math.max(0,b))}</b> <span class="muted">/ ${num(p.days)} ${t('days')}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, u/p.days*100)}%"></i></div>
+    <div class="small muted">${t('usedOf',{u:num(u), b:num(p.days)})}</div>
+    <div style="margin-top:12px" class="small muted">${t('expiresOn',{d:fmt(p.expires)})}</div>
+    <div class="bar time ${st.cls}"><i style="width:${leftPct}%"></i></div>
+    <div class="countdown ${st.cls}">⏳ ${countdownText(p)}</div>
+    ${lostLine}
+  </div>`;
+}
+function annivCard(){
+  if(!S.profile.hireDate) return '';
+  const n = completedYears(), nextD = anniversary(n+1);
+  const txt = t(n === 0 ? 'firstAnnivText' : 'nextAnnivText', { d:fmt(nextD), n:num(daysForYear(n+1)), x:duration(today(), nextD) });
+  return `<div class="card">
+    <div class="row between"><h3 style="margin:0">${t('seniority')}</h3><b>${esc(seniorityText())}</b></div>
+    <div class="small muted" style="margin-top:6px">${t('hireDate')}: ${fmt(S.profile.hireDate)}</div>
+    <div style="margin-top:10px"><b>${t('nextAnniv')}:</b> ${txt}</div>
+    ${VAC.proportional ? `<div class="small" style="margin-top:6px">${t('accrualToday',{a:accruedFor(n+1).exact.toFixed(2), b:num(daysForYear(n+1))})}</div>` : ''}
+  </div>`;
+}
+function viewHome(v){
+  const avail = availableAt(today());
+  const next = usablePeriods(today()).find(p => balance(p) > 0);
+  let alert = '';
+  if(next){
+    const st = periodState(next);
+    alert = `<div class="card alert ${st.cls==='bad'?'bad':''}" ${st.cls==='ok'?'style="border-left-color:var(--ok)"':''}>
+      <h3>${t('nextExpiry')}</h3>
+      <div>${t('nextExpiryText',{n:num(balance(next)), d:fmt(next.expires), x:duration(today(), next.expires)})}</div></div>`;
+  }
+  const sorted = [...S.periods].sort((a,b) => (isExpired(a)-isExpired(b)) || a.expires.localeCompare(b.expires));
+  v.innerHTML = `
+    <div class="card hero">
+      <div class="big">${num(avail)}</div>
+      <div class="lbl">${t('available')}</div>
+      <div class="stats">
+        <div><b>${num(sumDays('approved'))}</b>${t('used')}</div>
+        <div><b>${num(sumDays('pending'))}</b>${t('pendingLbl')}</div>
       </div>
     </div>
-    <h2>Presentations</h2>
-    <div id="pinned" class="grid"></div>
-    <figure id="qrBox" hidden>
-      <div id="qrCode"></div>
-      <figcaption id="qrCaptionText"></figcaption>
-    </figure>
-    <p id="count"></p>
-    <p id="otherCount" class="warn" hidden></p>
-    <p id="offline" class="muted">Preparing offline use…</p>
-    <footer><img id="footerImage" class="banner" alt="" hidden></footer>
-  </section>
+    ${alert}
+    ${annivCard()}
+    ${oooCard()}
+    <button class="btn block" id="h-new">＋ ${t('newReq')}</button>
+    ${S.ooo ? '' : `<button class="btn block ghost" id="h-ooo" style="margin-top:10px">✈️ ${t('oooBtn')}</button>`}
+    <h2>${t('periods')}</h2>
+    ${!S.balanceAdjust && !S.requests.length ? `<div class="small muted" style="margin:0 4px 10px">💡 ${t('adjHomeHint')}</div>` : ''}
+    ${sorted.map(periodCard).join('')}`;
+  $('#h-new').onclick = () => { tab = 'new'; render(); };
+  if($('#h-ooo')) $('#h-ooo').onclick = () => { tab = 'ooo'; render(); scrollToTop(); };
+  if($('#h-ooo2')) $('#h-ooo2').onclick = () => { tab = 'ooo'; render(); scrollToTop(); };
+}
+function oooCard(){
+  const o = S.ooo; if(!o || !o.start || o.end < today()) return '';
+  return `<div class="card alert" style="border-left-color:var(--warn)">
+    <div class="row between"><h3 style="margin:0">✈️ ${t('oooTitle')}</h3><button class="btn sm ghost" id="h-ooo2">${t('viewOoo')}</button></div>
+    <div style="margin-top:6px">${t('oooActive',{a:fmt(o.start), b:fmt(o.end)})}</div></div>`;
+}
 
-  <section id="videos" hidden>
-    <header><h1>Demo videos</h1>
-      <span><button id="existingVideo">Add from this device</button>
-        <label class="button">Import videos<input id="addVideo" type="file" accept="video/*,.mp4,.mov,.m4v" multiple></label></span>
-    </header>
-    <p class="muted">Expo: <strong class="expoName"></strong></p>
-    <div id="videoList" class="grid"></div>
-  </section>
+/* ---------------- Vista: nueva solicitud ---------------- */
+function viewNew(v){
+  const d0 = today();
+  v.innerHTML = `
+    <h2>${t('newReq')}</h2>
+    <div class="card stack">
+      <div><label class="f">${t('absType')}</label>
+        <select id="n-type">${TYPES.map(ty => `<option value="${ty.id}">${esc(typeName(ty))}</option>`).join('')}</select></div>
+      <div class="grid2">
+        <div><label class="f">${t('from')}</label><input type="date" id="n-start" value="${d0}"></div>
+        <div><label class="f">${t('to')}</label><input type="date" id="n-end" value="${d0}"></div>
+      </div>
+      <div><label class="f">${t('backToWork')}</label><input type="date" id="n-back"></div>
+      <label class="check" id="n-half-wrap"><input type="checkbox" id="n-half"> ${t('halfDay')}</label>
+      <div><label class="f" id="n-days-lbl">${t('daysToDeduct')}</label>
+        <input type="number" id="n-days" inputmode="decimal" min="0.5" step="0.5">
+        <div class="small muted" style="margin-top:4px">${t('calcHint')}</div></div>
+      <div><label class="f">${t('note')}</label><textarea id="n-note"></textarea></div>
+      <div class="small" id="n-bal"></div>
+      <button class="btn block" id="n-go">${t('submit')}</button>
+    </div>`;
+  const s = $('#n-start'), e = $('#n-end'), half = $('#n-half'), days = $('#n-days'), typ = $('#n-type');
+  const deducts = () => !!(TYPES.find(x => x.id === typ.value) || {}).deducts;
+  function recalc(fromDates){
+    $('#n-days-lbl').textContent = deducts() ? t('daysToDeduct') : t('workdaysCount');
+    if(s.value && (!e.value || e.value < s.value)) e.value = s.value;
+    const single = s.value && s.value === e.value;
+    $('#n-half-wrap').style.display = single ? '' : 'none';
+    if(!single) half.checked = false;
+    if(fromDates && e.value) $('#n-back').value = nextWorkday(e.value);
+    if(fromDates && s.value && e.value){
+      const n = workingDaysBetween(s.value, e.value);
+      days.value = half.checked ? Math.min(0.5, n) : n;
+    }
+    const after = round(availableAt(s.value || today()) - (+days.value || 0));
+    $('#n-bal').innerHTML = deducts() ? `<span class="countdown ${after<0?'bad':'ok'}">${t('balanceAfter',{n:num(after)})}</span>` : '';
+  }
+  s.onchange = () => recalc(true); e.onchange = () => recalc(true); half.onchange = () => recalc(true); typ.onchange = () => recalc(false);
+  days.oninput = () => recalc(false);
+  recalc(true);
 
-  <section id="slides" hidden>
-    <header><h1>Presentations</h1>
-      <span><button id="existingSlides">Add from this device</button>
-        <label class="button">Import files<input id="addSlides" type="file" accept=".pdf,.ppt,.pptx" multiple></label></span>
-    </header>
-    <p class="muted">Tap ☆ to show a presentation on Home. PDF opens here; PowerPoint opens in another app.</p>
-    <p class="muted">Expo: <strong class="expoName"></strong></p>
-    <div id="slideList" class="list"></div>
-  </section>
+  $('#n-go').onclick = () => {
+    const start = s.value, end = e.value, n = round(+days.value);
+    if(!start || !end) return toast(t('fillAll'));
+    if(end < start) return toast(t('invalidRange'));
+    if(!(n > 0)) return toast(t('zeroDays'));
+    const ty = TYPES.find(x => x.id === typ.value) || TYPES[0];
+    const question = ty.deducts ? t('confirmReq',{n:num(n),a:fmt(start),b:fmt(end)})
+                                : t('confirmAbsence',{type:typeName(ty), n:num(n), a:fmt(start), b:fmt(end)});
+    const clash = S.requests.some(r => ACTIVE.includes(r.status) && r.start <= end && r.end >= start);
+    if(clash && !confirm(t('overlap') + '\n\n' + question)) return;
+    let alloc = [];
+    if(ty.deducts){
+      alloc = allocate(n, start);
+      if(!alloc) return alert(t('notEnough',{n:num(availableAt(start))}));
+    }
+    if(!clash && !confirm(question)) return;
+    S.seq += 1;
+    const r = { id:uid(), num:S.seq, type:ty.id, start, end, back:$('#n-back').value || nextWorkday(end), half:half.checked, days:n, note:$('#n-note').value.trim(),
+                status:'pending', alloc, log:[{status:'pending', at:new Date().toISOString()}] };
+    S.requests.push(r); save();
+    toast(t('reqSaved',{n:reqName(r)}));
+    tab = 'history'; histFilter = 'all'; histType = 'all'; render();
+    if(ty.pdf && profileMissing().length === 0) openRequestPdf(r);
+  };
+}
 
-  <section id="contacts" hidden>
-    <header><h1 id="contactTitle">Contacts</h1>
-      <span><label class="button plain">Import CSV<input id="importCsv" type="file" accept=".csv,text/csv"></label>
-        <button id="selectContacts">Select</button>
-        <button id="export">Export CSV</button> <button id="newContact" class="primary">New contact</button></span>
-    </header>
-    <div id="viewBar" class="chips" aria-label="Which contacts to show"></div>
-    <button id="claim" hidden></button>
-    <p id="saveTarget" class="muted"></p>
-    <input id="search" type="search" placeholder="Search name, company, email or phone">
-    <div id="contactList" class="list"></div>
-    <div id="selectionBar" class="selectionBar" hidden>
-      <strong id="selectionCount">0 selected</strong>
-      <button type="button" id="selectAll">Select all shown</button>
-      <button type="button" id="cancelSelect">Cancel</button>
-      <button type="button" id="followSelected" class="primary" disabled>✉ Follow up selected</button>
-    </div>
-    <p><button id="clearExported" class="danger" hidden></button></p>
-  </section>
+/* ---------------- Vista: historial ---------------- */
+function setStatus(r, status){
+  r.status = status; r.log.push({ status, at:new Date().toISOString() }); save(); render();
+}
+function viewHistory(v){
+  const filters = ['all','pending','approved','rejected','cancelled'];
+  const list = S.requests.filter(r => (histFilter === 'all' || r.status === histFilter) && (histType === 'all' || typeOf(r).id === histType))
+                         .sort((a,b) => b.start.localeCompare(a.start) || b.num - a.num);
+  const pName = id => (S.periods.find(p => p.id === id) || {}).label || '—';
+  const btn = (a, id, label, cls = 'ghost') => `<button class="btn sm ${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+  v.innerHTML = `
+    <h2>${t('tabHistory')}</h2>
+    <select id="h-type" style="margin-bottom:10px">
+      <option value="all">${t('allTypes')}</option>
+      ${TYPES.map(ty => `<option value="${ty.id}" ${histType===ty.id?'selected':''}>${esc(typeName(ty))}</option>`).join('')}
+    </select>
+    <div class="chips">${filters.map(f => `<button data-f="${f}" class="${histFilter===f?'on':''}">${t(f)}</button>`).join('')}</div>
+    ${list.length ? list.map(r => {
+      const ty = typeOf(r), active = ACTIVE.includes(r.status);
+      return `
+      <div class="card req" style="border-left:5px solid ${ty.color}">
+        <div class="row between"><span class="num">${t('request')} ${esc(reqName(r))}</span>${statusBadge(r.status)}</div>
+        <div style="margin-top:6px">${typeBadge(r)}</div>
+        <div class="row between" style="margin-top:8px">
+          <div>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''}${r.half?` · ${t('halfDay')}`:''}</div>
+          <div><span class="days">${num(r.days)}</span> <span class="muted small">${r.days===1?t('day'):t('days')}</span></div>
+        </div>
+        ${r.back?`<div class="small muted" style="margin-top:4px">${t('backToWork')}: ${fmt(r.back)}</div>`:''}
+        ${r.note?`<div class="small" style="margin-top:6px">${esc(r.note)}</div>`:''}
+        ${r.alloc.length ? `<div class="small muted" style="margin-top:6px">${t('deductedFrom')}: ${r.alloc.map(a => `${esc(pName(a.pid))} (${num(a.days)})`).join(', ')}</div>` : ''}
+        ${r.signed ? `<div class="small" style="margin-top:6px">📎 ${t('signedFile')}: ${esc(r.signed.name)}</div>` : ''}
+        <div class="log">${r.log.map(l => `${t(l.status)} ${fmt(l.at.slice(0,10))} ${l.at.slice(11,16)}`).join(' · ')}</div>
+        ${active ? `<div class="actions">
+          ${ty.pdf ? btn('pdf', r.id, '📄 ' + t('pdfForm'), '') + btn('send', r.id, '✉️ ' + t('sendApproval')) : ''}
+          ${ty.pdf ? (r.signed ? btn('viewsigned', r.id, '👁 ' + t('viewSigned')) + btn('attach', r.id, '📎 ' + t('replaceSigned'))
+                               : btn('attach', r.id, '📎 ' + t('attachSigned'))) : ''}
+          ${r.status==='pending' ? btn('approve', r.id, '✓ ' + t('approve'), '') + btn('reject', r.id, t('reject')) : ''}
+          ${btn('ics', r.id, '📅 ' + t('addToCalendar'))}
+          ${btn('ooo', r.id, '✈️ ' + t('oooBtn'))}
+          <button class="btn sm ghost" style="color:var(--bad)" data-a="cancel" data-id="${r.id}">${t('cancel')}</button>
+        </div>` : (r.signed ? `<div class="actions">${btn('viewsigned', r.id, '👁 ' + t('viewSigned'))}</div>` : '')}
+      </div>`; }).join('') : `<div class="card muted">${t('noRequests')}</div>`}`;
+  $('#h-type').onchange = e => { histType = e.target.value; render(); };
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { histFilter = b.dataset.f; render(); });
+  v.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const r = S.requests.find(x => x.id === b.dataset.id), n = reqName(r);
+    switch(b.dataset.a){
+      case 'pdf':        return openRequestPdf(r);
+      case 'send':       return openRequestPdf(r, { send:true });
+      case 'attach':     return attachSigned(r);
+      case 'viewsigned': return viewSigned(r);
+      case 'ics':        return exportIcs([r]);
+      case 'ooo':        return openOooFrom(r);
+      case 'approve':    return setStatus(r, 'approved');
+      case 'reject':     if(confirm(t('confirmReject',{n}))) setStatus(r, 'rejected'); return;
+      case 'cancel':     if(confirm(t('confirmCancel1',{n})) && confirm(t('confirmCancel2',{n}))) setStatus(r, 'cancelled'); return;
+    }
+  });
+}
 
-  <section id="stats" hidden>
-    <header><h1>Booth statistics</h1></header>
-    <div id="statsBar" class="chips" aria-label="Which contacts to count"></div>
-    <div id="statsBody"></div>
-  </section>
-
-  <section id="modes" hidden>
-    <h1>Modes</h1>
-    <p class="muted">Modes apply to this device. Only staff can change them: this tab always asks for the staff PIN.</p>
-    <div id="modesNeedPin" class="callout" hidden>
-      <p><strong>Set a staff PIN first.</strong> Without a PIN, visitors could change the modes or leave kiosk mode.</p>
-      <button type="button" id="modesSetPin" class="primary">Set staff PIN</button>
-    </div>
-    <fieldset id="kioskSettings"><legend>Visitor kiosk mode</legend>
-      <p class="muted">Visitors fill in the contact form themselves, in large print. The tabs are hidden. To get them back, staff tap “Staff” in the bottom corner and enter the PIN.</p>
-      <label class="check"><input type="checkbox" id="kioskOn">Kiosk mode on</label>
-      <label>Thank-you message after saving<input id="kioskThanks" autocomplete="off"></label>
-      <label>Close an unfinished form after<select id="kioskIdle">
-        <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
-        <option value="5">5 minutes without a touch</option></select></label>
-      <small>Visitors do not see the expo, priority, notes, photo or other contacts, and an unfinished form never shows to the next visitor. Their contacts appear as “Visitor kiosk” under Captured by.</small>
-    </fieldset>
-    <fieldset id="attractSettings"><legend>Attract mode</legend>
-      <p class="muted">When nobody touches the screen, it plays the demo videos or shows the presentations starred for Home, full screen. A touch brings back Home.</p>
-      <label class="check"><input type="checkbox" id="attractOn">Attract mode on</label>
-      <label>Start after<select id="attractDelay">
-        <option value="1">1 minute without a touch</option><option value="2">2 minutes without a touch</option>
-        <option value="3">3 minutes without a touch</option><option value="5">5 minutes without a touch</option>
-        <option value="10">10 minutes without a touch</option><option value="15">15 minutes without a touch</option></select></label>
-      <label>Show<select id="attractShow">
-        <option value="videos">Demo videos</option><option value="slides">Starred presentations (slideshow)</option>
-        <option value="both">Videos, then presentations</option></select></label>
-      <label>Each slide stays<select id="attractSeconds">
-        <option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option>
-        <option value="15">15 seconds</option><option value="20">20 seconds</option></select></label>
-      <label class="check"><input type="checkbox" id="attractUseHours">Only during active hours</label>
-      <label class="hoursField">Active from<input type="time" id="attractFrom"></label>
-      <label class="hoursField">Until<input type="time" id="attractTo"></label>
-      <label class="check"><input type="checkbox" id="attractSound">Play the videos with sound</label>
-      <label class="check"><input type="checkbox" id="attractFill">Fill the whole screen (the edges of a video that does not match the screen shape are cut off)</label>
-      <p id="attractStatus" class="fieldsSummary"></p>
-      <button type="button" id="attractTry">Start now to try it</button>
-    </fieldset>
-  </section>
-
-  <section id="expos" hidden>
-    <h1>Expos</h1>
-    <p class="muted">The selected expo decides which videos, presentations, contacts and settings you see.</p>
-  <div class="expoRow">
-    <label>Expo <select id="expoSelect"></select></label>
-    <button id="newExpo">＋ New expo</button>
-  </div>
-    <p><button id="renameExpo">Rename expo</button> <button id="deleteExpo" class="danger">Delete expo</button></p>
-  </section>
-
-  <section id="settings" hidden>
-    <h1>Settings</h1>
-    <div id="settingsNav" class="chips settingsNav" role="tablist" aria-label="Settings categories">
-      <button type="button" role="tab" data-group="form">Contact form</button>
-      <button type="button" role="tab" data-group="follow">Follow-up</button>
-      <button type="button" role="tab" data-group="home">Home page</button>
-      <button type="button" role="tab" data-group="colors">Colors</button>
-      <button type="button" role="tab" data-group="device">This device</button>
-    </div>
-    <p id="settingsScope" class="muted">Settings of the expo <strong id="settingsFor"></strong>. Each expo has its own.</p>
-    <p id="deviceScope" class="muted" hidden>These settings apply to this device, for every expo.</p>
-
-    <div class="settingsGroup" data-group="form" role="tabpanel">
-      <h2>Contact form</h2>
-      <label>Who is using this device<input data-setting="staff"></label>
-      <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
-      <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
-      <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
-    <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
-    <p id="fieldsSummary" class="fieldsSummary"></p>
-    <button type="button" id="exampleFields" hidden>Add example fields</button>
-      <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-    </div>
-
-    <div class="settingsGroup" data-group="follow" role="tabpanel" hidden>
-      <h2>Follow-up</h2>
-      <fieldset class="followSettings"><legend>Message for contacts</legend>
-      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
-      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
-      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
-    </fieldset>
-    </div>
-
-    <div class="settingsGroup" data-group="home" role="tabpanel" hidden>
-      <h2>Home page</h2>
-      <fieldset class="qrSettings"><legend>QR code on Home</legend>
-      <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
-      <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>
-      <div id="qrPreview" class="muted"></div>
-      <small>Leave the web address empty to hide the QR code. Its size is under Home page sizes.</small>
-    </fieldset>
-      <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the header picture" hidden>
-      <small>Shown above the event name. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="background"><legend>Home background picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>60%</output><input type="range" min="0" max="90" step="5" value="60"></label>
-      <img alt="Preview of the background picture" hidden>
-      <small>Shown behind the event name and the two big buttons. The edges may be cropped to fill the space. Raise the transparency if the name is hard to read.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="footer"><legend>Home footer picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the footer picture" hidden>
-      <small>Shown at the bottom of Home. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-      <fieldset class="sizes"><legend>Home page sizes</legend>
-      <small>Make the parts of Home smaller or larger, for example larger on a big screen at the booth.</small>
-      <div id="sizeControls"></div>
-    </fieldset>
-    </div>
-
-    <div class="settingsGroup" data-group="colors" role="tabpanel" hidden>
-      <h2>Colors</h2>
-      <fieldset class="colors"><legend>Colors of the app</legend>
-      <small>Pick a ready-made set or choose each color. The text on buttons turns white or black by itself so it stays readable.</small>
-      <div id="swatches" class="swatches"></div>
-      <label class="colorRow"><input type="color" data-color="accent">Main color: tabs, buttons and the New contact button</label>
-      <label class="colorRow"><input type="color" data-color="accent2">Second color: the demo loop button</label>
-      <div class="colorRow"><input type="color" data-color="background" aria-label="Background color">
-        <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the device)</label></div>
-      <button type="button" id="resetColors">Back to the original colors</button>
-    </fieldset>
+/* ---------------- Vista: ajustes ---------------- */
+// Datos de la configuración inicial (solo lectura). Un dato vacío se puede capturar una sola vez.
+function setupInfo(){
+  const P = S.profile;
+  const rows = [
+    ['name', P.name], ['empId', P.empId], ['department', P.department], ['manager', P.manager], ['managerEmail', P.managerEmail],
+    ['position', P.position], ['hireDate', P.hireDate ? fmt(P.hireDate) : ''],
+    ['firstYearDays', num(+P.firstYearDays || VAC.firstYearDays)]
+  ];
+  return rows.map(([k, val]) => {
+    if(val) return `<div class="list-line"><span class="muted small">${t(k)}</span><b style="text-align:right">${esc(val)}</b></div>`;
+    if(k === 'hireDate') return '';   // la fecha de ingreso solo se captura en la configuración inicial
+    const type = k === 'managerEmail' ? 'email' : 'text';
+    return `<div><label class="f">${t(k)}</label><input type="${type}" data-pf="${k}" placeholder="${t('missingField')}" autocapitalize="off"></div>`;
+  }).join('');
+}
+function viewSettings(v){
+  const st = S.settings;
+  const periods = [...S.periods].sort((a,b) => b.expires.localeCompare(a.expires));
+  const hols = [...st.holidays].sort((a,b) => a.date.localeCompare(b.date));
+  v.innerHTML = `
+    <h2>${t('setupData')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('lockedHint')}</div>
+      ${setupInfo()}
     </div>
 
-    <div class="settingsGroup" data-group="device" role="tabpanel" hidden>
-      <h2>This device</h2>
-      <fieldset><legend>Staff PIN</legend>
-      <p class="muted">When set, the staff tabs (Contacts, Statistics, Expos, Modes and Settings) ask for the PIN, so visitors cannot see other people's details. Home, Videos and Presentations stay open.</p>
-      <button type="button" id="setPin">Set PIN</button>
-      <button type="button" id="newRecovery" hidden>New recovery code</button>
-      <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
-      <p id="recoveryStatus" class="muted"></p>
-    </fieldset>
-      <p id="storage" class="muted"></p>
-      <fieldset class="about"><legend>About this app</legend>
-      <p id="versionInfo"></p>
-      <button type="button" id="checkUpdates">Check for updates</button>
-      <button type="button" id="updateNow" class="primary" hidden>Update now</button>
-      <p id="updateStatus" class="muted" aria-live="polite"></p>
-      <details id="versionHistory">
-        <summary id="versionSummary">Release notes</summary>
-        <div id="releaseNotes"></div>
+    <h2>${t('profile')}</h2>
+    <div class="card stack">
+      <div><label class="f">${t('logo')}</label>
+        <div class="small muted">${t('logoHint')}</div>
+        ${st.logo ? `<img src="${st.logo}" alt="" style="max-height:48px;max-width:200px;margin:8px 0;display:block;background:#fff;padding:4px;border-radius:6px">` : ''}
+        <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="c-logo">${t('chooseLogo')}</button>
+        ${st.logo ? `<button class="btn sm ghost" style="color:var(--bad)" id="c-logo-x">${t('removeLogo')}</button>` : ''}</div>
+        <input type="file" id="c-logo-file" accept="image/png,image/jpeg" hidden></div>
+      <div class="grid2">
+        <div><label class="f">${t('language')}</label><select id="c-lang"><option value="es">Español</option><option value="en">English</option></select></div>
+        <div><label class="f">${t('color')}</label><input type="color" id="c-color" value="${st.color}" style="width:100%;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div>
+      </div>
+    </div>
+
+    <h2>${t('periods')}</h2>
+    <div class="card">
+      ${periods.map(p => `<div class="list-line">
+        <div><b>${esc(p.label)}</b><div class="small muted">${num(p.days)} ${t('days')} · ${fmt(p.start)} → ${fmt(p.expires)}</div></div>
+        ${p.accruing ? `<span class="badge b-info">${t('accruing')}</span>` : ''}
+      </div>`).join('')}
+    </div>
+    <div class="card stack">
+      <h3 style="margin:0">${t('adjTitle')}</h3>
+      ${S.balanceAdjust
+        ? `<div class="small">✓ ${t('adjDone',{d:fmt(S.balanceAdjust.at.slice(0,10)), u:num(S.balanceAdjust.used)})}</div>`
+        : `<div class="small muted">${t('adjHint')}</div>
+           <div class="small">${t('adjCalc',{n:num(availableAt(today()))})}</div>
+           <div><label class="f">${t('adjAvailable')}</label><input type="number" id="c-adj" inputmode="decimal" min="0" step="0.5" value="${num(availableAt(today()))}"></div>
+           <button class="btn block ghost" id="c-adj-go">${t('adjBtn')}</button>`}
+    </div>
+
+    <h2>${t('workDays')}</h2>
+    <div class="card">
+      <div class="wd">${[1,2,3,4,5,6,0].map(d => `<label><input type="checkbox" data-wd="${d}" ${st.workDays.includes(d)?'checked':''}> ${L().weekdays[d]}</label>`).join('')}</div>
+      <div style="margin-top:14px"><label class="f">${t('warnDays')}</label><input type="number" id="c-warn" min="1" step="1" inputmode="numeric" value="${st.warnDays}"></div>
+    </div>
+
+    <h2>${t('holidays')}</h2>
+    <div class="card">
+      <details><summary>${t('officialHolidays',{y:new Date().getFullYear()})}</summary>
+        ${holidaysOfYear(new Date().getFullYear()).map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(holidayName(h))}</div></div>`).join('') || `<div class="muted small">${t('noHolidays')}</div>`}
       </details>
-    </fieldset>
+      <div class="small muted" style="margin:12px 0 4px">${t('ownHolidays')}</div>
+      ${hols.length ? hols.map(h => `<div class="list-line"><div>${fmt(h.date)} · ${esc(h.name)}</div><button class="btn sm ghost" style="color:var(--bad)" data-hd="${h.date}">${t('del')}</button></div>`).join('') : `<div class="muted small">${t('noHolidays')}</div>`}
+      <div class="grid2" style="margin-top:12px"><input type="date" id="c-hdate"><input type="text" id="c-hname" placeholder="${t('holidayName')}"></div>
+      <button class="btn block ghost" id="c-addh" style="margin-top:8px">＋ ${t('addHoliday')}</button>
     </div>
-  </section>
-</main>
-<p id="appVersion" class="muted"></p>
 
-<dialog id="formDialog">
-  <form id="form" novalidate>
-    <h2 id="formTitle">New contact</h2>
-    <label class="kioskHide">Expo<select name="folder"></select></label>
-    <label>Full name *<input name="name" autocomplete="off" autocapitalize="words"></label>
-    <div class="two">
-      <label>Company<input name="company" autocomplete="off"></label>
-      <label>Job title<input name="role" autocomplete="off"></label>
-      <label>Email<input name="email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="emailError">
-        <small id="emailError" class="fieldError" hidden>Check the email address, for example name@company.com</small></label>
-      <label>Phone<input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+    <h2>${t('backup')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('backupHint')}<br>${t('lastBackup',{d: S.lastBackup ? fmt(S.lastBackup.slice(0,10)) : t('never')})}</div>
+      <button class="btn block" id="c-exp">${t('exportBackup')}</button>
+      <button class="btn block ghost" id="c-imp">${t('importBackup')}</button>
+      <input type="file" id="c-file" accept="application/json,.json" hidden>
     </div>
-    <p id="duplicate" class="warn kioskHide" hidden>This email is already registered.</p>
-    <fieldset id="extraFields" hidden><legend>More details</legend></fieldset>
-    <fieldset class="cardPhoto kioskHide"><legend>Card or badge photo</legend>
-      <button type="button" id="photoPreviewButton" class="photoButton" hidden aria-label="Show the photo larger"><img id="photoPreview" alt="Photo of the business card or badge"></button>
-      <label class="button plain">📷 <span id="photoLabel">Add photo</span><input id="photoInput" type="file" accept="image/*"></label>
-      <button type="button" id="removePhoto" hidden>Remove photo</button>
-    </fieldset>
-    <fieldset id="interests"><legend>Interested in</legend></fieldset>
-    <fieldset class="kioskHide"><legend>Priority</legend>
-      <label class="check"><input type="radio" name="priority" value="High">High</label>
-      <label class="check"><input type="radio" name="priority" value="Normal">Normal</label>
-      <label class="check"><input type="radio" name="priority" value="Low">Low</label>
-    </fieldset>
-    <label class="kioskHide">Notes<textarea name="notes" rows="3"></textarea></label>
-    <label class="check consent"><input type="checkbox" name="consent"><span id="consentText"></span></label>
-    <p id="followInfo" class="muted kioskHide" hidden></p>
-    <p id="formHint" class="muted">To save you need a name, an email or phone, and consent.</p>
-    <p id="formError" class="warn" role="alert" hidden></p>
-    <div class="actions">
-      <button type="button" id="delete" class="danger kioskHide">Delete</button>
-      <button type="button" id="followUp" class="kioskHide" hidden>✉ Follow up</button>
-      <span></span>
-      <button type="button" id="cancel">Cancel</button>
-      <button type="submit" id="saveNext" value="next" class="kioskHide">Save &amp; add another</button>
-      <button type="submit" id="save" class="primary">Save</button>
+
+    <h2>${t('about')}</h2>
+    <div class="card stack">
+      <div class="row between"><span>${t('version')}</span><b>${APP_VERSION}</b></div>
+      <details><summary>${t('releaseNotes')}</summary>
+        ${RELEASES.map(r => `<div style="margin-top:8px"><b>${r.v}</b> <span class="muted small">${fmt(r.date)}</span><ul class="notes small">${r[S.settings.lang].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      </details>
+      <button class="btn block ghost" id="c-upd">${t('checkUpdates')}</button>
+    </div>`;
+
+  $('#c-lang').value = st.lang;
+  // Solo se pueden llenar datos que quedaron vacíos (una vez)
+  v.querySelectorAll('[data-pf]').forEach(i => i.onchange = () => {
+    const val = i.value.trim(); if(!val || S.profile[i.dataset.pf]) return;   // ya capturado: no se cambia
+    if(!confirm(t('confirmSetup'))) { i.value = ''; return; }
+    S.profile[i.dataset.pf] = val; save(); render();
+  });
+  $('#c-logo').onclick = () => $('#c-logo-file').click();
+  $('#c-logo-file').onchange = e => { const f = e.target.files[0]; if(f) loadLogo(f); e.target.value = ''; };
+  if($('#c-logo-x')) $('#c-logo-x').onclick = () => { st.logo = null; save(); render(); };
+  $('#c-lang').onchange = e => { st.lang = e.target.value; save(); render(); };
+  $('#c-color').onchange = e => { st.color = e.target.value; save(); render(); };
+  $('#c-warn').onchange = e => { st.warnDays = Math.max(1, parseInt(e.target.value) || 60); save(); render(); };
+  v.querySelectorAll('[data-wd]').forEach(c => c.onchange = () => {
+    st.workDays = [...v.querySelectorAll('[data-wd]:checked')].map(x => +x.dataset.wd); save();
+  });
+  $('#c-addh').onclick = () => {
+    const date = $('#c-hdate').value, name = $('#c-hname').value.trim();
+    if(!date) return toast(t('fillAll'));
+    st.holidays = st.holidays.filter(h => h.date !== date).concat({ date, name: name || '—' }); save(); render();
+  };
+  v.querySelectorAll('[data-hd]').forEach(b => b.onclick = () => { st.holidays = st.holidays.filter(h => h.date !== b.dataset.hd); save(); render(); });
+  if($('#c-adj-go')) $('#c-adj-go').onclick = () => {
+    const calc = availableAt(today()), val = round(+$('#c-adj').value);
+    if(!($('#c-adj').value !== '' && val >= 0)) return toast(t('fillAll'));
+    if(val > calc) return toast(t('adjTooHigh',{n:num(calc)}));
+    if(val === calc) return toast(t('adjNoNeed'));
+    if(!confirm(t('adjConfirm',{u:num(round(calc - val)), n:num(val)}))) return;
+    applyBalanceAdjustment(val); render(); toast(t('saved'));
+  };
+  $('#c-exp').onclick = exportBackup;
+  $('#c-imp').onclick = () => $('#c-file').click();
+  $('#c-file').onchange = importBackup;
+  $('#c-upd').onclick = checkUpdates;
+}
+
+/* ---------------- Formato PDF de solicitud ---------------- */
+const profileMissing = () => ['name','department','manager','position','hireDate'].filter(k => !S.profile[k]);
+
+// Reduce el logo (máx. 600 px) y lo guarda como PNG en el dispositivo
+function loadLogo(file){
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const k = Math.min(1, 600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    S.settings.logo = c.toDataURL('image/png'); URL.revokeObjectURL(url); save(); render();
+  };
+  img.src = url;
+}
+
+const pdfFileName = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)}.pdf`;
+
+async function buildRequestFile(r){
+  const P = S.profile;
+  const bytes = await VacationPDF.build({
+    cfg: CONFIG.form, logo: S.settings.logo,
+    name: P.name, department: P.department, manager: P.manager, position: P.position,
+    hireDate: fmtDot(P.hireDate), seniority: String(yearsBetween(P.hireDate, today())),
+    contractDays: num(daysForYear(Math.max(1, yearsBetween(P.hireDate, today())))),
+    start: fmtDot(r.start), end: fmtDot(r.end), back: fmtDot(r.back || nextWorkday(r.end)),
+    days: num(r.days), note: r.note, signDate: fmtDot(today())
+  });
+  return new File([bytes], pdfFileName(r), { type:'application/pdf' });
+}
+
+// Genera el formato y lo muestra; con { send:true } abre directamente el envío a aprobación
+async function openRequestPdf(r, opts = {}){
+  const missing = profileMissing();
+  if(missing.length){ toast(t('completeProfile')); tab = 'settings'; render(); return; }
+  toast(t('generating'));
+  let file;
+  try{ file = await buildRequestFile(r); }
+  catch(e){ alert(t('pdfError') + '\n' + e.message); return; }
+  showPdfSheet(file, r);
+  if(opts.send) openSendSheet(r, file);
+}
+
+// Vista previa de un PDF dentro de la app (zoom, pantalla completa, compartir y, si hay solicitud, enviar)
+function showPdfSheet(file, r){
+  const name = file.name, url = URL.createObjectURL(file);
+  openSheet(`
+    <div class="pdf-bar"><h3 style="margin:0">${esc(name)}</h3>
+      <div class="pdf-zoom"><button class="btn sm ghost" id="pdf-zo" aria-label="Zoom −">−</button><span id="pdf-z">100%</span><button class="btn sm ghost" id="pdf-zi" aria-label="Zoom +">+</button></div></div>
+    <div class="pdf-wrap"><iframe src="${url}#view=FitH&zoom=page-width" title="PDF"></iframe></div>
+    <div class="pdf-actions"><button class="btn ghost" id="pdf-x">${t('close')}</button>
+    <button class="btn ghost" id="pdf-full">⤢ ${t('fullScreen')}</button>
+    <button class="btn ${r ? 'ghost' : ''}" id="pdf-share">${t('share')}</button>
+    ${r ? `<button class="btn" id="pdf-send">✉️ ${t('sendApproval')}</button>` : ''}</div>`, (bg, close) => {
+    const done = () => { close(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+    // Pantalla completa dentro de la misma ventana de la app
+    const sheet = bg.querySelector('.sheet'), fullBtn = bg.querySelector('#pdf-full');
+    bg.querySelector('#pdf-x').onclick = () => { if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); done(); };
+    fullBtn.onclick = () => {
+      const on = !sheet.classList.contains('full');
+      sheet.classList.toggle('full', on); bg.classList.toggle('full', on);
+      fullBtn.textContent = on ? '⤡ ' + t('exitFullScreen') : '⤢ ' + t('fullScreen');
+      // En iPad y computadora además oculta las barras del navegador (si lo permite)
+      try{
+        if(on && sheet.requestFullscreen) sheet.requestFullscreen().catch(() => {});
+        else if(on && sheet.webkitRequestFullscreen) sheet.webkitRequestFullscreen();
+        else if(!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else if(!on && document.webkitFullscreenElement) document.webkitExitFullscreen();
+      }catch(e){}
+    };
+    // Zoom: agranda el documento dentro del recuadro y permite desplazarse
+    const frame = bg.querySelector('iframe'), zl = bg.querySelector('#pdf-z');
+    const levels = [1, 1.25, 1.5, 2, 2.5, 3]; let zi = 0;
+    const applyZoom = () => { const z = levels[zi]; frame.style.width = (z*100) + '%'; frame.style.height = (z*100) + '%'; zl.textContent = Math.round(z*100) + '%'; };
+    bg.querySelector('#pdf-zi').onclick = () => { zi = Math.min(levels.length-1, zi+1); applyZoom(); };
+    bg.querySelector('#pdf-zo').onclick = () => { zi = Math.max(0, zi-1); applyZoom(); };
+    bg.querySelector('#pdf-share').onclick = () => shareFile(file);
+    if(r) bg.querySelector('#pdf-send').onclick = () => openSendSheet(r, file);
+  }, 'wide');
+}
+
+/* ---------------- Enviar a aprobación ---------------- */
+const APPROVAL = Object.assign({ hrEmail:'', hrName:'Recursos Humanos' }, CONFIG.approval || {});
+const recipients = () => [S.profile.managerEmail, APPROVAL.hrEmail].filter(Boolean);
+const mailSubject = r => `${CONFIG.form.code} ${CONFIG.form.title} ${reqName(r)} - ${S.profile.name}`;
+const mailBody = r => t('mailBody', { to:S.profile.manager, a:fmt(r.start), b:fmt(r.end), n:num(r.days),
+                                       back:fmt(r.back || nextWorkday(r.end)), name:S.profile.name });
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  fallbackCopy(text); return Promise.resolve();
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); }catch(e){} ta.remove();
+}
+function markSent(r){ r.log.push({ status:'sent', at:new Date().toISOString() }); save(); }
+
+function openSendSheet(r, file){
+  const to = recipients();
+  openSheet(`
+    <h3>✉️ ${t('sendApproval')}</h3>
+    <div class="stack">
+      <div><label class="f">${t('mailTo')}</label>
+        ${to.length ? to.map(m => `<div><b>${esc(m)}</b></div>`).join('') : ''}
+        ${S.profile.managerEmail ? '' : `<div class="small countdown bad">${t('noManagerEmail')}</div>`}</div>
+      <div><label class="f">${t('subject')}</label><div>${esc(mailSubject(r))}</div></div>
+      <div class="small muted">${t('sendHint')}</div>
+      <button class="btn block" id="snd-share">📤 ${t('sharePdf')}</button>
+      <button class="btn block ghost" id="snd-mail">${t('openMail')}</button>
+      <button class="btn block ghost" id="snd-x">${t('close')}</button>
+    </div>`, (bg, close) => {
+    bg.querySelector('#snd-x').onclick = close;
+    bg.querySelector('#snd-share').onclick = async () => {
+      if(to.length){ copyText(to.join(', ')); toast(t('emailsCopied')); }
+      const data = { files:[file], title:mailSubject(r), text:mailBody(r) };
+      if(navigator.canShare && navigator.canShare(data)){
+        try{ await navigator.share(data); markSent(r); close(); render(); return; }
+        catch(e){ if(e.name === 'AbortError') return; }
+      }
+      // Sin menú de compartir: descarga el PDF y abre el correo
+      downloadFile(file); openMailto(r); markSent(r); close(); render();
+    };
+    bg.querySelector('#snd-mail').onclick = () => { openMailto(r); markSent(r); close(); render(); };
+  });
+}
+function openMailto(r){
+  const q = `subject=${encodeURIComponent(mailSubject(r))}&body=${encodeURIComponent(mailBody(r))}`;
+  location.href = `mailto:${recipients().map(encodeURIComponent).join(',')}?${q}`;
+}
+
+/* ---------------- PDF firmados (se guardan en el dispositivo con IndexedDB) ---------------- */
+const FileStore = (() => {
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((ok, ko) => {
+    const rq = indexedDB.open('vacationTracker', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('files');
+    rq.onsuccess = () => ok(rq.result); rq.onerror = () => { dbp = null; ko(rq.error); };
+  }));
+  const run = (mode, fn) => db().then(d => new Promise((ok, ko) => {
+    const tx = d.transaction('files', mode), rq = fn(tx.objectStore('files'));
+    tx.oncomplete = () => ok(rq.result); tx.onerror = () => ko(tx.error);
+  }));
+  return { put:(k, v) => run('readwrite', st => st.put(v, k)), get:k => run('readonly', st => st.get(k)) };
+})();
+
+function attachSigned(r){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/pdf,.pdf'; inp.hidden = true;
+  document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.remove(); if(!f) return;
+    try{
+      await FileStore.put('signed:' + r.id, { name:f.name, type:f.type || 'application/pdf', data:await f.arrayBuffer() });
+      const at = new Date().toISOString();
+      r.signed = { name:f.name, size:f.size, at };
+      r.log.push({ status:'signed', at });
+      if(r.status === 'pending'){ r.status = 'approved'; r.log.push({ status:'approved', at }); }
+      save(); render(); toast(t('signedSaved'));
+    }catch(e){ alert(t('fileError') + '\n' + (e && e.message || e)); }
+  };
+  inp.click();
+}
+async function viewSigned(r){
+  const rec = await FileStore.get('signed:' + r.id).catch(() => null);
+  if(!rec) return alert(t('signedMissing'));
+  showPdfSheet(new File([rec.data], rec.name, { type:rec.type }), null);
+}
+
+/* ---------------- Compartir / descargar archivos ---------------- */
+function downloadFile(file){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+async function shareFile(file){
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:file.name }); return true; }
+    catch(e){ if(e.name === 'AbortError') return false; }
+  }
+  downloadFile(file); return true;
+}
+
+/* ---------------- Calendario ---------------- */
+const absencesOn = d => S.requests.filter(r => ACTIVE.includes(r.status) && r.start <= d && r.end >= d);
+const locale = () => S.settings.lang === 'en' ? 'en-US' : 'es-MX';
+function viewCalendar(v){
+  calMonth = calMonth || today().slice(0,7);
+  const [y, m] = calMonth.split('-').map(Number);
+  const first = new Date(y, m-1, 1), daysIn = new Date(y, m, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const raw = first.toLocaleDateString(locale(), { month:'long', year:'numeric' }), title = raw[0].toUpperCase() + raw.slice(1);
+  const o = S.ooo;
+  let cells = [1,2,3,4,5,6,0].map(d => `<div class="cal-wd">${L().weekdays[d]}</div>`).join('');
+  for(let i = 0; i < lead; i++) cells += '<div class="cal-d empty"></div>';
+  for(let d = 1; d <= daysIn; d++){
+    const di = `${calMonth}-${String(d).padStart(2,'0')}`;
+    const hol = holidayOn(di), abs = absencesOn(di), r = abs[0];
+    const off = !S.settings.workDays.includes(parseD(di).getDay());
+    const cls = ['cal-d', off && 'off', r && 'abs', r && r.status === 'pending' && 'pend', di === today() && 'today', di === calSel && 'sel'].filter(Boolean).join(' ');
+    cells += `<button class="${cls}" data-d="${di}" ${r ? `style="--c:${typeOf(r).color}"` : ''}><span>${d}</span>
+      ${hol ? '<i class="hd"></i>' : ''}${o && o.start && o.start <= di && o.end >= di ? '<i class="od"></i>' : ''}</button>`;
+  }
+  // Detalle del día elegido
+  let detail = '';
+  if(calSel && calSel.startsWith(calMonth)){
+    const hol = holidayOn(calSel), abs = absencesOn(calSel);
+    detail = `<div class="card"><h3>${parseD(calSel).toLocaleDateString(locale(), { weekday:'long', day:'numeric', month:'long' })}</h3>
+      ${hol ? `<div>🎉 ${esc(holidayName(hol))}</div>` : ''}
+      ${abs.map(r => `<div style="margin-top:6px">${typeBadge(r)} ${statusBadge(r.status)} <span class="small muted">${esc(reqName(r))}</span></div>`).join('')}
+      ${!hol && !abs.length ? `<div class="muted small">${isWorkday(calSel) ? '' : t('nonWorking')}</div>` : ''}</div>`;
+  }
+  // Lista del mes
+  const monthStart = `${calMonth}-01`, monthEnd = `${calMonth}-${String(daysIn).padStart(2,'0')}`;
+  const items = [
+    ...S.requests.filter(r => ACTIVE.includes(r.status) && r.start <= monthEnd && r.end >= monthStart)
+      .map(r => ({ d:r.start, html:`<span class="tdot" style="background:${typeOf(r).color}"></span>${fmt(r.start)}${r.end!==r.start?' – '+fmt(r.end):''} · ${esc(typeName(typeOf(r)))} ${r.status==='pending'?`<span class="small muted">(${t('pending')})</span>`:''}` })),
+    ...holidaysInRange(monthStart, monthEnd).map(h => ({ d:h.date, html:`<span class="tdot" style="background:var(--bad)"></span>${fmt(h.date)} · ${esc(holidayName(h))}` }))
+  ].sort((a,b) => a.d.localeCompare(b.d));
+  v.innerHTML = `
+    <h2>${t('tabCalendar')}</h2>
+    <div class="card">
+      <div class="cal-head"><button class="btn sm ghost" id="c-prev" aria-label="‹">‹</button><b>${esc(title)}</b>
+        <div class="row"><button class="btn sm ghost" id="c-today">${S.settings.lang==='en'?'Today':'Hoy'}</button><button class="btn sm ghost" id="c-next" aria-label="›">›</button></div></div>
+      <div class="cal-grid">${cells}</div>
+      <div class="legend">
+        ${TYPES.map(ty => `<span><i style="background:${ty.color}"></i>${esc(typeName(ty))}</span>`).join('')}
+        <span><i style="background:var(--bad);border-radius:50%"></i>${t('holidayLbl')}</span>
+        <span><i style="background:var(--warn);height:4px"></i>${t('oooEvent')}</span>
+        <span><i style="background:var(--bg);border:1px solid var(--line)"></i>${t('nonWorking')}</span>
+        <span><i style="background:#888;opacity:.55"></i>${t('pendingLight')}</span>
+      </div>
     </div>
-  </form>
-</dialog>
+    ${detail}
+    <div class="card">${items.length ? items.map(i => `<div class="list-line"><div>${i.html}</div></div>`).join('') : `<div class="muted small">${t('noEventsMonth')}</div>`}</div>
+    <div class="card stack">
+      <button class="btn block" id="c-ics">📅 ${t('exportIcs')}</button>
+      <button class="btn block ghost" id="c-csv">📊 ${t('exportCsv')}</button>
+      <div class="small muted">${t('icsHint')}</div>
+    </div>`;
+  const move = n => { const d = new Date(y, m-1+n, 1); calMonth = iso(d).slice(0,7); render(); };
+  $('#c-prev').onclick = () => move(-1); $('#c-next').onclick = () => move(1);
+  $('#c-today').onclick = () => { calMonth = today().slice(0,7); calSel = today(); render(); };
+  v.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { calSel = b.dataset.d === calSel ? null : b.dataset.d; render(); });
+  $('#c-ics').onclick = () => exportIcs(S.requests.filter(r => ACTIVE.includes(r.status)), true);
+  $('#c-csv').onclick = exportCsv;
+}
+function holidaysInRange(a, b){
+  const out = [];
+  for(let y = +a.slice(0,4); y <= +b.slice(0,4); y++) out.push(...holidaysOfYear(y).filter(h => h.date >= a && h.date <= b));
+  S.settings.holidays.filter(h => h.date >= a && h.date <= b && !out.some(x => x.date === h.date))
+    .forEach(h => out.push({ date:h.date, es:h.name, en:h.name, kind:'own' }));
+  return out;
+}
 
-<dialog id="expoDialog">
-  <form id="expoForm" novalidate>
-    <h2 id="expoHeading">New expo</h2>
-    <label>Expo name<input name="expoName" maxlength="60" autocomplete="off" placeholder="Expo 2027"></label>
-    <label class="check" id="copyRow"><input type="checkbox" name="copy" checked>Copy the settings and pictures of the current expo</label>
-    <p id="expoError" class="warn" role="alert" hidden></p>
-    <div class="actions"><span></span>
-      <button type="button" id="cancelExpo">Cancel</button>
-      <button type="submit" class="primary">Save</button>
-    </div>
-  </form>
-</dialog>
+/* ---------------- Exportar: calendario (.ics) y CSV para Planning ---------------- */
+const icsText = s => String(s || '').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+const icsDate = d => d.replaceAll('-', '');
+function icsEvent(id, start, endInclusive, summary, desc){
+  const after = parseD(endInclusive); after.setDate(after.getDate() + 1);
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').slice(0,15) + 'Z';
+  return ['BEGIN:VEVENT', `UID:${id}@control-vacaciones`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${icsDate(start)}`, `DTEND;VALUE=DATE:${icsDate(iso(after))}`,
+    `SUMMARY:${icsText(summary)}`, `DESCRIPTION:${icsText(desc)}`, 'TRANSP:OPAQUE',
+    'X-MICROSOFT-CDO-BUSYSTATUS:OOF', 'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE', 'END:VEVENT'].join('\r\n');
+}
+function buildIcs(events){
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Control de Vacaciones//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH',
+          ...events,'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+function exportIcs(reqs, all = false){
+  const ev = reqs.map(r => icsEvent(r.id, r.start, r.end, `${typeName(typeOf(r))} - ${S.profile.name}`,
+    `${reqName(r)} · ${num(r.days)} ${t('days')} · ${t(r.status)}${r.back ? ' · ' + t('backToWork') + ': ' + fmt(r.back) : ''}${r.note ? '\n' + r.note : ''}`));
+  const name = all ? `Ausencias ${S.profile.empId} ${today()}.ics` : `${reqName(reqs[0])}.ics`;
+  downloadFile(new File([buildIcs(ev)], name, { type:'text/calendar' }));
+}
+function exportCsv(){
+  const csvCell = c => `"${String(c ?? '').replace(/"/g,'""')}"`;
+  const head = [t('empId'), t('name'), t('request'), t('absType'), t('from'), t('to'), t('backToWork'), t('days'), t('status'), t('note')];
+  const rows = [...S.requests].sort((a,b) => a.start.localeCompare(b.start)).map(r =>
+    [S.profile.empId, S.profile.name, reqName(r), typeName(typeOf(r)), fmt(r.start), fmt(r.end), fmt(r.back), num(r.days), t(r.status), r.note]);
+  const csv = '\uFEFF' + [head, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  shareFile(new File([csv], `Ausencias ${S.profile.empId} ${today()}.csv`, { type:'text/csv' }));
+}
 
-<dialog id="followDialog">
-  <form id="followForm" novalidate>
-    <p id="followProgress" class="followProgress" hidden></p>
-    <h2>Follow up with <span id="followName"></span></h2>
-    <p id="followTo" class="muted"></p>
-    <fieldset id="followFiles"><legend>Presentations to send</legend></fieldset>
-    <label>Subject<input name="subject" autocomplete="off"></label>
-    <label>Message<textarea name="message" rows="8"></textarea></label>
-    <p id="followError" class="warn" role="alert" hidden></p>
-    <div class="actions"><span></span>
-      <button type="button" id="cancelFollow">Cancel</button>
-      <button type="button" id="skipFollow" hidden>Skip</button>
-      <button type="button" id="mailFollow">Email without files</button>
-      <button type="submit" class="primary">Share…</button>
-    </div>
-  </form>
-</dialog>
+/* ---------------- Aviso de fuera de oficina ---------------- */
+const longDate = (d, lang) => parseD(d).toLocaleDateString(lang === 'en' ? 'en-US' : 'es-MX', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+function oooMessage(o){
+  const P = S.profile, sign = `${P.name}\n${P.position} · ${P.department}`;
+  const contactEs = o.contact ? `\nPara asuntos urgentes, por favor contacta a ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, tel. ${o.contactPhone}` : ''}.` : '';
+  const contactEn = o.contact ? `\nFor urgent matters, please contact ${o.contact}${o.contactEmail ? ` (${o.contactEmail})` : ''}${o.contactPhone ? `, phone ${o.contactPhone}` : ''}.` : '';
+  const es = `Gracias por tu mensaje. Estaré fuera de la oficina del ${longDate(o.start,'es')} al ${longDate(o.end,'es')} y regreso el ${longDate(o.back,'es')}. Durante este tiempo tendré acceso limitado al correo.${contactEs}\n\nSaludos,\n${sign}`;
+  const en = `Thank you for your message. I will be out of the office from ${longDate(o.start,'en')} to ${longDate(o.end,'en')}, returning on ${longDate(o.back,'en')}. During this time I will have limited access to email.${contactEn}\n\nBest regards,\n${sign}`;
+  return o.lang === 'es' ? es : o.lang === 'en' ? en : `${es}\n\n— — —\n\n${en}`;
+}
+function openOooFrom(r){
+  S.ooo = Object.assign({ lang:'both', contact:'', contactEmail:'', contactPhone:'' }, S.ooo || {},
+                        { start:r.start, end:r.end, back:r.back || nextWorkday(r.end), custom:false });
+  S.ooo.message = oooMessage(S.ooo); save();
+  tab = 'ooo'; render(); scrollToTop();
+}
+function viewOoo(v){
+  const d0 = today();
+  const o = S.ooo || { start:d0, end:d0, back:nextWorkday(d0), lang:'both', contact:'', contactEmail:'', contactPhone:'', custom:false };
+  if(!o.message) o.message = oooMessage(o);
+  const reqs = S.requests.filter(r => ACTIVE.includes(r.status) && r.end >= d0).sort((a,b) => a.start.localeCompare(b.start));
+  v.innerHTML = `
+    <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="o-back">‹ ${t('back')}</button></div>
+    <h2>✈️ ${t('oooTitle')}</h2>
+    <div class="card stack">
+      <div class="small muted">${t('oooIntro')}</div>
+      ${reqs.length ? `<div><label class="f">${t('oooFromReq')}</label><select id="o-req"><option value="">${t('none')}</option>
+        ${reqs.map(r => `<option value="${r.id}">${esc(reqName(r))} · ${esc(typeName(typeOf(r)))} · ${fmt(r.start)} – ${fmt(r.end)}</option>`).join('')}</select></div>` : ''}
+      <div class="grid2">
+        <div><label class="f">${t('from')}</label><input type="date" id="o-start" value="${o.start}"></div>
+        <div><label class="f">${t('to')}</label><input type="date" id="o-end" value="${o.end}"></div>
+      </div>
+      <div><label class="f">${t('backToWork')}</label><input type="date" id="o-backd" value="${o.back}"></div>
+      <div><label class="f">${t('contactName')}</label><input type="text" id="o-contact" value="${esc(o.contact)}"></div>
+      <div><label class="f">${t('contactEmail')}</label><input type="email" id="o-cmail" value="${esc(o.contactEmail)}" autocapitalize="off"></div>
+      <div><label class="f">${t('contactPhone')}</label><input type="tel" id="o-cphone" value="${esc(o.contactPhone)}"></div>
+      <div><label class="f">${t('msgLang')}</label><select id="o-lang">
+        <option value="both">${t('langBoth')}</option><option value="es">Español</option><option value="en">English</option></select></div>
+      <div><label class="f">${t('message')}</label><textarea id="o-msg" style="min-height:260px">${esc(o.message)}</textarea>
+        ${o.custom ? `<button class="btn sm ghost" id="o-reset" style="margin-top:6px">${t('resetMsg')}</button>` : ''}</div>
+      <button class="btn block" id="o-copy">📋 ${t('copyMsg')}</button>
+      <button class="btn block ghost" id="o-ics">📅 ${t('addToCalendar')} (.ics)</button>
+      <div class="small muted">${t('oooSteps')}</div>
+      ${S.ooo ? `<button class="btn block ghost" style="color:var(--bad)" id="o-del">${t('removeOoo')}</button>` : ''}
+    </div>`;
+  $('#o-lang').value = o.lang || 'both';
+  const read = () => Object.assign(o, { start:$('#o-start').value, end:$('#o-end').value, back:$('#o-backd').value,
+    contact:$('#o-contact').value.trim(), contactEmail:$('#o-cmail').value.trim(), contactPhone:$('#o-cphone').value.trim(), lang:$('#o-lang').value });
+  const update = () => {
+    read();
+    if(o.end < o.start){ o.end = o.start; $('#o-end').value = o.end; }
+    if(!o.custom){ o.message = oooMessage(o); $('#o-msg').value = o.message; }
+    S.ooo = o; save();
+  };
+  ['#o-contact','#o-cmail','#o-cphone'].forEach(sel => $(sel).oninput = update);
+  ['#o-start','#o-backd','#o-lang'].forEach(sel => $(sel).onchange = update);
+  $('#o-end').onchange = () => { $('#o-backd').value = nextWorkday($('#o-end').value); update(); };
+  $('#o-msg').oninput = e => { o.message = e.target.value; if(!o.custom){ o.custom = true; } S.ooo = o; save(); };
+  $('#o-msg').onchange = () => render();
+  if($('#o-reset')) $('#o-reset').onclick = () => { o.custom = false; o.message = oooMessage(read()); S.ooo = o; save(); render(); };
+  if($('#o-req')) $('#o-req').onchange = e => { const r = S.requests.find(x => x.id === e.target.value); if(r){ S.ooo = o; openOooFrom(r); } };
+  $('#o-copy').onclick = () => { update(); copyText(o.message).then(() => toast(t('copied'))); };
+  $('#o-ics').onclick = () => { update(); downloadFile(new File([buildIcs([icsEvent('ooo-' + o.start, o.start, o.end,
+    `${t('oooEvent')} - ${S.profile.name}`, o.message)])], `${t('oooEvent')} ${o.start}.ics`, { type:'text/calendar' })); };
+  if($('#o-del')) $('#o-del').onclick = () => { S.ooo = null; save(); toast(t('oooRemoved')); tab = 'home'; render(); };
+  $('#o-back').onclick = () => { tab = 'home'; render(); };
+}
 
-<dialog id="alreadyDialog">
-  <h2>Already followed up</h2>
-  <p id="alreadyText"></p>
-  <ul id="alreadyList" class="alreadyList"></ul>
-  <div class="actions"><span></span>
-    <button type="button" id="alreadyCancel">Cancel</button>
-    <button type="button" id="alreadyAgain">Send to them again</button>
-    <button type="button" id="alreadySkip" class="primary">Skip them</button>
-  </div>
-</dialog>
+/* ---------------- Respaldo, reporte y actualizaciones ---------------- */
+const abToB64 = buf => { const b = new Uint8Array(buf); let s = ''; for(let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); };
+const b64ToAb = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
+async function exportBackup(){
+  S.lastBackup = new Date().toISOString(); save();
+  const files = {};   // PDF firmados
+  for(const r of S.requests) if(r.signed){
+    const rec = await FileStore.get('signed:' + r.id).catch(() => null);
+    if(rec) files[r.id] = { name:rec.name, type:rec.type, b64:abToB64(rec.data) };
+  }
+  const name = `Vacaciones ${S.profile.empId || ''} ${today()}.json`.replace(/\s+/g,' ');
+  const file = new File([JSON.stringify({ app:'vacation-tracker', version:APP_VERSION, exported:S.lastBackup, state:S, files }, null, 2)], name, { type:'application/json' });
+  await shareFile(file);
+  render();
+}
+function importBackup(e){
+  const f = e.target.files[0]; if(!f) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let data;
+    try{
+      data = JSON.parse(rd.result);
+      const s = data.state;
+      if(data.app !== 'vacation-tracker' || !s || !Array.isArray(s.periods) || !Array.isArray(s.requests)) throw 0;
+    }catch(err){ alert(t('importBad')); return; }
+    if(!confirm(t('confirmImport'))) return;
+    localStorage.setItem(STORE_KEY, JSON.stringify(data.state)); S = loadState();
+    for(const [id, f] of Object.entries(data.files || {})){
+      await FileStore.put('signed:' + id, { name:f.name, type:f.type, data:b64ToAb(f.b64) }).catch(() => {});
+    }
+    syncAccruals(); tab = 'home'; render(); toast(t('importOk'));
+  };
+  rd.readAsText(f); e.target.value = '';
+}
+// Consulta la versión publicada (sin copias guardadas) y, si es distinta, actualiza la app
+async function checkUpdates(){
+  const btn = $('#c-upd'); if(btn) btn.disabled = true;
+  toast(t('checkingUpdates'));
+  let latest = null;
+  try{
+    const res = await fetch('index.html?check=' + Date.now(), { cache:'no-store' });
+    if(!res.ok) throw new Error(res.status);
+    const m = (await res.text()).match(/const APP_VERSION = '([^']+)'/);
+    latest = m && m[1];
+  }catch(e){ if(btn) btn.disabled = false; return toast(t('updateOffline')); }
+  if(latest === APP_VERSION){ if(btn) btn.disabled = false; return toast(t('upToDate',{v:APP_VERSION})); }
+  toast(t('updating',{v:latest || ''}));
+  try{
+    // Borra las copias guardadas y espera a que el nuevo service worker quede activo
+    if('caches' in window){ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if(reg){ await reg.update().catch(() => {}); await waitForActivation(reg, 6000); }
+  }catch(e){}
+  try{ sessionStorage.setItem('justUpdated', latest || ''); }catch(e){}
+  // Recarga con una dirección nueva para no recibir la copia guardada del navegador
+  location.replace(location.pathname + '?v=' + encodeURIComponent(latest || Date.now()));
+}
+function waitForActivation(reg, ms){
+  return new Promise(done => {
+    const sw = reg.installing || reg.waiting;
+    if(!sw) return done();
+    const timer = setTimeout(done, ms);
+    sw.addEventListener('statechange', () => { if(sw.state === 'activated'){ clearTimeout(timer); done(); } });
+  });
+}
 
-<dialog id="photoDialog" class="photoDialog">
-  <img id="photoLarge" alt="Photo of the business card or badge">
-  <div class="actions"><span></span><button type="button" id="closePhoto" class="primary">Close</button></div>
-</dialog>
-
-<dialog id="pinDialog">
-  <form id="pinForm" novalidate>
-    <h2 id="pinHeading">Staff PIN</h2>
-    <p id="pinInfo" class="muted" hidden></p>
-    <label id="pinLabel">PIN<input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label>
-    <p id="pinError" class="warn" role="alert" hidden></p>
-    <div class="actions"><button type="button" id="forgotPin" class="link">Forgot PIN?</button><span></span>
-      <button type="button" id="cancelPin">Cancel</button>
-      <button type="submit" class="primary">OK</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="recoveryDialog">
-  <h2>Recovery code</h2>
-  <p id="recoveryIntro"></p>
-  <p id="recoveryCode" class="recoveryCode"></p>
-  <p class="muted">Write it down and keep it away from this device, for example with the company's passwords. It is shown only now. With it, staff can choose a new PIN if the PIN is forgotten; without it, the PIN cannot be replaced.</p>
-  <label class="check"><input type="checkbox" id="recoverySaved">I have written down the recovery code</label>
-  <div class="actions"><span></span><button type="button" id="recoveryDone" class="primary" disabled>Done</button></div>
-</dialog>
-
-<dialog id="libraryDialog">
-  <form id="libraryForm">
-    <h2>Add from this device</h2>
-    <p class="muted">Files are shared between expos and do not use extra space.</p>
-    <div id="libraryList"></div>
-    <div class="actions"><span></span>
-      <button type="button" id="cancelLibrary">Cancel</button>
-      <button type="submit" class="primary">Add selected</button>
-    </div>
-  </form>
-</dialog>
-
-<button type="button" id="staffButton" class="staffButton" hidden>🔒 Staff</button>
-<div id="thanks" class="overlay" role="status" hidden><p id="thanksText"></p></div>
-<div id="attractCatcher" hidden><span>Touch the screen to start</span></div>
-
-<div id="player" class="overlay" hidden>
-  <div class="bar"><span id="playerTitle"></span><button id="next">Next</button><button id="closePlayer">Close</button></div>
-  <video id="video" playsinline controls></video>
-</div>
-
-<div id="viewer" class="overlay" hidden>
-  <div class="bar"><span id="viewerTitle"></span><button id="prev">‹ Back</button><span id="page"></span><button id="forward">Next ›</button><button id="closeViewer">Close</button></div>
-  <div id="stage"><canvas id="canvas"></canvas></div>
-</div>
-
-<script src="version.js"></script>
-<script type="module" src="app.js"></script>
+/* ---------------- Arranque ---------------- */
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(() => {});
+}
+// Después de actualizar: limpia la dirección y confirma la versión
+if(location.search) history.replaceState(null, '', location.pathname);
+try{
+  if(sessionStorage.getItem('justUpdated') !== null){
+    sessionStorage.removeItem('justUpdated');
+    setTimeout(() => toast(t('updated',{v:APP_VERSION})), 300);
+  }
+}catch(e){}
+// Refresca la cuenta regresiva al volver a la app (p. ej. al día siguiente)
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && !document.querySelector('.sheet-bg')){ syncAccruals(); render(); }
+});
+window.addEventListener('error', e => toast('⚠️ ' + (e.message || 'Error')));
+migrate();
+syncAccruals();
+render();
+</script>
 </body>
 </html>
