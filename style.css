@@ -275,3 +275,5 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 .row.selected .selectBox { background:var(--blue); border-color:var(--blue); }
 .row.selected .contact { outline:2px solid var(--blue); outline-offset:-2px; }
 .followProgress { margin:0 0 4px; font-weight:700; color:var(--link); }
+
+.alreadyList { margin:4px 0 12px; padding-left:22px; max-height:40vh; overflow:auto; }

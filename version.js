@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.12.0',
-  released: '2026-12-18T10:45:00+01:00',
+  version: '1.13.0',
+  released: '2026-12-21T02:15:00+01:00',
   notes: [
+    {
+      version: '1.13.0', date: '2026-12-21',
+      changes: [
+        'Follow up several contacts: Stop keeps the contact on screen and the ones after it selected, so you can go on later where you left off. Skipped contacts are taken out of the selection.',
+        'Before starting, if some selected contacts were already followed up, the app lists them with the date and asks: Skip them, Send to them again, or Cancel.'
+      ]
+    },
     {
       version: '1.12.0', date: '2026-12-18',
       changes: [

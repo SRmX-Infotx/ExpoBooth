@@ -1472,12 +1472,20 @@ function followNext() {
   }
   endFollow();
 }
-function endFollow() {
+// stopped: the person tapped Stop. The contact on screen and the ones after it stay selected,
+// so the follow-up can go on later where it was left; skipped contacts are taken out.
+function endFollow(stopped = false) {
   $('#followDialog').close();
   if (!inBatch()) return;
-  toast(`✉ Followed up ${followSent} of ${plural(followQueue.length, 'contact')}`);
+  const left = stopped ? followQueue.slice(followIndex) : [];
+  toast(`✉ Followed up ${followSent} of ${plural(followQueue.length, 'contact')}` +
+    (left.length ? ` · ${left.length} still selected` : ''));
   followQueue = [];
-  endSelection();
+  if (!left.length) return endSelection();
+  selected.clear();
+  left.forEach(c => selected.add(c.id));
+  selecting = true;
+  renderContacts();
 }
 async function followSentTo(contact) {
   await markFollowedUp(contact.id, Date.now());
@@ -1486,9 +1494,9 @@ async function followSentTo(contact) {
 }
 
 $('#followUp').onclick = () => openFollowUp({ ...editing, ...values() });
-$('#cancelFollow').onclick = endFollow;
+$('#cancelFollow').onclick = () => endFollow(true);
 $('#skipFollow').onclick = followNext;
-$('#followDialog').addEventListener('cancel', e => { e.preventDefault(); endFollow(); });
+$('#followDialog').addEventListener('cancel', e => { e.preventDefault(); endFollow(true); });
 
 /* Selecting several contacts */
 let selecting = false, shownContacts = [];
@@ -1517,8 +1525,26 @@ $('#followSelected').onclick = () => {
   // In the order they are shown in the list.
   const list = shownContacts.filter(c => selected.has(c.id));
   const hidden = contacts.filter(c => selected.has(c.id) && !list.includes(c));
-  startBatchFollowUp([...list, ...hidden]);
+  const chosen = [...list, ...hidden];
+  const done = chosen.filter(c => c.followedUp);
+  if (!done.length) return startBatchFollowUp(chosen);
+  // Some were followed up before: ask whether to skip them or send again.
+  $('#alreadyText').textContent = done.length === chosen.length
+    ? `All ${plural(chosen.length, 'selected contact')} were already followed up:`
+    : `${done.length} of the ${chosen.length} selected contacts ${done.length === 1 ? 'was' : 'were'} already followed up:`;
+  $('#alreadyList').replaceChildren(...done.map(c =>
+    el('li', { textContent: `${c.name} (${localDate(c.followedUp)})` })));
+  $('#alreadySkip').disabled = done.length === chosen.length;
+  $('#alreadySkip').onclick = () => {
+    $('#alreadyDialog').close();
+    done.forEach(c => selected.delete(c.id));
+    renderContacts();
+    startBatchFollowUp(chosen.filter(c => !c.followedUp));
+  };
+  $('#alreadyAgain').onclick = () => { $('#alreadyDialog').close(); startBatchFollowUp(chosen); };
+  $('#alreadyDialog').showModal();
 };
+$('#alreadyCancel').onclick = () => $('#alreadyDialog').close();
 
 // Shares the message and the chosen presentations through the iPad share menu (Mail, WhatsApp…).
 $('#followForm').onsubmit = async e => {
