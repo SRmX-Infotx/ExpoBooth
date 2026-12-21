@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.13.0',
-  released: '2026-12-21T02:15:00+01:00',
+  version: '1.14.0',
+  released: '2026-12-21T17:30:00+01:00',
   notes: [
+    {
+      version: '1.14.0', date: '2026-12-21',
+      changes: [
+        'While kiosk mode and attract mode are both off, the staff PIN is asked only once: the staff tabs then stay open, also when you go to Home or the app is closed and opened again.',
+        'They lock again as soon as kiosk or attract mode is turned on, or with the new "Lock now" button in Settings › This device.',
+        'With kiosk or attract mode on, nothing changes: the staff tabs lock when you leave them or after 5 minutes without a touch.'
+      ]
+    },
     {
       version: '1.13.0', date: '2026-12-21',
       changes: [

@@ -82,8 +82,10 @@ const LOCKED = ['contacts', 'stats', 'expos', 'modes', 'settings'];
 const pin = () => read('pin', '');
 let unlocked = false, lastTouch = Date.now(), pinStep = null;
 addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
-// After 5 minutes without a touch, staff screens lock again and Home comes back.
+// With kiosk or attract mode on: after 5 minutes without a touch, staff screens lock again and Home comes back.
+// With both modes off, the app stays unlocked (see staysUnlocked).
 setInterval(() => {
+  if (staysUnlocked()) return;
   if (pin() && unlocked && Date.now() - lastTouch > 5 * 60e3 && !document.querySelector('dialog[open]')) {
     unlocked = false;
     showTab('home');
@@ -196,6 +198,7 @@ $('#pinForm').onsubmit = async e => {
     if (!await pinMatches(value)) return pinWrong();
     write('pinFails', {});
     unlocked = true;
+    rememberUnlock();
     lastTouch = Date.now();
     $('#pinDialog').close();
     // Staff are back: the tabs stay visible until attract mode starts again.
@@ -224,6 +227,7 @@ $('#pinForm').onsubmit = async e => {
     write('pin', await pinRecord(value));
     write('pinFails', {});
     unlocked = true;
+    rememberUnlock();
     lastTouch = Date.now();
     setAttractLock(false);
     $('#pinDialog').close();
@@ -240,12 +244,14 @@ $('#pinForm').onsubmit = async e => {
 $('#forgotPin').onclick = () => openPin({ mode: 'recover', then: pinStep.then });
 function renderPinButtons() {
   $('#setPin').textContent = pin() ? 'Change PIN' : 'Set PIN';
+  $('#lockNow').hidden = !pin();
   $('#clearPin').hidden = $('#newRecovery').hidden = !pin();
   const recovery = read('recovery', null);
   $('#recoveryStatus').textContent = !pin() ? ''
     : recovery ? `✓ Recovery code created on ${localDate(recovery.created)}. Keep it written down away from this device.`
     : '⚠ No recovery code yet. Create one so a forgotten PIN can be replaced.';
 }
+$('#lockNow').onclick = () => lockNow();
 $('#newRecovery').onclick = () => {
   if (read('recovery', null) && !confirm('Create a new recovery code? The old one stops working.')) return;
   showRecoveryCode('This is the new recovery code. The old one no longer works.');
@@ -264,8 +270,8 @@ $('#clearPin').onclick = () => {
 let currentTab = 'home';
 function showTab(name) {
   if (LOCKED.includes(name) && pin() && !unlocked) return openPin({ mode: 'check', then: () => showTab(name) });
-  // Leaving the staff screens locks them again.
-  if (!LOCKED.includes(name)) unlocked = false;
+  // With kiosk or attract mode on, leaving the staff screens locks them again.
+  if (!LOCKED.includes(name) && !staysUnlocked()) unlocked = false;
   // When locked for visitors, only Home, Videos and Presentations can be used.
   if (lockedDown() && LOCKED.includes(name)) name = 'home';
   currentTab = name;
@@ -295,8 +301,22 @@ let modes = { ...MODE_DEFAULTS, ...read('modes', {}) };
 function saveModes(changes) {
   modes = { ...modes, ...changes };
   write('modes', modes);
+  rememberUnlock();
   applyKiosk();
   renderModes();
+}
+
+// While neither kiosk nor attract mode is on, the device is in staff hands: once the PIN was entered,
+// the staff tabs stay open (also after the app is closed and opened again) until a mode is turned on
+// or staff tap "Lock now".
+const staysUnlocked = () => !modes.kiosk && !modes.attract;
+function rememberUnlock() { write('staffUnlocked', unlocked && staysUnlocked()); }
+if (staysUnlocked() && read('staffUnlocked', false)) unlocked = true;
+function lockNow() {
+  unlocked = false;
+  write('staffUnlocked', false);
+  showTab('home');
+  toast('🔒 Staff tabs locked');
 }
 // Kiosk mode is paused while staff are signed in with the PIN.
 const kioskActive = () => modes.kiosk && !!pin() && !unlocked;
