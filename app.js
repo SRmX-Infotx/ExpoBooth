@@ -2261,7 +2261,8 @@ function renderSectionEditor() {
     const input = $(selector);
     const value = s[key];
     input.value = value === null ? usualValue(key, node) : value;
-    input.previousElementSibling.textContent = show(value);
+    input.parentElement.querySelector('output').textContent = show(value);
+    input.parentElement.querySelector('.toDefault').disabled = value === SECTION_DEFAULTS[key];
   }
   for (const [key, selector] of Object.entries(SEC_INPUTS)) $(selector).value = s[key];
   for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).checked = s[key];
@@ -2269,7 +2270,7 @@ function renderSectionEditor() {
   // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
   $('#secTextScale').disabled = part === 'header' || part === 'footer' || part === 'title';
   $('#secRemovePicture').hidden = !picture;
-  if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
+  if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
   // Rounding a picture needs a background picture, or the header or footer picture.
   $('#secPicRadius').disabled = !picture;
@@ -2316,7 +2317,14 @@ function saveSections() {
 }
 addEventListener('pagehide', saveSections);
 
-for (const [key, [selector]] of Object.entries(SEC_FIELDS)) $(selector).oninput = e => changeSection({ [key]: Number(e.target.value) });
+for (const [key, [selector]] of Object.entries(SEC_FIELDS)) {
+  const input = $(selector);
+  input.oninput = e => changeSection({ [key]: Number(e.target.value) });
+  // A Default button next to each slider puts that one setting back to how the section looks at first.
+  input.parentElement.querySelector('output').after(el('button', { type: 'button', className: 'toDefault', textContent: 'Default',
+    ariaLabel: 'Back to default: ' + input.parentElement.firstChild.textContent.replace(/:\s*$/, ''),
+    onclick: e => { e.preventDefault(); changeSection({ [key]: SECTION_DEFAULTS[key] }); } }));
+}
 for (const [key, selector] of Object.entries(SEC_INPUTS)) {
   const input = $(selector);
   input[input.tagName === 'TEXTAREA' ? 'oninput' : 'onchange'] = e => changeSection({ [key]: e.target.value });
