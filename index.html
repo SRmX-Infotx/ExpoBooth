@@ -270,6 +270,11 @@
     <div id="secPreview" class="homeArea homePreview" inert></div>
     <p id="secPreviewNote" class="muted"></p>
     <div id="sectionEditor">
+      <fieldset data-for="title"><legend>Title name</legend>
+        <label class="slider">Size of the title name: <output></output><input id="secTitlePx" type="range" min="12" max="200" step="2"></label>
+        <label>Position of the title name<select id="secTitlePos"><option value="">Default: top left</option><option value="tl">Top left</option><option value="tc">Top center</option><option value="tr">Top right</option><option value="ml">Middle left</option><option value="c">Center</option><option value="mr">Middle right</option><option value="bl">Bottom left</option><option value="bc">Bottom center</option><option value="br">Bottom right</option></select></label>
+        <small>The title name is the name of the expo. Middle and bottom positions need room: give the section a height, a background picture or space above or below.</small>
+      </fieldset>
       <fieldset data-for="buttons"><legend>Order of the buttons</legend>
         <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>
       </fieldset>

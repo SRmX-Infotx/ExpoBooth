@@ -1898,7 +1898,7 @@ function applySizes(settings) {
 // Small / Medium / Large of a part of Home, in the Size settings of its ⚙ page.
 let sizeChanges = {};   // chosen but not yet saved, so the buttons show the choice at once
 function renderSizeRow(part) {
-  const info = SIZE_PARTS.find(p => p.attribute === part);
+  const info = part === 'title' ? null : SIZE_PARTS.find(p => p.attribute === part);
   $('#secSizeRow').hidden = !info;
   if (!info) return $('#secSizeRow').replaceChildren();
   const settings = { ...currentExpo().settings, ...sizeChanges };
@@ -2013,6 +2013,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
+  titlePx: null, titlePos: '',
   hide: false
 };
 const QR_MAX = 8;
@@ -2031,7 +2032,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   const saved = sectionsOf(settings)[part] || {}, s = { ...SECTION_DEFAULTS };
   const num = (key, min, max) => { const v = Number(saved[key]); if (saved[key] !== null && saved[key] !== undefined && Number.isFinite(v)) s[key] = Math.min(max, Math.max(min, v)); };
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
-  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('picRadius', 0, 120); num('border', 0, 10);
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('picRadius', 0, 120); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
@@ -2047,6 +2048,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   if (['center', 'top', 'bottom', 'left', 'right'].includes(saved.bgPos)) s.bgPos = saved.bgPos;
   if (['', 'left', 'center', 'right'].includes(saved.align)) s.align = saved.align;
   if (['', 'soft', 'strong'].includes(saved.shadow)) s.shadow = saved.shadow;
+  if (['', ...TEXT_POSITIONS.slice(2)].includes(saved.titlePos)) s.titlePos = saved.titlePos;
   return s;
 }
 const sectionPicture = (part, expo = currentExpo()) => files.find(f => f.id === expo.pictures[sectionSlot(part)]);
@@ -2083,7 +2085,7 @@ function styleSection(part, node, s, picture) {
   node.querySelectorAll(':scope > .secBg, :scope > .secText, :scope > .secGear').forEach(n => n.remove());
   const st = node.style;
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
-    'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent']) st[prop] = '';
+    'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent', 'display', 'flexDirection', 'alignItems']) st[prop] = '';
   for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio']) delete node.dataset[key];
   st.removeProperty('--ts'); st.removeProperty('--banner-h'); st.removeProperty('--banner-r');
   // The rounding of the picture also rounds the header or footer picture itself.
@@ -2102,6 +2104,7 @@ function styleSection(part, node, s, picture) {
   if (s.fgOn) st.color = s.fg;
   if (s.pad !== null) st.padding = s.pad + 'px';
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
+  if (part === 'title') styleTitle(node, s);
   if (s.border > 0) st.border = `${s.border}px solid ${s.borderColor}`;
   if (s.shadow) st.boxShadow = s.shadow === 'soft' ? '0 4px 16px rgba(0,0,0,.15)' : '0 10px 32px rgba(0,0,0,.35)';
   if (picture) {
@@ -2152,6 +2155,19 @@ function styleSection(part, node, s, picture) {
   node.classList.toggle('secEmpty', empty);
 }
 
+// The title name: its size in pixels, and where it sits in its section (a 3 × 3 grid of places).
+function styleTitle(node, s) {
+  const title = node.querySelector('#title');
+  title.style.fontSize = s.titlePx === null ? '' : s.titlePx + 'px';
+  title.style.margin = '';
+  if (!s.titlePos) return;
+  title.style.margin = '.1em 0';   // its own wide margins would keep it away from the edge it is put against
+  const [v, h] = s.titlePos === 'c' ? ['m', 'c'] : s.titlePos.split('');
+  const side = { l: 'flex-start', c: 'center', r: 'flex-end' }[h];
+  Object.assign(node.style, { display: 'flex', flexDirection: 'column', alignItems: side,
+    justifyContent: { t: 'flex-start', m: 'center', b: 'flex-end' }[v], textAlign: { l: 'left', c: 'center', r: 'right' }[h] });
+}
+
 function applySections(settings = currentExpo().settings) {
   renderQr();
   for (const [part, selector] of Object.entries(SECTION_NODES)) styleSection(part, $(selector), sectionOf(part, settings), sectionPicture(part));
@@ -2191,16 +2207,17 @@ const SEC_FIELDS = {
   pad: ['#secPad', v => v === null ? 'Default' : v + ' px'], gap: ['#secGap', v => v ? v + ' px' : 'None'],
   gapBelow: ['#secGapBelow', v => v ? v + ' px' : 'None'],
   radius: ['#secRadius', v => v === null ? 'Default' : v + ' px'],
-  picRadius: ['#secPicRadius', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
+  picRadius: ['#secPicRadius', v => v === null ? 'Default' : v + ' px'],
+  titlePx: ['#secTitlePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
-const SEC_INPUTS = { text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
+const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
 const SEC_CHECKS = { textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn', hide: '#secHide' };
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
-  return Math.round(parseFloat(key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
+  return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
 };
 
 function renderSectionEditor() {
@@ -2219,7 +2236,8 @@ function renderSectionEditor() {
   for (const [key, selector] of Object.entries(SEC_INPUTS)) $(selector).value = s[key];
   for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).checked = s[key];
   // Parts without text of their own only get the extra text.
-  $('#secTextScaleRow').hidden = part === 'header' || part === 'footer';
+  // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
+  $('#secTextScaleRow').hidden = part === 'header' || part === 'footer' || part === 'title';
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;

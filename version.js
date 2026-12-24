@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.19.0',
-  released: '2026-12-24T16:00:00+01:00',
+  version: '1.19.1',
+  released: '2026-12-24T16:15:00+01:00',
   notes: [
+    {
+      version: '1.19.1', date: '2026-12-24',
+      changes: [
+        'In the ⚙ page of the title name: its size in pixels, in place of Small, Medium, Large and the size in percent.',
+        'Also new: the position of the title name in its section, in nine places from top left to bottom right.'
+      ]
+    },
     {
       version: '1.19.0', date: '2026-12-24',
       changes: [
