@@ -1893,14 +1893,15 @@ const SIZES = ['small', 'medium', 'large'];
 
 function applySizes(settings) {
   for (const part of SIZE_PARTS) {
-    $('#home').dataset[part.attribute] = SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
+    // The big buttons are sized by their text size now (see sectionOf).
+    $('#home').dataset[part.attribute] = part.attribute !== 'buttons' && SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
   }
 }
 
 // Small / Medium / Large of a part of Home, in the Size settings of its ⚙ page.
 let sizeChanges = {};   // chosen but not yet saved, so the buttons show the choice at once
 function renderSizeRow(part) {
-  const info = part === 'title' ? null : SIZE_PARTS.find(p => p.attribute === part);
+  const info = part === 'title' || part === 'buttons' ? null : SIZE_PARTS.find(p => p.attribute === part);
   $('#secSizeRow').hidden = !info;
   if (!info) return $('#secSizeRow').replaceChildren();
   const settings = { ...currentExpo().settings, ...sizeChanges };
@@ -2049,6 +2050,8 @@ function sectionsOf(settings) {
 function sectionOf(part, settings = currentExpo().settings) {
   const saved = sectionsOf(settings)[part] || {}, s = { ...SECTION_DEFAULTS };
   const num = (key, min, max) => { const v = Number(saved[key]); if (saved[key] !== null && saved[key] !== undefined && Number.isFinite(v)) s[key] = Math.min(max, Math.max(min, v)); };
+  // Before version 1.19.4 the big buttons had Small, Medium and Large; now their text size makes them larger or smaller.
+  if (part === 'buttons' && saved.textScale === undefined) s.textScale = { small: 70, large: 135 }[settings.buttonSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
   num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('picRadius', 0, 120); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
