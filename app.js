@@ -17,6 +17,10 @@ const DEFAULTS = {
   accent: '#1d4ed8', accent2: '#4338ca', background: '',
   // Sizes of the parts of Home: small, medium or large.
   titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium', qrSize: 'medium',
+  // Order of the parts of Home, and which big button comes first.
+  homeOrder: ['header', 'title', 'buttons', 'slides', 'qr', 'footer'], loopFirst: false,
+  // How each part of Home looks, set with its ⚙ button: { title: { width, textScale, text, … }, … }
+  sections: {},
   // Extra fields of the contact form, one per line; "Name: a, b, c" offers choices.
   customFields: '',
   // QR code on Home; empty text hides it.
@@ -78,7 +82,7 @@ const newId = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.rand
 /* ---------- Staff PIN ---------- */
 // Keeps visitors out of the contact list. It is a lock on the screen, not encryption:
 // the data itself stays in the browser storage as before.
-const LOCKED = ['contacts', 'stats', 'expos', 'modes', 'settings'];
+const LOCKED = ['contacts', 'stats', 'expos', 'modes', 'settings', 'sectionEdit'];
 const pin = () => read('pin', '');
 let unlocked = false, lastTouch = Date.now(), pinStep = null;
 addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
@@ -277,6 +281,7 @@ function showTab(name) {
   currentTab = name;
   applyKiosk();
   if (name === 'modes') renderModes();
+  if (name === 'sectionEdit') renderSectionEditor(); else $('#secPreview').replaceChildren();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== name; });
   document.querySelectorAll('#tabs button').forEach(b =>
     b.toggleAttribute('aria-current', b.dataset.tab === name));
@@ -333,6 +338,8 @@ function applyKiosk() {
   document.body.classList.toggle('lockdown', lockedDown());
   document.body.classList.toggle('noUpdateBar', !updateBarAllowed());
   $('#staffButton').hidden = !lockedDown();
+  // Staff see a ⚙ button on each part of Home to change how it looks.
+  document.body.classList.toggle('canEdit', !lockedDown() && !kioskActive());
 }
 $('#staffButton').onclick = () => openPin({ mode: 'check', then: () => showTab('modes') });
 
@@ -574,6 +581,7 @@ $('#expoForm').onsubmit = async e => {
       await updateExpo(renaming, x => { x.name = name; });
       renderAll();
     } else {
+      saveSections();
       await queue;
       const expo = copy.checked ? makeExpo(name, currentExpo().settings, currentExpo().pictures) : makeExpo(name);
       await put('files', expo);
@@ -1813,6 +1821,7 @@ function renderPictures() {
     showFade(box, currentExpo().settings[slot + 'Fade']);
     if (slot === 'background') $('#backdrop').classList.toggle('has-picture', !!file);
   }
+  applyHomeOrder();
 }
 
 // Replaces or removes a picture; the old one is deleted only if no expo uses it.
@@ -1825,7 +1834,7 @@ function setPicture(expoId, slot, record) {
   });
 }
 
-async function choosePicture(slot, input) {
+async function choosePicture(slot, input, done = renderPictures) {
   const source = input.files[0];
   if (!source) return;
   const expoId = currentId;
@@ -1834,7 +1843,7 @@ async function choosePicture(slot, input) {
     // Check that it really is a picture before replacing the current one.
     await Object.assign(new Image(), { src: test }).decode();
     await setPicture(expoId, slot, { id: newId(), kind: 'picture', name: source.name, blob: source });
-    renderPictures();
+    done();
   } catch (error) {
     showError(error.name === 'EncodingError' ? 'This file is not a picture this device can show.'
       : 'Could not save the picture: ' + error.message);
@@ -1844,11 +1853,11 @@ async function choosePicture(slot, input) {
   }
 }
 
-async function removePicture(slot) {
-  if (!confirm(`Remove the ${slot} picture from this expo?`)) return;
+async function removePicture(slot, done = renderPictures, name = `${slot} picture`) {
+  if (!confirm(`Remove the ${name} from this expo?`)) return;
   try {
     await setPicture(currentId, slot);
-    renderPictures();
+    done();
   } catch (error) { showError('Could not remove the picture: ' + error.message); }
 }
 
@@ -1901,6 +1910,346 @@ function renderSizes() {
     $(`#sizeControls input[name=${part.key}][value=${chosen}]`).checked = true;
   }
 }
+
+/* ---------- Order of the Home page ---------- */
+const HOME_PARTS = [
+  { id: 'header', label: 'Header picture' },
+  { id: 'title', label: 'Title name' },
+  { id: 'buttons', label: 'New contact and demo loop buttons' },
+  { id: 'slides', label: 'Presentation shortcuts' },
+  { id: 'qr', label: 'QR code' },
+  { id: 'footer', label: 'Footer picture' }
+];
+// A saved order with missing or unknown parts is completed, so every part is always shown once.
+function homeOrder(settings) {
+  const saved = Array.isArray(settings.homeOrder) ? settings.homeOrder : [];
+  const order = saved.filter((id, i) => HOME_PARTS.some(p => p.id === id) && saved.indexOf(id) === i);
+  // A part missing from an older saved order goes where it is by default: right after the part
+  // that comes before it in the original order (the header picture first, the footer picture last).
+  HOME_PARTS.forEach((p, i) => {
+    if (order.includes(p.id)) return;
+    const before = HOME_PARTS.slice(0, i).reverse().find(q => order.includes(q.id));
+    const anyAfter = HOME_PARTS.slice(i + 1).some(q => order.includes(q.id));
+    if (!anyAfter) order.push(p.id);                 // last by default (the footer picture): at the end
+    else if (!before) order.unshift(p.id);           // first by default (the header picture): at the top
+    else order.splice(order.indexOf(before.id) + 1, 0, p.id);
+  });
+  return order;
+}
+
+// Moves the parts of Home into the chosen order. With a background picture, the title name and the
+// big buttons stay together inside the picture (in their chosen order), where the picture belongs.
+function applyHomeOrder(settings = currentExpo().settings) {
+  const home = $('#home'), backdrop = $('#backdrop'), end = $('#statusBlock');
+  const parts = { header: $('#headerBlock'), title: $('#titleBlock'), buttons: $('#heroBlock'), slides: $('#slidesBlock'),
+    qr: $('#qrBox'), footer: $('#homeFooter') };
+  const together = backdrop.classList.contains('has-picture');
+  const order = homeOrder(settings);
+  let pictureOnPage = false;
+  for (const id of order) {
+    // The footer picture as the last part stays below the contact count, as it always was.
+    if (id === 'footer' && id === order.at(-1)) { home.append(parts.footer); continue; }
+    if (together && (id === 'title' || id === 'buttons')) {
+      // The picture box takes the place of whichever of the two comes first.
+      if (!pictureOnPage) { home.insertBefore(backdrop, end); pictureOnPage = true; }
+      backdrop.append(parts[id]);
+    } else {
+      home.insertBefore(parts[id], end);
+    }
+  }
+  // Without a picture the empty picture box takes no room.
+  backdrop.hidden = !together;
+  $('#heroBlock').classList.toggle('loopFirst', !!settings.loopFirst);
+  // A header picture moved below another part gets some space around it.
+  parts.header.classList.toggle('moved', order[0] !== 'header');
+  $('#homeOrderNote').hidden = !together;
+  applySections(settings);
+}
+
+function renderHomeOrder(settings = currentExpo().settings) {
+  const order = homeOrder(settings);
+  $('#homeOrderList').replaceChildren(...order.map((id, i) => el('li', {},
+    el('span', { textContent: HOME_PARTS.find(p => p.id === id).label + (sectionOf(id, settings).hide ? ' (hidden)' : '') }),
+    gearButton(id, 'gearRow'),
+    el('button', { type: 'button', textContent: '↑', ariaLabel: 'Move up', disabled: i === 0, onclick: () => moveHomePart(i, -1) }),
+    el('button', { type: 'button', textContent: '↓', ariaLabel: 'Move down', disabled: i === order.length - 1, onclick: () => moveHomePart(i, 1) }))));
+  $('#loopFirst').checked = !!settings.loopFirst;
+  applyHomeOrder(settings);
+}
+function setHomeOrder(changes) {
+  const settings = { ...currentExpo().settings, ...changes };
+  renderHomeOrder(settings);
+  for (const [key, value] of Object.entries(changes)) saveSetting(key, value);
+}
+function moveHomePart(index, step) {
+  const order = homeOrder(currentExpo().settings);
+  [order[index], order[index + step]] = [order[index + step], order[index]];
+  setHomeOrder({ homeOrder: order });
+}
+$('#loopFirst').onchange = e => setHomeOrder({ loopFirst: e.target.checked });
+$('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.homeOrder], loopFirst: false });
+
+/* ---------- How each section of Home looks (⚙ button on each part) ---------- */
+const SECTION_NODES = { header: '#headerBlock', title: '#titleBlock', buttons: '#heroBlock', slides: '#slidesBlock',
+  qr: '#qrBox', footer: '#homeFooter' };
+const SECTION_NAMES = { header: 'Header', title: 'Title name', buttons: 'Big buttons', slides: 'Presentation shortcuts',
+  qr: 'QR code', footer: 'Footer' };
+// null means "as usual": the section keeps the look it has without changes.
+const SECTION_DEFAULTS = {
+  width: 100, height: 0, textScale: 100,
+  text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
+  fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
+  align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: null, radius: null, border: 0, borderColor: '#1d4ed8',
+  hide: false
+};
+const TEXT_POSITIONS = ['above', 'below', 'tl', 'tc', 'tr', 'ml', 'c', 'mr', 'bl', 'bc', 'br'];
+const HEX = /^#[0-9a-f]{6}$/i;
+const sectionSlot = part => 'section-' + part;
+let pendingSections = null;        // changes not yet written, so Home and the preview show them at once
+let editingPart = 'title', sectionReturn = 'home';
+
+function sectionsOf(settings) {
+  if (pendingSections && pendingSections.expo === currentId) return pendingSections.value;
+  return settings.sections && typeof settings.sections === 'object' ? settings.sections : {};
+}
+// Saved values are checked, so a damaged or edited backup can never put anything odd in the page.
+function sectionOf(part, settings = currentExpo().settings) {
+  const saved = sectionsOf(settings)[part] || {}, s = { ...SECTION_DEFAULTS };
+  const num = (key, min, max) => { const v = Number(saved[key]); if (saved[key] !== null && saved[key] !== undefined && Number.isFinite(v)) s[key] = Math.min(max, Math.max(min, v)); };
+  num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('radius', 0, 48); num('border', 0, 10);
+  for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
+  for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
+  if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
+  if (TEXT_POSITIONS.includes(saved.textPos)) s.textPos = saved.textPos;
+  if (['cover', 'contain'].includes(saved.fit)) s.fit = saved.fit;
+  if (['center', 'top', 'bottom', 'left', 'right'].includes(saved.bgPos)) s.bgPos = saved.bgPos;
+  if (['', 'left', 'center', 'right'].includes(saved.align)) s.align = saved.align;
+  if (['', 'soft', 'strong'].includes(saved.shadow)) s.shadow = saved.shadow;
+  return s;
+}
+const sectionPicture = (part, expo = currentExpo()) => files.find(f => f.id === expo.pictures[sectionSlot(part)]);
+const withAlpha = (hex, fade) => hex + Math.round((1 - fade / 100) * 255).toString(16).padStart(2, '0');
+
+const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+function gearButton(part, className = 'secGear') {
+  const button = el('button', { type: 'button', className, title: 'Change how this section looks',
+    ariaLabel: `Change how the ${SECTION_NAMES[part].toLowerCase()} section looks` });
+  button.innerHTML = GEAR_SVG;   // fixed markup written here, never user text
+  button.onclick = e => { e.stopPropagation(); e.preventDefault(); openSectionEditor(part); };
+  return button;
+}
+
+// Puts the look of one section on its part of Home.
+function styleSection(part, node, s, picture) {
+  node.classList.add('homeSection');
+  node.querySelectorAll(':scope > .secBg, :scope > .secText, :scope > .secGear').forEach(n => n.remove());
+  const st = node.style;
+  for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding', 'marginTop',
+    'borderRadius', 'border', 'boxShadow', 'backgroundColor']) st[prop] = '';
+  st.removeProperty('--ts'); st.removeProperty('--banner-h');
+  node.classList.remove('secBox');
+  if (s.width < 100) { st.maxWidth = s.width + '%'; st.marginLeft = st.marginRight = 'auto'; }
+  if (s.height > 0) { st.minHeight = s.height + 'px'; st.setProperty('--banner-h', s.height + 'px'); }
+  if (s.textScale !== 100) st.setProperty('--ts', s.textScale / 100);
+  if (s.align) st.textAlign = s.align;
+  if (s.fgOn) st.color = s.fg;
+  if (s.pad !== null) st.padding = s.pad + 'px';
+  if (s.gap !== null) st.marginTop = s.gap + 'px';
+  if (s.radius !== null) st.borderRadius = s.radius + 'px';
+  if (s.border > 0) st.border = `${s.border}px solid ${s.borderColor}`;
+  if (s.shadow) st.boxShadow = s.shadow === 'soft' ? '0 4px 16px rgba(0,0,0,.15)' : '0 10px 32px rgba(0,0,0,.35)';
+  if (picture) {
+    node.classList.add('secBox');
+    const image = el('img', { className: 'secBg', alt: '', src: urlFor(picture) });
+    image.style.objectFit = s.fit; image.style.objectPosition = s.bgPos; image.style.opacity = 1 - s.fade / 100;
+    node.prepend(image);
+  } else if (s.colorOn) {
+    st.backgroundColor = withAlpha(s.color, s.colorFade);
+  }
+  if (picture || s.colorOn || s.radius !== null || s.border > 0) {
+    node.classList.add('secBox');
+    // A box of its own keeps the content away from its edge, unless the space inside was set.
+    if (s.pad === null && (picture || s.colorOn || s.border > 0)) st.padding = '16px';
+  }
+  if (s.text.trim()) {
+    const over = !['above', 'below'].includes(s.textPos);
+    const text = el('p', { className: 'secText' + (over ? ' over pos-' + s.textPos : '') + (s.textShadow ? ' shadowed' : ''),
+      textContent: s.text });
+    text.style.fontSize = s.textSize + 'px';
+    text.style.fontWeight = s.textBold ? '700' : '400';
+    if (s.textColorOn) text.style.color = s.textColor;
+    if (s.textPos === 'above') node.prepend(text); else node.append(text);
+  }
+  node.append(gearButton(part));
+  // The header and footer show up only when they have something to show.
+  const empty = (part === 'header' || part === 'footer') && $(part === 'header' ? '#headerImage' : '#footerImage').hidden
+    && !picture && !s.text.trim() && !s.colorOn;
+  node.classList.toggle('secOff', s.hide || empty);
+  node.classList.toggle('secEmpty', empty);
+}
+
+function applySections(settings = currentExpo().settings) {
+  for (const [part, selector] of Object.entries(SECTION_NODES)) styleSection(part, $(selector), sectionOf(part, settings), sectionPicture(part));
+  if (currentTab === 'sectionEdit') showSectionPreview();
+}
+
+function openSectionEditor(part) {
+  editingPart = part;
+  if (currentTab !== 'sectionEdit') sectionReturn = currentTab;
+  showTab('sectionEdit');
+}
+
+// A copy of the section as it looks on Home, without its ⚙ button and without playing anything.
+function showSectionPreview() {
+  const live = $(SECTION_NODES[editingPart]), s = sectionOf(editingPart);
+  const copy = live.cloneNode(true);
+  copy.classList.remove('secOff');
+  copy.hidden = false;
+  copy.querySelectorAll('.secGear').forEach(n => n.remove());
+  copy.querySelectorAll('video').forEach(v => { v.autoplay = false; v.muted = true; v.removeAttribute('autoplay'); });
+  const preview = $('#secPreview');
+  Object.assign(preview.dataset, $('#home').dataset);
+  preview.replaceChildren(copy);
+  copy.querySelectorAll('video').forEach(v => v.pause());
+  const note = $('#secPreviewNote');
+  if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
+  else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: choose its picture in Settings › Home page, or add a text, a background picture or a color here.`;
+  else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. The QR code shows on Home once its text is set in Settings › Home page.';
+  else note.textContent = 'Preview';
+}
+
+const SEC_FIELDS = {
+  width: ['#secWidth', v => v + '%'], height: ['#secHeight', v => v ? v + ' px' : 'Automatic'],
+  textScale: ['#secTextScale', v => v + '%'], textSize: ['#secTextSize', v => v + ' px'],
+  fade: ['#secFade', v => v + '%'], colorFade: ['#secColorFade', v => v + '%'],
+  pad: ['#secPad', v => v === null ? 'As usual' : v + ' px'], gap: ['#secGap', v => v === null ? 'As usual' : v + ' px'],
+  radius: ['#secRadius', v => v === null ? 'As usual' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
+};
+const SEC_INPUTS = { text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
+  color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
+const SEC_CHECKS = { textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
+  fgOn: '#secFgOn', hide: '#secHide' };
+// Starting point of a slider set to "as usual": what the section has now.
+const usualValue = (key, node) => {
+  const cs = getComputedStyle(node);
+  return Math.round(parseFloat(key === 'pad' ? cs.paddingTop : key === 'gap' ? cs.marginTop : cs.borderTopLeftRadius) || 0);
+};
+
+function renderSectionEditor() {
+  const part = editingPart, s = sectionOf(part), picture = sectionPicture(part), node = $(SECTION_NODES[part]);
+  $('#secEditTitle').textContent = `⚙ ${SECTION_NAMES[part]}`;
+  for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
+    const input = $(selector);
+    const value = s[key];
+    input.value = value === null ? usualValue(key, node) : value;
+    input.previousElementSibling.textContent = show(value);
+  }
+  for (const [key, selector] of Object.entries(SEC_INPUTS)) $(selector).value = s[key];
+  for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).checked = s[key];
+  // Parts without text of their own only get the extra text.
+  $('#secTextScaleRow').hidden = part === 'header' || part === 'footer';
+  $('#secRemovePicture').hidden = !picture;
+  for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
+  for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
+  $('#secColor').disabled = $('#secColorFade').disabled = !!picture || !s.colorOn;
+  $('#secColorNote').textContent = picture ? 'The section has a background picture, so the background color is not used. Remove the picture to use a color.'
+    : 'The background color is used while the section has no background picture.';
+  $('#secTextColor').disabled = !s.textColorOn;
+  $('#secFg').disabled = !s.fgOn;
+  $('#secBorderColor').disabled = !s.border;
+  const noText = !s.text.trim();
+  for (const id of ['#secTextPos', '#secTextSize', '#secTextColorOn', '#secTextBold', '#secTextShadow']) $(id).disabled = noText;
+  if (noText) $('#secTextColor').disabled = true;
+  fitAll($('#sectionEdit'));
+  showSectionPreview();
+}
+
+let sectionSaveTimer;
+function changeSection(changes) {
+  const expo = currentExpo();
+  const all = { ...sectionsOf(expo.settings) };
+  all[editingPart] = { ...(all[editingPart] || {}), ...changes };
+  pendingSections = { expo: expo.id, value: all };
+  applySections();
+  renderHomeOrder();
+  renderSectionEditor();
+  clearTimeout(sectionSaveTimer);
+  sectionSaveTimer = setTimeout(saveSections, 250);
+}
+function saveSections() {
+  if (!pendingSections) return;
+  const { expo, value } = pendingSections;
+  updateExpo(expo, e => { e.settings.sections = value; })
+    .then(() => { if (pendingSections && pendingSections.value === value) pendingSections = null; })
+    .catch(error => showError('This setting could not be saved: ' + error.message));
+}
+addEventListener('pagehide', saveSections);
+
+for (const [key, [selector]] of Object.entries(SEC_FIELDS)) $(selector).oninput = e => changeSection({ [key]: Number(e.target.value) });
+for (const [key, selector] of Object.entries(SEC_INPUTS)) {
+  const input = $(selector);
+  input[input.tagName === 'TEXTAREA' ? 'oninput' : 'onchange'] = e => changeSection({ [key]: e.target.value });
+  if (input.type === 'color') input.oninput = input.onchange;
+}
+for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange = e => {
+  if (key === 'hide' && e.target.checked && editingPart === 'buttons'
+    && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) { e.target.checked = false; return; }
+  changeSection({ [key]: e.target.checked });
+};
+$('#secPicture').onchange = e => {
+  const part = editingPart;
+  choosePicture(sectionSlot(part), e.target, () => { applySections(); renderSectionEditor(); });
+};
+$('#secRemovePicture').onclick = () => removePicture(sectionSlot(editingPart), () => { applySections(); renderSectionEditor(); },
+  'background picture of this section');
+$('#secReset').onclick = async () => {
+  if (!confirm(`Put the ${SECTION_NAMES[editingPart].toLowerCase()} section back to how it looked at first? Its own text and background picture are removed.`)) return;
+  const all = { ...sectionsOf(currentExpo().settings) };
+  delete all[editingPart];
+  pendingSections = { expo: currentId, value: all };
+  saveSections();
+  if (sectionPicture(editingPart)) {
+    try { await setPicture(currentId, sectionSlot(editingPart)); } catch (error) { showError('Could not remove the picture: ' + error.message); }
+  }
+  applySections(); renderHomeOrder(); renderSectionEditor();
+};
+$('#secBack').onclick = () => { saveSections(); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
+
+/* ---------- Import the Home layout of another expo ---------- */
+const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sections'];
+const COLOR_KEYS = ['accent', 'accent2', 'background'];
+function renderLayoutImport() {
+  const others = expos().filter(e => e.id !== currentId);
+  $('#layoutFrom').replaceChildren(...others.map(e => el('option', { value: e.id, textContent: e.name })));
+  $('#layoutNone').hidden = others.length > 0;
+  for (const id of ['#layoutFrom', '#layoutColors', '#layoutPictures', '#importLayout']) $(id).disabled = !others.length;
+}
+$('#importLayout').onclick = async () => {
+  const source = findExpo($('#layoutFrom').value), target = currentExpo();
+  if (!source) return;
+  const colors = $('#layoutColors').checked, pictures = $('#layoutPictures').checked;
+  if (!confirm(`Use the Home page layout of "${source.name}" in "${target.name}"?\n\nThe current layout of "${target.name}" is replaced. Contacts, videos and presentations do not change.`)) return;
+  saveSections();
+  const keys = [...LAYOUT_KEYS, ...(colors ? COLOR_KEYS : []), ...(pictures ? SLOTS.map(slot => slot + 'Fade') : [])];
+  const slots = [...Object.keys(SECTION_NODES).map(sectionSlot), ...(pictures ? SLOTS : [])];
+  try {
+    await updateExpo(target.id, e => {
+      for (const key of keys) e.settings[key] = structuredClone(source.settings[key] ?? DEFAULTS[key]);
+      // Pictures are shared, not copied: both expos use the same file, kept while any expo uses it.
+      const old = [];
+      for (const slot of slots) {
+        if (e.pictures[slot] && e.pictures[slot] !== source.pictures[slot]) old.push(e.pictures[slot]);
+        if (source.pictures[slot]) e.pictures[slot] = source.pictures[slot]; else delete e.pictures[slot];
+      }
+      const deletes = old.filter(id => !usedElsewhere(id, e.id) && !Object.values(e.pictures).includes(id) && !e.content.includes(id));
+      return { deletes };
+    });
+    pendingSections = null;
+    renderAll();
+    toast(`✓ Layout of "${source.name}" imported`);
+  } catch (error) { showError('The layout could not be imported: ' + error.message); }
+};
 
 /* ---------- Colors ---------- */
 const COLOR_SETS = [
@@ -2006,10 +2355,12 @@ showSettingsGroup(read('settingsGroup', 'form'));
 /* ---------- Settings and start ---------- */
 function renderSettings() {
   $('#settingsFor').textContent = currentExpo().name;
+  renderLayoutImport();
   renderPinButtons();
   applyColors(currentExpo().settings);
   renderColors();
   renderSizes();
+  renderHomeOrder();
   document.querySelectorAll('[data-setting]').forEach(input => {
     input.value = setting(input.dataset.setting) ?? '';
   });

@@ -32,13 +32,15 @@
 <p id="toast" role="status" popover="manual" hidden></p>
 
 <main>
-  <section id="home">
-    <img id="headerImage" class="banner" alt="" hidden>
+  <section id="home" class="homeArea">
+    <div id="headerBlock"><img id="headerImage" class="banner" alt="" hidden></div>
     <div id="backdrop">
       <img id="backgroundImage" alt="" hidden>
-      <h1 id="title">Welcome</h1>
-      <button id="nameExpo" class="link" hidden>Give this expo its real name</button>
-      <div class="hero">
+      <div id="titleBlock">
+        <h1 id="title">Welcome</h1>
+        <button id="nameExpo" class="link" hidden>Give this expo its real name</button>
+      </div>
+      <div id="heroBlock" class="hero">
         <button id="newHome" class="big withIcon">
           <span class="bigIcon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="19" cy="16" r="7.5"/>
@@ -51,16 +53,20 @@
         <button id="loop" class="big alt">⟳ Play demo loop</button>
       </div>
     </div>
-    <h2>Presentations</h2>
-    <div id="pinned" class="grid"></div>
+    <div id="slidesBlock">
+      <h2>Presentations</h2>
+      <div id="pinned" class="grid"></div>
+    </div>
     <figure id="qrBox" hidden>
       <div id="qrCode"></div>
       <figcaption id="qrCaptionText"></figcaption>
     </figure>
-    <p id="count"></p>
-    <p id="otherCount" class="warn" hidden></p>
-    <p id="offline" class="muted">Preparing offline use…</p>
-    <footer><img id="footerImage" class="banner" alt="" hidden></footer>
+    <div id="statusBlock">
+      <p id="count"></p>
+      <p id="otherCount" class="warn" hidden></p>
+      <p id="offline" class="muted">Preparing offline use…</p>
+    </div>
+    <footer id="homeFooter"><img id="footerImage" class="banner" alt="" hidden></footer>
   </section>
 
   <section id="videos" hidden>
@@ -192,6 +198,14 @@
 
     <div class="settingsGroup" data-group="home" role="tabpanel" hidden>
       <h2>Home page</h2>
+      <fieldset class="layoutImport"><legend>Import layout</legend>
+        <small>Use the Home page layout of another expo on this device, so you do not have to set it up again: the order, the sizes and the look of each section, with their own texts and background pictures.</small>
+        <label>From the expo<select id="layoutFrom"></select></label>
+        <label class="check"><input type="checkbox" id="layoutColors" checked>Also the colors of the app</label>
+        <label class="check"><input type="checkbox" id="layoutPictures" checked>Also the header, background and footer pictures</label>
+        <p><button type="button" id="importLayout">Import layout</button></p>
+        <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
+      </fieldset>
       <fieldset class="qrSettings"><legend>QR code on Home</legend>
       <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
       <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>
@@ -222,6 +236,13 @@
       <fieldset class="sizes"><legend>Home page sizes</legend>
       <small>Make the parts of Home smaller or larger, for example larger on a big screen at the booth.</small>
       <div id="sizeControls"></div>
+    </fieldset>
+    <fieldset class="homeOrder"><legend>Order of the Home page</legend>
+      <small>Move a part up or down with the arrows. The ⚙ button changes how a part looks, the same as the ⚙ on Home. The header and footer pictures appear only when one is chosen above. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
+      <ol id="homeOrderList" class="orderList"></ol>
+      <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>
+      <p id="homeOrderNote" class="muted" hidden>With a background picture, the title name and the big buttons stay together on the picture, in the order chosen here.</p>
+      <button type="button" id="resetHomeOrder">Back to the original order</button>
     </fieldset>
     </div>
 
@@ -259,6 +280,55 @@
         <div id="releaseNotes"></div>
       </details>
     </fieldset>
+    </div>
+  </section>
+
+  <section id="sectionEdit" hidden>
+    <header><h1 id="secEditTitle">Edit section</h1>
+      <span><button id="secBack" type="button">Done</button></span></header>
+    <p class="muted" id="secIntro">How this part of Home looks. Changes are saved at once and only for this expo.</p>
+    <div id="secPreview" class="homeArea homePreview" inert></div>
+    <p id="secPreviewNote" class="muted"></p>
+    <div id="sectionEditor">
+      <fieldset><legend>Size</legend>
+        <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
+        <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
+        <label class="slider" id="secTextScaleRow">Size of the text: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
+        <small>Height 0 means automatic: the section is as tall as its content. A height makes it at least that tall.</small>
+      </fieldset>
+      <fieldset><legend>Your own text</legend>
+        <label class="wide">Text<textarea id="secText" rows="2" maxlength="300" placeholder="For example: Visit us at stand B12"></textarea></label>
+        <label>Position<select id="secTextPos"><option value="above">Above the content</option><option value="below">Below the content</option><option value="tl">Over the section, top left</option><option value="tc">Over the section, top center</option><option value="tr">Over the section, top right</option><option value="ml">Over the section, middle left</option><option value="c">Over the section, center</option><option value="mr">Over the section, middle right</option><option value="bl">Over the section, bottom left</option><option value="bc">Over the section, bottom center</option><option value="br">Over the section, bottom right</option></select></label>
+        <label class="slider">Text size: <output></output><input id="secTextSize" type="range" min="12" max="120" step="2"></label>
+        <label class="check"><input type="checkbox" id="secTextColorOn">Own color for this text</label>
+        <label class="colorPick">Color<input id="secTextColor" type="color" value="#ffffff"></label>
+        <label class="check"><input type="checkbox" id="secTextBold">Bold</label>
+        <label class="check"><input type="checkbox" id="secTextShadow">Shadow behind the letters, easier to read on a picture</label>
+      </fieldset>
+      <fieldset><legend>Background</legend>
+        <p class="pictureRow"><label class="button">Choose background picture<input id="secPicture" type="file" accept="image/*"></label>
+          <button type="button" id="secRemovePicture" hidden>Remove picture</button></p>
+        <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
+        <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
+        <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="check"><input type="checkbox" id="secColorOn">Background color</label>
+        <label class="colorPick">Color<input id="secColor" type="color" value="#e0e7ff"></label>
+        <label class="slider">Transparency of the color: <output></output><input id="secColorFade" type="range" min="0" max="90" step="5"></label>
+        <small id="secColorNote">The background color is used while the section has no background picture.</small>
+      </fieldset>
+      <fieldset><legend>More</legend>
+        <label>Alignment<select id="secAlign"><option value="">As usual</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
+        <label class="check"><input type="checkbox" id="secFgOn">Own color for all text in the section</label>
+        <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>
+        <label class="slider">Space inside: <output></output><input id="secPad" type="range" min="0" max="80" step="4"></label>
+        <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
+        <label class="slider">Rounded corners: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
+        <label class="slider">Border: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
+        <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>
+        <label class="check"><input type="checkbox" id="secHide">Hide this section on Home</label>
+      </fieldset>
+      <p><button type="button" id="secReset">Back to how this section looked at first</button></p>
     </div>
   </section>
 </main>

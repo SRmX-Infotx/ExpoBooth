@@ -6,9 +6,33 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.14.0',
-  released: '2026-12-21T17:30:00+01:00',
+  version: '1.17.0',
+  released: '2026-12-24T12:30:00+01:00',
   notes: [
+    {
+      version: '1.17.0', date: '2026-12-24',
+      changes: [
+        'Each part of Home has a ⚙ button for staff. It opens a page to change how that part looks, with a live preview.',
+        'For each part: its width and height, the size of its text, your own text with its position, a background picture with its transparency, or a background color.',
+        'Also: alignment, text color, space inside and above, rounded corners, border, shadow, and hiding the part.',
+        'New in Settings › Home page: Import layout copies the Home layout of another expo, so it does not have to be set up again.'
+      ]
+    },
+    {
+      version: '1.16.0', date: '2026-12-24',
+      changes: [
+        'The header picture and the footer picture can now be moved too, in Settings › Home page › Order of the Home page.',
+        'By default they stay at the top and at the bottom; an order saved before keeps them there.'
+      ]
+    },
+    {
+      version: '1.15.0', date: '2026-12-24',
+      changes: [
+        'New "Order of the Home page" in Settings › Home page: move the title name, the big buttons, the presentation shortcuts and the QR code up or down with the arrows.',
+        'New option to show the demo loop button first and the New contact button second.',
+        'Each expo has its own order. "Back to the original order" restores it. With a background picture, the title name and the big buttons stay together on the picture.'
+      ]
+    },
     {
       version: '1.14.0', date: '2026-12-21',
       changes: [
