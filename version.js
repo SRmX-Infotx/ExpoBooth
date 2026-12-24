@@ -6,9 +6,22 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.20.7',
-  released: '2026-12-24T19:30:00+01:00',
+  version: '1.21.1',
+  released: '2026-12-24T20:00:00+01:00',
   notes: [
+    {
+      version: '1.21.1', date: '2026-12-24',
+      changes: [
+        'Each label in QR codes and labels has a size: the same as a QR code, or double, as wide as two QR codes.'
+      ]
+    },
+    {
+      version: '1.21.0', date: '2026-12-24',
+      changes: [
+        'The QR section is now QR codes and labels: next to QR codes it can show labels, cards with a text of your own such as an offer or your stand number.',
+        'Add them in its ⚙ page with ＋ Add label; QR codes and labels show side by side, and Size makes them all larger or smaller.'
+      ]
+    },
     {
       version: '1.20.7', date: '2026-12-24',
       changes: [

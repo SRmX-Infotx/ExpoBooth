@@ -366,3 +366,13 @@ body.wide main { max-width:none; }
 #sectionEditor .depGroup > label { margin:8px 0; }
 #sectionEditor .depGroup > .wide { grid-column:1 / -1; }
 #heroBlock { align-content:center; }
+/* Labels among the QR codes: a card with a text of its own, about as tall as a QR code */
+/* As wide as a QR card (the code, its padding and border), or as two of them with the gap between */
+.labelItem { justify-content:center; box-sizing:border-box; width:calc(var(--qr) * var(--ts, 1) + 34px); max-width:100%;
+  min-height:calc(var(--qr) * var(--ts, 1) * 1.1167 + 50.4px); /* as tall as a QR card with its caption */ }
+.labelItem.double { width:calc(2 * (var(--qr) * var(--ts, 1) + 34px) + 16px); }
+.labelText { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; text-align:center; font-weight:700; line-height:1.2;
+  font-size:calc(var(--qr) * var(--ts, 1) / 8 + 6px); }
+.qrRow.labelRow { grid-template-columns:1fr auto auto; }
+.qrRow.labelRow textarea { width:100%; }
+#qrBox { align-items:stretch; }

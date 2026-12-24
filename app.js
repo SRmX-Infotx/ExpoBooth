@@ -1618,14 +1618,17 @@ function qrMarkup(text) {
 }
 let qrShown = '';
 function renderQr() {
-  const codes = sectionOf('qr').codes.map(c => ({ text: c.text.trim(), caption: c.caption.trim() }))
-    .filter(c => c.text && !qrMarkup(c.text).error);
+  const codes = sectionOf('qr').codes.map(c => ({ type: c.type, size: c.size, text: c.type === 'label' ? c.text.trim().slice(0, 300) : c.text.trim(), caption: c.caption.trim() }))
+    .filter(c => c.text && (c.type === 'label' || !qrMarkup(c.text).error));
   const key = JSON.stringify(codes);
   $('#qrBox').hidden = !codes.length;
   if (key === qrShown) return;
   qrShown = key;
   $('#qrBox').querySelectorAll(':scope > .qrItem').forEach(n => n.remove());
   const items = codes.map(c => {
+    // A label: a card with a text of its own, as large as a QR code.
+    // A label is as wide as a QR code, or as wide as two.
+    if (c.type === 'label') return el('figure', { className: 'qrItem labelItem' + (c.size === 'double' ? ' double' : '') }, el('p', { className: 'labelText', textContent: c.text }));
     const code = el('div', { className: 'qrCode', role: 'img', ariaLabel: 'QR code: ' + c.text });
     code.innerHTML = qrMarkup(c.text).svg;   // markup made by qr.js from the text, not the text itself
     return el('figure', { className: 'qrItem' }, code, ...(c.caption ? [el('figcaption', { className: 'qrCaption', textContent: c.caption })] : []));
@@ -1912,7 +1915,7 @@ const HOME_PARTS = [
   { id: 'title', label: 'Title name' },
   { id: 'buttons', label: 'New contact and demo loop buttons' },
   { id: 'slides', label: 'Presentation shortcuts' },
-  { id: 'qr', label: 'QR codes' },
+  { id: 'qr', label: 'QR codes and labels' },
   { id: 'footer', label: 'Footer' }
 ];
 // A saved order with missing or unknown parts is completed, so every part is always shown once.
@@ -2008,7 +2011,7 @@ $('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.home
 const SECTION_NODES = { header: '#headerBlock', title: '#titleBlock', buttons: '#heroBlock', slides: '#slidesBlock',
   qr: '#qrBox', footer: '#homeFooter' };
 const SECTION_NAMES = { header: 'Header', title: 'Title name', buttons: 'Big buttons', slides: 'Presentation shortcuts',
-  qr: 'QR code', footer: 'Footer' };
+  qr: 'QR codes and labels', footer: 'Footer' };
 // null means "default": the section keeps the look it has without changes.
 const SECTION_DEFAULTS = {
   width: 100, height: 0, textScale: 100,
@@ -2055,7 +2058,7 @@ function sectionOf(part, settings = currentExpo().settings) {
     const list = Array.isArray(saved.codes) ? saved.codes
       : (settings.qrText || '').trim() ? [{ text: settings.qrText, caption: settings.qrCaption ?? '' }] : [];
     s.codes = list.filter(c => c && typeof c === 'object').slice(0, QR_MAX)
-      .map(c => ({ text: String(c.text ?? '').slice(0, 1000), caption: String(c.caption ?? '').slice(0, 80) }));
+      .map(c => ({ type: c.type === 'label' ? 'label' : 'qr', size: c.size === 'double' ? 'double' : 'single', text: String(c.text ?? '').slice(0, 1000), caption: String(c.caption ?? '').slice(0, 80) }));
   }
   if (TEXT_POSITIONS.includes(saved.textPos)) s.textPos = saved.textPos;
   if (['cover', 'contain'].includes(saved.fit)) s.fit = saved.fit;
@@ -2256,7 +2259,7 @@ function showSectionPreview() {
   const note = $('#secPreviewNote');
   if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
   else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: add a background picture, a text or a color.`;
-  else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address below to show this section on Home.';
+  else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address, or a label with its text, below to show this section on Home.';
   else note.textContent = 'Preview';
 }
 
@@ -2380,36 +2383,62 @@ function qrStatus(text) {
 function renderQrRows() {
   if (editingPart !== 'qr') return;
   const codes = sectionOf('qr').codes;
+  let qrNumber = 0, labelNumber = 0;
   $('#secQrList').replaceChildren(...codes.map((code, i) => {
+    if (code.type === 'label') {
+      const n = ++labelNumber;
+      const box = el('textarea', { value: code.text, rows: 2, maxLength: 300, placeholder: 'For example: Visit us at stand B12' });
+      const note = el('p', { className: 'qrStatus muted', textContent: code.text.trim() ? '✓ Shown on Home.' : 'Type the text of this label.' });
+      box.oninput = () => { note.textContent = box.value.trim() ? '✓ Shown on Home.' : 'Type the text of this label.'; setQrCode(i, { text: box.value }); fitTextarea(box); };
+      const size = el('select', { ariaLabel: `Size of label ${n}` },
+        el('option', { value: 'single', textContent: 'Same as a QR code' }), el('option', { value: 'double', textContent: 'Double: as wide as two QR codes' }));
+      size.value = code.size;
+      size.onchange = () => setQrCode(i, { size: size.value });
+      return el('div', { className: 'qrRow labelRow' },
+        el('label', { className: 'wide' }, `Label ${n}: text`, box),
+        el('label', { className: 'labelSize' }, 'Size of the label', size),
+        el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove label ${n}`, onclick: () => {
+          if (sectionOf('qr').codes[i].text.trim() && !confirm(`Remove label ${n}?`)) return;
+          changeSection({ codes: sectionOf('qr').codes.filter((_, k) => k !== i) });
+          renderQrRows();
+        } }),
+        note);
+    }
+    const qrN = ++qrNumber;
     const status = el('p', { className: 'qrStatus muted', textContent: qrStatus(code.text) });
     const text = el('input', { value: code.text, placeholder: 'https://www.yourcompany.com', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, maxLength: 1000 });
     const caption = el('input', { value: code.caption, placeholder: 'Scan for our brochure', autocomplete: 'off', maxLength: 80 });
     text.oninput = () => { status.textContent = qrStatus(text.value); setQrCode(i, { text: text.value }); };
     caption.oninput = () => setQrCode(i, { caption: caption.value });
     return el('div', { className: 'qrRow' },
-      el('label', {}, `QR code ${i + 1}: web address or text`, text),
+      el('label', {}, `QR code ${qrN}: web address or text`, text),
       el('label', {}, 'Caption under the code', caption),
-      el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove QR code ${i + 1}`, onclick: () => {
-        if ((code.text.trim() || codes[i].text.trim()) && !confirm(`Remove QR code ${i + 1}?`)) return;
+      el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove QR code ${qrN}`, onclick: () => {
+        if ((code.text.trim() || codes[i].text.trim()) && !confirm(`Remove QR code ${qrN}?`)) return;
         changeSection({ codes: sectionOf('qr').codes.filter((_, n) => n !== i) });
         renderQrRows();
       } }),
       status);
   }));
-  $('#secAddQr').disabled = codes.length >= QR_MAX;
-  $('#secAddQr').textContent = codes.length >= QR_MAX ? `At most ${QR_MAX} QR codes` : '＋ Add QR code';
+  const full = codes.length >= QR_MAX;
+  $('#secAddQr').disabled = $('#secAddLabel').disabled = full;
+  $('#secAddQr').textContent = full ? `At most ${QR_MAX} QR codes and labels` : '＋ Add QR code';
+  $('#secAddLabel').hidden = full;
+  fitAll($('#secQrList'));
 }
 function setQrCode(index, changes) {
   const codes = sectionOf('qr').codes.map((c, n) => n === index ? { ...c, ...changes } : c);
   changeSection({ codes });
 }
-$('#secAddQr').onclick = () => {
+function addQrItem(type) {
   const codes = sectionOf('qr').codes;
   if (codes.length >= QR_MAX) return;
-  changeSection({ codes: [...codes, { text: '', caption: '' }] });
+  changeSection({ codes: [...codes, { type, text: '', caption: '' }] });
   renderQrRows();
-  $('#secQrList .qrRow:last-child input').focus();
-};
+  $('#secQrList .qrRow:last-child :is(input, textarea)').focus();
+}
+$('#secAddQr').onclick = () => addQrItem('qr');
+$('#secAddLabel').onclick = () => addQrItem('label');
 
 $('#secPicture').onchange = e => {
   const part = editingPart;
