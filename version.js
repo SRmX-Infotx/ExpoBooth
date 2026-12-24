@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.18.3',
-  released: '2026-12-24T15:30:00+01:00',
+  version: '1.19.0',
+  released: '2026-12-24T16:00:00+01:00',
   notes: [
+    {
+      version: '1.19.0', date: '2026-12-24',
+      changes: [
+        'New in Settings › Display: Wide screen. On a TV or a large monitor the app uses the whole width and shows everything larger, automatically or at a size you choose.',
+        'It is set for this device only. Videos, presentations and attract mode still fill the screen as before.'
+      ]
+    },
     {
       version: '1.18.3', date: '2026-12-24',
       changes: [

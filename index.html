@@ -167,6 +167,7 @@
       <button type="button" role="tab" data-group="follow">Follow-up</button>
       <button type="button" role="tab" data-group="home">Home page</button>
       <button type="button" role="tab" data-group="colors">Colors</button>
+      <button type="button" role="tab" data-group="display">Display</button>
       <button type="button" role="tab" data-group="device">This device</button>
     </div>
     <p id="settingsScope" class="muted">Settings of the expo <strong id="settingsFor"></strong>. Each expo has its own.</p>
@@ -244,6 +245,21 @@
         <div id="releaseNotes"></div>
       </details>
     </fieldset>
+    </div>
+
+    <div class="settingsGroup" data-group="display" role="tabpanel" hidden>
+      <h2>Display</h2>
+      <fieldset class="wideSettings"><legend>Wide screens</legend>
+        <small>On a large or wide screen, such as a TV or a monitor at the booth, the app can use the whole width and show everything larger.</small>
+        <label class="check"><input type="checkbox" id="wideOn">Wide screen: use the whole width of the screen</label>
+        <label>Size<select id="wideSize">
+          <option value="auto">Automatic: fill the width of the screen</option>
+          <option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option>
+          <option value="2">200%</option><option value="2.5">250%</option><option value="3">300%</option>
+        </select></label>
+        <p id="wideStatus" class="fieldsSummary"></p>
+        <small>Applies to this device only, for every expo. Videos and presentations always use the whole screen.</small>
+      </fieldset>
     </div>
   </section>
 

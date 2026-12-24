@@ -2452,7 +2452,36 @@ $('#autoBackground').onchange = e => setColors({ background: e.target.checked ? 
 $('#resetColors').onclick = () => setColors({ accent: DEFAULTS.accent, accent2: DEFAULTS.accent2, background: '' });
 
 /* ---------- Settings categories ---------- */
-const SETTINGS_GROUPS = ['form', 'follow', 'home', 'colors', 'device'];
+/* ---------- Display: wide screens (this device) ---------- */
+const DISPLAY_SIZES = ['auto', '1.25', '1.5', '1.75', '2', '2.5', '3'];
+let display = { wide: false, size: 'auto', ...read('display', {}) };
+// The app is laid out for about 1100 pixels; on a wider screen it is made larger to fill it.
+const displayZoom = () => !display.wide ? 1
+  : display.size === 'auto' ? Math.min(3, Math.max(1, innerWidth / 1100)) : Number(display.size) || 1;
+function applyDisplay() {
+  document.body.classList.toggle('wide', !!display.wide);
+  document.documentElement.style.setProperty('--wz', displayZoom().toFixed(3));
+  if (!$('#settings').hidden) renderDisplay();
+}
+function renderDisplay() {
+  if (!DISPLAY_SIZES.includes(display.size)) display.size = 'auto';
+  $('#wideOn').checked = !!display.wide;
+  $('#wideSize').value = display.size;
+  $('#wideSize').disabled = !display.wide;
+  const size = `${Math.round(innerWidth)} × ${Math.round(innerHeight)}`;
+  $('#wideStatus').textContent = display.wide
+    ? `This screen is ${size} pixels. Everything is shown at ${Math.round(displayZoom() * 100)}%.`
+      + (display.size === 'auto' && displayZoom() === 1 ? ' The screen is not wider than the app, so nothing changes here.' : '')
+    : `This screen is ${size} pixels. The app uses at most 1100 pixels of its width.`;
+}
+function saveDisplay(changes) { display = { ...display, ...changes }; write('display', display); applyDisplay(); renderDisplay(); }
+$('#wideOn').onchange = e => saveDisplay({ wide: e.target.checked });
+$('#wideSize').onchange = e => saveDisplay({ size: e.target.value });
+let displayTimer;
+addEventListener('resize', () => { clearTimeout(displayTimer); displayTimer = setTimeout(applyDisplay, 100); });
+applyDisplay();
+
+const SETTINGS_GROUPS = ['form', 'follow', 'home', 'colors', 'display', 'device'];
 function showSettingsGroup(name) {
   if (!SETTINGS_GROUPS.includes(name)) name = 'form';
   write('settingsGroup', name);   // the category opened last comes back next time
@@ -2460,8 +2489,9 @@ function showSettingsGroup(name) {
   document.querySelectorAll('#settingsNav button').forEach(button => {
     button.setAttribute('aria-selected', String(button.dataset.group === name));
   });
-  $('#settingsScope').hidden = name === 'device';
-  $('#deviceScope').hidden = name !== 'device';
+  $('#settingsScope').hidden = name === 'device' || name === 'display';
+  $('#deviceScope').hidden = name !== 'device' && name !== 'display';
+  if (name === 'display') renderDisplay();
   fitAll($('#settings'));
 }
 $('#settingsNav').onclick = e => {

@@ -49,7 +49,7 @@ input[type=range] { padding:0; border:0; background:none; min-height:44px; }
 small { display:block; }
 .warn { color:#d97706; font-weight:600; }
 #banner { margin:0; padding:12px 20px; background:#b91c1c; color:#fff; }
-dialog { width:min(720px,94vw); max-height:92dvh; border:0; border-radius:20px; background:var(--bg); color:var(--text); padding:20px; }
+dialog { width:min(720px,calc(94vw / var(--z, 1))); max-height:calc(92dvh / var(--z, 1)); border:0; border-radius:20px; background:var(--bg); color:var(--text); padding:20px; }
 dialog::backdrop { background:rgba(0,0,0,.6); }
 .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); column-gap:16px; }
 fieldset { border:1px solid var(--line); border-radius:12px; margin:12px 0; display:flex; flex-wrap:wrap; column-gap:24px; }
@@ -89,7 +89,7 @@ html.fullScreen body > :not(#player):not(#viewer):not(#thanks):not(#attractCatch
 .settingsNav button[aria-selected=true], .chips button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); }
 .expoRow { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
 .expoRow label { display:flex; align-items:center; gap:8px; margin:0; font-weight:600; }
-.expoRow select { margin:0; width:auto; max-width:60vw; min-height:48px; }
+.expoRow select { margin:0; width:auto; max-width:calc(60vw / var(--z, 1)); min-height:48px; }
 .actions { flex-wrap:wrap; }
 .big.empty { opacity:.55; font-size:24px; }
 /* Home sizes: medium is the original look. --s scales the icons on the big buttons. */
@@ -184,8 +184,8 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 .cardPhoto { align-items:center; gap:10px; }
 .photoButton { padding:0; border:0; background:none; min-height:0; }
 #photoPreview { display:block; max-width:220px; max-height:150px; border-radius:10px; border:1px solid var(--line); }
-.photoDialog { width:min(1000px, 96vw); }
-#photoLarge { display:block; width:100%; max-height:76dvh; object-fit:contain; border-radius:12px; margin-bottom:12px; }
+.photoDialog { width:min(1000px, calc(96vw / var(--z, 1))); }
+#photoLarge { display:block; width:100%; max-height:calc(76dvh / var(--z, 1)); object-fit:contain; border-radius:12px; margin-bottom:12px; }
 .contact.withPhoto { display:flex; gap:12px; align-items:center; }
 .contactText { display:block; min-width:0; }
 .contact strong { display:block; }
@@ -213,7 +213,7 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 .barValue { font-size:15px; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
 
 .recoveryCode { margin:12px 0; padding:16px; border:2px dashed var(--line); border-radius:12px; text-align:center;
-  font:700 clamp(22px, 4vw, 32px)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.06em; user-select:all; }
+  font:700 clamp(22px, calc(4vw / var(--z, 1)), 32px)/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.06em; user-select:all; }
 /* Modes */
 .callout { border:2px solid var(--blue); border-radius:14px; padding:4px 16px 14px; margin:12px 0; background:var(--card); }
 #kioskSettings[disabled], #attractSettings[disabled] { opacity:.5; }
@@ -226,18 +226,18 @@ body.lockdown #offline, body.lockdown #appVersion { display:none !important; }
 body.noUpdateBar #update { display:none !important; }
 /* Visitor kiosk: also a larger, simpler form. */
 body.kiosk .kioskHide { display:none !important; }
-body.kiosk #formDialog { width:min(860px, 96vw); font-size:22px; padding:28px; }
+body.kiosk #formDialog { width:min(860px, calc(96vw / var(--z, 1))); font-size:22px; padding:28px; }
 body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk #formDialog select, body.kiosk #formDialog textarea { font-size:22px; padding:16px; }
 body.kiosk #formDialog .check input { width:34px; height:34px; }
 body.kiosk #formDialog .actions button { font-size:22px; min-height:60px; padding:12px 28px; }
 body.kiosk #formTitle { font-size:34px; }
 #thanks { z-index:30; align-items:center; justify-content:center; text-align:center; padding:40px;
   background:var(--blue); color:var(--on-blue); cursor:pointer; }
-#thanksText { font-size:clamp(28px, 5vw, 56px); font-weight:700; max-width:900px; }
+#thanksText { font-size:clamp(28px, calc(5vw / var(--z, 1)), 56px); font-weight:700; max-width:900px; }
 
 /* Attract mode: videos and slides use the whole screen, without title bar, buttons or controls. */
 body.attracting .overlay .bar { display:none; }
-body.attracting #video { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; object-fit:contain; background:#000; }
+body.attracting #video { position:fixed; inset:0; width:calc(100vw / var(--z, 1)); height:calc(100vh / var(--z, 1)); height:calc(100dvh / var(--z, 1)); object-fit:contain; background:#000; }
 body.attracting.attractFill #video { object-fit:cover; }
 body.attracting #stage { padding:0; }
 /* Attract mode: an invisible layer catches the first touch. */
@@ -278,7 +278,7 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 .row.selected .contact { outline:2px solid var(--blue); outline-offset:-2px; }
 .followProgress { margin:0 0 4px; font-weight:700; color:var(--link); }
 
-.alreadyList { margin:4px 0 12px; padding-left:22px; max-height:40vh; overflow:auto; }
+.alreadyList { margin:4px 0 12px; padding-left:22px; max-height:calc(40vh / var(--z, 1)); overflow:auto; }
 
 /* Order of the Home page */
 .hero.loopFirst #loop { order:-1; }
@@ -313,7 +313,7 @@ body.kiosk #formDialog input:not([type=checkbox]):not([type=radio]), body.kiosk 
 body.canEdit .homeArea:not(.homePreview) .secGear { display:flex; }
 .secGear svg { width:24px; height:24px; }
 .homePreview { position:relative; border:2px dashed var(--line); border-radius:16px; padding:12px; margin:8px 0 4px;
-  pointer-events:none; max-height:55vh; overflow:auto; background:var(--bg); }
+  pointer-events:none; max-height:calc(55vh / var(--z, 1)); overflow:auto; background:var(--bg); }
 #secPreviewNote { margin:4px 0 12px; }
 #sectionEditor fieldset { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); column-gap:24px; align-items:end; }
 #sectionEditor fieldset > :is(p, small, .check, .wide) { grid-column:1 / -1; }
@@ -331,3 +331,9 @@ body.canEdit .homeArea:not(.homePreview) .secGear { display:flex; }
 #sectionEditor fieldset.picture img { grid-column:1 / -1; max-height:160px; width:auto; max-width:100%; justify-self:start; border-radius:8px; }
 #sectionEditor fieldset.picture .slider, #sectionEditor fieldset.picture small { grid-column:1 / -1; }
 #secSizeRow { display:flex; align-items:center; gap:16px; margin:10px 0; }
+
+/* ---------- Wide screens (Settings › Display) ---------- */
+/* Only the app itself is made larger; videos, presentations and attract mode already fill the screen.
+   Lengths based on the screen size are divided by the same factor, so they still fit the screen. */
+body.wide :is(nav, #update, #notice, main, dialog, #staffButton, #toast) { zoom:var(--wz, 1); --z:var(--wz, 1); }
+body.wide main { max-width:none; }
