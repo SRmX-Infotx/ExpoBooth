@@ -206,6 +206,8 @@
     <fieldset class="homeOrder"><legend>Order of the Home page</legend>
       <small>Move a part up or down with the arrows. The eye shows or hides a part on Home, and the ⚙ button changes how it looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
       <ol id="homeOrderList" class="orderList"></ol>
+      <label class="slider">Space between sections: <output id="sectionGapOut"></output><input id="sectionGap" type="range" min="0" max="120" step="4"></label>
+      <p><button type="button" id="resetSectionGap">Default space</button></p>
       <p id="homeOrderNote" class="muted" hidden>With a background picture, the title name and the big buttons stay together on the picture, in the order chosen here.</p>
       <button type="button" id="resetHomeOrder">Back to the original order</button>
     </fieldset>

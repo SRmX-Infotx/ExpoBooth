@@ -342,3 +342,10 @@ body.wide main { max-width:none; }
 .orderList li .eyeRow svg { width:22px; height:22px; vertical-align:middle; }
 .orderList li .eyeRow.off { color:var(--muted); background:transparent; border-style:dashed; }
 .orderList li.hiddenPart > span { color:var(--muted); }
+/* Space between sections (Settings › Home page): replaces the space above and below each part */
+#home.secGapOn .homeSection { margin-top:var(--sec-gap) !important; margin-bottom:0 !important; }
+#home.secGapOn .homeSection.secFirst { margin-top:0 !important; }
+#home.secGapOn #statusBlock { margin-top:var(--sec-gap); }
+#home.secGapOn .homeSection > :first-child:not(.secBg, .secGear) { margin-top:0; }
+#home.secGapOn .homeSection > :last-child:not(.secBg, .secGear), #home.secGapOn .homeSection > :nth-last-child(2):has(+ .secGear) { margin-bottom:0; }
+#home.secGapOn #statusBlock > :first-child { margin-top:0; }

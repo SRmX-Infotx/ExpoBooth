@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.19.2',
-  released: '2026-12-24T16:30:00+01:00',
+  version: '1.19.3',
+  released: '2026-12-24T16:45:00+01:00',
   notes: [
+    {
+      version: '1.19.3', date: '2026-12-24',
+      changes: [
+        'New in Settings › Home page › Order of the Home page: Space between sections, the same space between every two parts of Home.'
+      ]
+    },
     {
       version: '1.19.2', date: '2026-12-24',
       changes: [

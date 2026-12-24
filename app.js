@@ -19,6 +19,8 @@ const DEFAULTS = {
   titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium', qrSize: 'medium',
   // Order of the parts of Home, and which big button comes first.
   homeOrder: ['header', 'title', 'buttons', 'slides', 'qr', 'footer'], loopFirst: false,
+  // Space between the parts of Home in pixels; null keeps the space each part has by itself.
+  sectionGap: null,
   // How each part of Home looks, set with its ⚙ button: { title: { width, textScale, text, … }, … }
   sections: {},
   // Extra fields of the contact form, one per line; "Name: a, b, c" offers choices.
@@ -1987,8 +1989,23 @@ function renderHomeOrder(settings = homeSettings()) {
     el('button', { type: 'button', textContent: '↑', ariaLabel: 'Move up', disabled: i === 0, onclick: () => moveHomePart(i, -1) }),
     el('button', { type: 'button', textContent: '↓', ariaLabel: 'Move down', disabled: i === order.length - 1, onclick: () => moveHomePart(i, 1) }))));
   $('#loopFirst').checked = !!settings.loopFirst;
+  const gap = sectionGapOf(settings);
+  $('#sectionGap').value = gap ?? usualGap();
+  $('#sectionGapOut').textContent = gap === null ? 'Default' : gap + ' px';
+  $('#resetSectionGap').disabled = gap === null;
   applyHomeOrder(settings);
 }
+const sectionGapOf = settings => {
+  const gap = Number(settings.sectionGap);
+  return settings.sectionGap === null || settings.sectionGap === undefined || !Number.isFinite(gap) ? null : Math.min(120, Math.max(0, gap));
+};
+// Starting point of the slider while the space is Default: the space now between the title and the buttons.
+const usualGap = () => {
+  const a = $('#titleBlock').getBoundingClientRect(), b = $('#heroBlock').getBoundingClientRect();
+  return a.height && b.height ? Math.max(0, Math.min(120, Math.round((b.top - a.bottom) / 4) * 4)) : 16;
+};
+$('#sectionGap').oninput = e => setHomeOrder({ sectionGap: Number(e.target.value) });
+$('#resetSectionGap').onclick = () => setHomeOrder({ sectionGap: null });
 function setHomeOrder(changes) {
   orderChanges = { expo: currentId, value: { ...(orderChanges.expo === currentId ? orderChanges.value : {}), ...changes } };
   const settings = homeSettings();
@@ -2187,7 +2204,14 @@ function styleTitle(node, s) {
 
 function applySections(settings = currentExpo().settings) {
   renderQr();
+  // The same space between every two parts of Home that are shown, when one is set.
+  const gap = sectionGapOf(homeSettings());
+  $('#home').classList.toggle('secGapOn', gap !== null);
+  $('#home').style.setProperty('--sec-gap', (gap ?? 0) + 'px');
   for (const [part, selector] of Object.entries(SECTION_NODES)) styleSection(part, $(selector), sectionOf(part, settings), sectionPicture(part));
+  const shown = [...$('#home').querySelectorAll('.homeSection')].filter(n => !n.hidden && !n.classList.contains('secOff'));
+  $('#home').querySelectorAll('.secFirst').forEach(n => n.classList.remove('secFirst'));
+  shown[0]?.classList.add('secFirst');
   if (currentTab === 'sectionEdit') showSectionPreview();
 }
 
@@ -2369,7 +2393,7 @@ $('#secReset').onclick = async () => {
 $('#secBack').onclick = () => { saveSections(); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
 
 /* ---------- Import the Home layout of another expo ---------- */
-const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sections', 'qrText', 'qrCaption'];
+const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sectionGap', 'sections', 'qrText', 'qrCaption'];
 const COLOR_KEYS = ['accent', 'accent2', 'background'];
 function renderLayoutImport() {
   const others = expos().filter(e => e.id !== currentId);
