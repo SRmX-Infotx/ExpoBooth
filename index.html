@@ -48,7 +48,7 @@
             <circle cx="36.5" cy="30.5" r="8.5" fill="currentColor" stroke="none"/>
             <path d="M36.5 26v9M32 30.5h9" class="plus"/>
           </svg></span>
-          <span>New contact</span>
+          <span id="newHomeText">New contact</span>
         </button>
         <button id="loop" class="big alt">⟳ Play demo loop</button>
       </div>
@@ -271,13 +271,19 @@
       </fieldset>
       <fieldset data-for="slides"><legend>Presentations</legend>
         <label class="check"><input type="checkbox" id="secShowHeading">Show the title "Presentations"</label>
-        <label class="slider" id="secHeadingRow">Size of the title: <output></output><input id="secHeadingPx" type="range" min="12" max="120" step="2"></label>
+        <div class="depGroup" role="group" aria-label="Settings of the title">
+          <label class="slider" id="secHeadingRow">Size of the title: <output></output><input id="secHeadingPx" type="range" min="12" max="120" step="2"></label>
+        </div>
         <label class="slider">Size of each presentation: <output></output><input id="secThumbPx" type="range" min="120" max="700" step="10"></label>
         <label class="check"><input type="checkbox" id="secShowNames">Show the name of each presentation under its picture</label>
-        <label class="slider" id="secNameRow">Size of the names: <output></output><input id="secNamePx" type="range" min="10" max="80" step="1"></label>
+        <div class="depGroup" role="group" aria-label="Settings of the names">
+          <label class="slider" id="secNameRow">Size of the names: <output></output><input id="secNamePx" type="range" min="10" max="80" step="1"></label>
+        </div>
         <small>With Default the presentations share the width of the row. With a size, each presentation is that wide. The names grow with the presentations, unless they have a size of their own.</small>
       </fieldset>
-      <fieldset data-for="buttons"><legend>Order of the buttons</legend>
+      <fieldset data-for="buttons"><legend>Big buttons</legend>
+        <label class="wide">Text of the New contact button<input id="secNewText" maxlength="40" autocomplete="off" placeholder="New contact"></label>
+        <small>The icon stays. Leave it empty for the usual text, New contact.</small>
         <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>
       </fieldset>
       <fieldset id="secQrFields" hidden><legend>QR codes</legend>
@@ -297,31 +303,41 @@
       </fieldset>
       <fieldset class="secGroup"><legend>Your own text</legend>
         <label class="wide">Text<textarea id="secText" rows="2" maxlength="300" placeholder="For example: Visit us at stand B12"></textarea></label>
-        <label>Position<select id="secTextPos"><option value="above">Above the content</option><option value="below">Below the content</option><option value="tl">Over the section, top left</option><option value="tc">Over the section, top center</option><option value="tr">Over the section, top right</option><option value="ml">Over the section, middle left</option><option value="c">Over the section, center</option><option value="mr">Over the section, middle right</option><option value="bl">Over the section, bottom left</option><option value="bc">Over the section, bottom center</option><option value="br">Over the section, bottom right</option></select></label>
-        <label class="slider">Text size: <output></output><input id="secTextSize" type="range" min="12" max="120" step="2"></label>
-        <label class="check"><input type="checkbox" id="secTextBold">Bold</label>
-        <label class="check"><input type="checkbox" id="secTextShadow">Shadow behind the letters, easier to read on a picture</label>
-        <label class="check"><input type="checkbox" id="secTextColorOn">Own color for this text</label>
-        <label class="colorPick">Color<input id="secTextColor" type="color" value="#ffffff"></label>
+        <div class="depGroup" role="group" aria-label="Settings of your own text">
+          <label>Position<select id="secTextPos"><option value="above">Above the content</option><option value="below">Below the content</option><option value="tl">Over the section, top left</option><option value="tc">Over the section, top center</option><option value="tr">Over the section, top right</option><option value="ml">Over the section, middle left</option><option value="c">Over the section, center</option><option value="mr">Over the section, middle right</option><option value="bl">Over the section, bottom left</option><option value="bc">Over the section, bottom center</option><option value="br">Over the section, bottom right</option></select></label>
+          <label class="slider">Text size: <output></output><input id="secTextSize" type="range" min="12" max="120" step="2"></label>
+          <label class="check"><input type="checkbox" id="secTextBold">Bold</label>
+          <label class="check"><input type="checkbox" id="secTextShadow">Shadow behind the letters, easier to read on a picture</label>
+          <label class="check"><input type="checkbox" id="secTextColorOn">Own color for this text</label>
+          <label class="colorPick">Color<input id="secTextColor" type="color" value="#ffffff"></label>
+        </div>
       </fieldset>
       <fieldset class="secGroup"><legend>Background and colors</legend>
         <p class="pictureRow"><label class="button">Choose background picture<input id="secPicture" type="file" accept="image/*"></label>
           <button type="button" id="secRemovePicture" hidden>Remove picture</button></p>
-        <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
-        <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
-        <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
-        <label class="slider">Rounded corners of the picture: <output></output><input id="secPicRadius" type="range" min="0" max="120" step="2"></label>
+        <div class="depGroup" role="group" aria-label="Settings of the background picture">
+          <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
+          <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
+          <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+          <label class="slider">Rounded corners of the picture: <output></output><input id="secPicRadius" type="range" min="0" max="120" step="2"></label>
+        </div>
         <label class="check"><input type="checkbox" id="secColorOn">Background color</label>
-        <label class="colorPick">Color<input id="secColor" type="color" value="#e0e7ff"></label>
-        <label class="slider">Transparency of the color: <output></output><input id="secColorFade" type="range" min="0" max="90" step="5"></label>
+        <div class="depGroup" role="group" aria-label="Settings of the background color">
+          <label class="colorPick">Color<input id="secColor" type="color" value="#e0e7ff"></label>
+          <label class="slider">Transparency of the color: <output></output><input id="secColorFade" type="range" min="0" max="90" step="5"></label>
+        </div>
         <small id="secColorNote">The background color is used while the section has no background picture.</small>
         <label class="check"><input type="checkbox" id="secFgOn">Own color for the text of the section</label>
-        <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>
+        <div class="depGroup" role="group" aria-label="Color of the text">
+          <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>
+        </div>
       </fieldset>
       <fieldset class="secGroup"><legend>Border and shadow</legend>
         <label class="slider">Rounded corners: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
         <label class="slider">Border width: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
-        <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>
+        <div class="depGroup" role="group" aria-label="Settings of the border">
+          <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>
+        </div>
         <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
       </fieldset>
       <p><button type="button" id="secReset">Back to how this section looked at first</button></p>

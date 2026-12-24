@@ -2015,7 +2015,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
-  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null,
+  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null, newText: '',
   hide: false
 };
 const QR_MAX = 8;
@@ -2049,6 +2049,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames', 'showHeading']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
+  if (typeof saved.newText === 'string') s.newText = saved.newText.slice(0, 40);
   if (part === 'qr') {
     // Before version 1.18 the one QR code was set in Settings › Home page.
     const list = Array.isArray(saved.codes) ? saved.codes
@@ -2134,6 +2135,8 @@ function styleSection(part, node, s, picture) {
   if (s.pad !== null) st.padding = s.pad + 'px';
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
   if (part === 'title') styleTitle(node, s);
+  // The text of the New contact button; the icon stays.
+  if (part === 'buttons') $('#newHomeText').textContent = s.newText.trim() || 'New contact';
   if (part === 'slides') {
     node.classList.toggle('noNames', !s.showNames);
     const heading = node.querySelector('h2');
@@ -2263,7 +2266,7 @@ const SEC_FIELDS = {
   thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'],
   namePx: ['#secNamePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
-const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
+const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
 const SEC_CHECKS = { showNames: '#secShowNames', showHeading: '#secShowHeading', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn' };
@@ -2351,7 +2354,7 @@ for (const [key, [selector]] of Object.entries(SEC_FIELDS)) {
 }
 for (const [key, selector] of Object.entries(SEC_INPUTS)) {
   const input = $(selector);
-  input[input.tagName === 'TEXTAREA' ? 'oninput' : 'onchange'] = e => changeSection({ [key]: e.target.value });
+  input[input.tagName === 'TEXTAREA' || input.type === 'text' ? 'oninput' : 'onchange'] = e => changeSection({ [key]: e.target.value });
   if (input.type === 'color') input.oninput = input.onchange;
 }
 for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange = e => changeSection({ [key]: e.target.checked });

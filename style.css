@@ -358,3 +358,9 @@ body.wide main { max-width:none; }
 #sectionEditor label.slider .toDefault { min-height:0; padding:2px 10px; margin-left:8px; font-size:14px; border-radius:999px; vertical-align:middle; }
 #sectionEditor label.slider .toDefault:disabled { opacity:.35; }
 #slidesBlock.fixedThumbs #pinned { grid-template-columns:repeat(auto-fill, min(var(--slide-min), 100%)); }
+/* Settings that belong to the one above them (⚙ page of a section): a shaded, indented block with a colored edge */
+#sectionEditor .depGroup { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); column-gap:24px; align-items:end;
+  margin:-6px 0 12px 14px; padding:2px 16px 6px; border-radius:12px;
+  background:color-mix(in srgb, var(--blue) 8%, transparent); border-left:4px solid color-mix(in srgb, var(--blue) 55%, transparent); }
+#sectionEditor .depGroup:not(:has(> label:not([hidden]))) { display:none; }
+#sectionEditor .depGroup > label { margin:8px 0; }

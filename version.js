@@ -6,9 +6,21 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.20.4',
-  released: '2026-12-24T18:45:00+01:00',
+  version: '1.20.6',
+  released: '2026-12-24T19:15:00+01:00',
   notes: [
+    {
+      version: '1.20.6', date: '2026-12-24',
+      changes: [
+        'In the ⚙ page of the big buttons: the text of the New contact button can be changed; its icon stays.'
+      ]
+    },
+    {
+      version: '1.20.5', date: '2026-12-24',
+      changes: [
+        'In the ⚙ page of a section, the settings that appear when you turn something on are shown in a shaded block right under it, so it is clear what they belong to.'
+      ]
+    },
     {
       version: '1.20.4', date: '2026-12-24',
       changes: [
