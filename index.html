@@ -295,7 +295,7 @@
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
         <label class="slider" id="secTextScaleRow">Size: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
-        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. Space above and below are added inside the section, on top of its height.</small>
+        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. Space above and below are added inside the section.</small>
         <label>Position on the page<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
         <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
         <label class="slider">Space below: <output></output><input id="secGapBelow" type="range" min="0" max="120" step="4"></label>
@@ -316,6 +316,7 @@
         <p class="pictureRow"><label class="button">Choose background picture<input id="secPicture" type="file" accept="image/*"></label>
           <button type="button" id="secRemovePicture" hidden>Remove picture</button></p>
         <div class="depGroup" role="group" aria-label="Settings of the background picture">
+          <label class="check wide"><input type="checkbox" id="secPicFull">Picture covers the whole section, also the space above and below</label>
           <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
           <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
           <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>

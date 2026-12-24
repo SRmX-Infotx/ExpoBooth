@@ -364,3 +364,5 @@ body.wide main { max-width:none; }
   background:color-mix(in srgb, var(--blue) 8%, transparent); border-left:4px solid color-mix(in srgb, var(--blue) 55%, transparent); }
 #sectionEditor .depGroup:not(:has(> label:not([hidden]))) { display:none; }
 #sectionEditor .depGroup > label { margin:8px 0; }
+#sectionEditor .depGroup > .wide { grid-column:1 / -1; }
+#heroBlock { align-content:center; }
