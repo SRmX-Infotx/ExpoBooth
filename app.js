@@ -2015,7 +2015,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
-  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null,
+  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null,
   hide: false
 };
 const QR_MAX = 8;
@@ -2045,7 +2045,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   }
   if (part === 'qr' && saved.textScale === undefined) s.textScale = { small: 65, large: 140 }[settings.qrSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
-  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('headingPx', 12, 120); num('thumbPx', 120, 700); num('picRadius', 0, 120); num('border', 0, 10);
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('headingPx', 12, 120); num('thumbPx', 120, 700); num('namePx', 10, 80); num('picRadius', 0, 120); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames', 'showHeading']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
@@ -2145,6 +2145,8 @@ function styleSection(part, node, s, picture) {
       st.setProperty('--slide-min', s.thumbPx + 'px');
       st.setProperty('--slide-font', (18 * s.thumbPx / 260).toFixed(1) + 'px');
     }
+    // A size of their own for the names wins over the size that follows the presentations.
+    if (s.namePx !== null) st.setProperty('--slide-font', s.namePx + 'px');
   }
   if (s.border > 0) st.border = `${s.border}px solid ${s.borderColor}`;
   if (s.shadow) st.boxShadow = s.shadow === 'soft' ? '0 4px 16px rgba(0,0,0,.15)' : '0 10px 32px rgba(0,0,0,.35)';
@@ -2258,7 +2260,8 @@ const SEC_FIELDS = {
   picRadius: ['#secPicRadius', v => v === null ? 'Default' : v + ' px'],
   titlePx: ['#secTitlePx', v => v === null ? 'Default' : v + ' px'],
   headingPx: ['#secHeadingPx', v => v === null ? 'Default' : v + ' px'],
-  thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
+  thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'],
+  namePx: ['#secNamePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
 const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
@@ -2267,7 +2270,7 @@ const SEC_CHECKS = { showNames: '#secShowNames', showHeading: '#secShowHeading',
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
-  return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'headingPx' ? getComputedStyle(node.querySelector('h2') || node).fontSize : key === 'thumbPx' ? (getComputedStyle(node).getPropertyValue('--slide-min') || '260px') : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
+  return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'headingPx' ? getComputedStyle(node.querySelector('h2') || node).fontSize : key === 'thumbPx' ? (getComputedStyle(node).getPropertyValue('--slide-min') || '260px') : key === 'namePx' ? (getComputedStyle(node).getPropertyValue('--slide-font') || '18px') : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
 };
 
 function renderSectionEditor() {
@@ -2289,6 +2292,7 @@ function renderSectionEditor() {
   // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
   $('#secTextScale').disabled = ['header', 'footer', 'title', 'slides'].includes(part);
   $('#secHeadingRow').hidden = !s.showHeading;
+  $('#secNameRow').hidden = !s.showNames;
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
