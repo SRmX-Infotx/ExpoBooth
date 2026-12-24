@@ -270,7 +270,11 @@
         <small>The title name is the name of the expo. Middle and bottom positions need room: give the section a height, a background picture or space above or below.</small>
       </fieldset>
       <fieldset data-for="slides"><legend>Presentations</legend>
+        <label class="check"><input type="checkbox" id="secShowHeading">Show the title "Presentations"</label>
+        <label class="slider" id="secHeadingRow">Size of the title: <output></output><input id="secHeadingPx" type="range" min="12" max="120" step="2"></label>
+        <label class="slider">Size of each presentation: <output></output><input id="secThumbPx" type="range" min="120" max="700" step="10"></label>
         <label class="check"><input type="checkbox" id="secShowNames">Show the name of each presentation under its picture</label>
+        <small>With Default the presentations share the width of the row. With a size, each presentation is that wide, and its name grows with it.</small>
       </fieldset>
       <fieldset data-for="buttons"><legend>Order of the buttons</legend>
         <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>

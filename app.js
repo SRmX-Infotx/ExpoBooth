@@ -2015,7 +2015,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
-  titlePx: null, titlePos: '', showNames: true,
+  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null,
   hide: false
 };
 const QR_MAX = 8;
@@ -2037,10 +2037,16 @@ function sectionOf(part, settings = currentExpo().settings) {
   if (part === 'buttons' && saved.textScale === undefined) s.textScale = { small: 70, large: 135 }[settings.buttonSize] ?? 100;
   // Version 1.20 did the same for the presentation shortcuts and the QR codes.
   if (part === 'slides' && saved.textScale === undefined) s.textScale = { small: 70, large: 145 }[settings.slideSize] ?? 100;
+  // Since version 1.20.3 the presentation shortcuts have a size in pixels for the title and for each presentation.
+  const oldScale = Number.isFinite(Number(saved.textScale)) ? Number(saved.textScale) : s.textScale;
+  if (part === 'slides' && saved.thumbPx === undefined && oldScale !== 100) {
+    s.thumbPx = Math.round(260 * oldScale / 1000) * 10;
+    s.headingPx = Math.round(27 * oldScale / 200) * 2;
+  }
   if (part === 'qr' && saved.textScale === undefined) s.textScale = { small: 65, large: 140 }[settings.qrSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
-  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('picRadius', 0, 120); num('border', 0, 10);
-  for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('headingPx', 12, 120); num('thumbPx', 120, 700); num('picRadius', 0, 120); num('border', 0, 10);
+  for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames', 'showHeading']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
   if (part === 'qr') {
@@ -2110,13 +2116,13 @@ function styleSection(part, node, s, picture) {
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
     'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent', 'display', 'flexDirection', 'alignItems']) st[prop] = '';
   for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio']) delete node.dataset[key];
-  st.removeProperty('--ts'); st.removeProperty('--banner-h'); st.removeProperty('--banner-r');
+  for (const prop of ['--ts', '--banner-h', '--banner-r', '--slide-min', '--slide-font']) st.removeProperty(prop);
   // The rounding of the picture also rounds the header or footer picture itself.
   if (s.picRadius !== null) st.setProperty('--banner-r', s.picRadius + 'px');
   node.classList.remove('secBox');
   if (s.width < 100) { st.maxWidth = s.width + '%'; st.marginLeft = st.marginRight = 'auto'; }
   if (s.height > 0) st.setProperty('--banner-h', s.height + 'px');
-  if (s.textScale !== 100) st.setProperty('--ts', s.textScale / 100);
+  if (s.textScale !== 100 && part !== 'slides') st.setProperty('--ts', s.textScale / 100);
   // Position on the page: where the section sits, with its content and text on the same side.
   if (s.align) {
     st.textAlign = s.align;
@@ -2128,7 +2134,18 @@ function styleSection(part, node, s, picture) {
   if (s.pad !== null) st.padding = s.pad + 'px';
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
   if (part === 'title') styleTitle(node, s);
-  if (part === 'slides') node.classList.toggle('noNames', !s.showNames);
+  if (part === 'slides') {
+    node.classList.toggle('noNames', !s.showNames);
+    const heading = node.querySelector('h2');
+    heading.style.display = s.showHeading ? '' : 'none';
+    heading.style.fontSize = s.headingPx === null ? '' : s.headingPx + 'px';
+    // Each presentation: its smallest width, and its name in proportion.
+    node.classList.toggle('fixedThumbs', s.thumbPx !== null);
+    if (s.thumbPx !== null) {
+      st.setProperty('--slide-min', s.thumbPx + 'px');
+      st.setProperty('--slide-font', (18 * s.thumbPx / 260).toFixed(1) + 'px');
+    }
+  }
   if (s.border > 0) st.border = `${s.border}px solid ${s.borderColor}`;
   if (s.shadow) st.boxShadow = s.shadow === 'soft' ? '0 4px 16px rgba(0,0,0,.15)' : '0 10px 32px rgba(0,0,0,.35)';
   if (picture) {
@@ -2239,16 +2256,18 @@ const SEC_FIELDS = {
   gapBelow: ['#secGapBelow', v => v ? v + ' px' : 'None'],
   radius: ['#secRadius', v => v === null ? 'Default' : v + ' px'],
   picRadius: ['#secPicRadius', v => v === null ? 'Default' : v + ' px'],
-  titlePx: ['#secTitlePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
+  titlePx: ['#secTitlePx', v => v === null ? 'Default' : v + ' px'],
+  headingPx: ['#secHeadingPx', v => v === null ? 'Default' : v + ' px'],
+  thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
 const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
-const SEC_CHECKS = { showNames: '#secShowNames', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
+const SEC_CHECKS = { showNames: '#secShowNames', showHeading: '#secShowHeading', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn' };
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
-  return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
+  return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'headingPx' ? getComputedStyle(node.querySelector('h2') || node).fontSize : key === 'thumbPx' ? (getComputedStyle(node).getPropertyValue('--slide-min') || '260px') : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
 };
 
 function renderSectionEditor() {
@@ -2268,7 +2287,8 @@ function renderSectionEditor() {
   for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).checked = s[key];
   // Parts without text of their own only get the extra text.
   // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
-  $('#secTextScale').disabled = part === 'header' || part === 'footer' || part === 'title';
+  $('#secTextScale').disabled = ['header', 'footer', 'title', 'slides'].includes(part);
+  $('#secHeadingRow').hidden = !s.showHeading;
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;

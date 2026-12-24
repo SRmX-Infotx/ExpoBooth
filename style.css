@@ -357,3 +357,4 @@ body.wide main { max-width:none; }
 /* Default button next to each slider in the ⚙ page of a section */
 #sectionEditor label.slider .toDefault { min-height:0; padding:2px 10px; margin-left:8px; font-size:14px; border-radius:999px; vertical-align:middle; }
 #sectionEditor label.slider .toDefault:disabled { opacity:.35; }
+#slidesBlock.fixedThumbs #pinned { grid-template-columns:repeat(auto-fill, min(var(--slide-min), 100%)); }

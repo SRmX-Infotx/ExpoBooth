@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.20.2',
-  released: '2026-12-24T18:15:00+01:00',
+  version: '1.20.3',
+  released: '2026-12-24T18:30:00+01:00',
   notes: [
+    {
+      version: '1.20.3', date: '2026-12-24',
+      changes: [
+        'In the ⚙ page of the presentation shortcuts: show or hide the title "Presentations", its size in pixels, and the size of each presentation in pixels.',
+        'They replace Size in percent for this part; a size chosen before becomes the same size in pixels.'
+      ]
+    },
     {
       version: '1.20.2', date: '2026-12-24',
       changes: [
