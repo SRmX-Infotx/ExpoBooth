@@ -1980,8 +1980,9 @@ function applyHomeOrder(settings = homeSettings()) {
 
 function renderHomeOrder(settings = homeSettings()) {
   const order = homeOrder(settings);
-  $('#homeOrderList').replaceChildren(...order.map((id, i) => el('li', {},
+  $('#homeOrderList').replaceChildren(...order.map((id, i) => el('li', { className: sectionOf(id, settings).hide ? 'hiddenPart' : '' },
     el('span', { textContent: HOME_PARTS.find(p => p.id === id).label + (sectionOf(id, settings).hide ? ' (hidden)' : '') }),
+    eyeButton(id, sectionOf(id, settings).hide),
     gearButton(id, 'gearRow'),
     el('button', { type: 'button', textContent: '↑', ariaLabel: 'Move up', disabled: i === 0, onclick: () => moveHomePart(i, -1) }),
     el('button', { type: 'button', textContent: '↓', ariaLabel: 'Move down', disabled: i === order.length - 1, onclick: () => moveHomePart(i, 1) }))));
@@ -2071,6 +2072,22 @@ const sectionSizer = new ResizeObserver(entries => { for (const entry of entries
 const withAlpha = (hex, fade) => hex + Math.round((1 - fade / 100) * 255).toString(16).padStart(2, '0');
 
 const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+// Shows or hides a part of Home, from its row in Settings › Home page.
+const EYE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+function eyeButton(part, hidden) {
+  const name = SECTION_NAMES[part].toLowerCase();
+  const button = el('button', { type: 'button', className: 'eyeRow' + (hidden ? ' off' : ''),
+    title: hidden ? 'Hidden on Home: tap to show it' : 'Shown on Home: tap to hide it',
+    ariaLabel: hidden ? `Show the ${name} section on Home` : `Hide the ${name} section on Home`, ariaPressed: String(hidden) });
+  button.innerHTML = hidden ? EYE_OFF_SVG : EYE_SVG;   // fixed markup written here, never user text
+  button.onclick = () => {
+    if (!hidden && part === 'buttons'
+      && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) return;
+    changeSection({ hide: !hidden }, part);
+  };
+  return button;
+}
 function gearButton(part, className = 'secGear') {
   const button = el('button', { type: 'button', className, title: 'Change how this section looks',
     ariaLabel: `Change how the ${SECTION_NAMES[part].toLowerCase()} section looks` });
@@ -2258,14 +2275,14 @@ function renderSectionEditor() {
 }
 
 let sectionSaveTimer;
-function changeSection(changes) {
+function changeSection(changes, part = editingPart) {
   const expo = currentExpo();
   const all = { ...sectionsOf(expo.settings) };
-  all[editingPart] = { ...(all[editingPart] || {}), ...changes };
+  all[part] = { ...(all[part] || {}), ...changes };
   pendingSections = { expo: expo.id, value: all };
   applySections();
   renderHomeOrder();
-  renderSectionEditor();
+  if (currentTab === 'sectionEdit') renderSectionEditor();
   clearTimeout(sectionSaveTimer);
   sectionSaveTimer = setTimeout(saveSections, 250);
 }
