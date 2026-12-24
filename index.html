@@ -294,7 +294,7 @@
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
         <label class="slider" id="secTextScaleRow">Size of the text: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
-        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. A height makes it at least that tall.</small>
+        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. A height makes it at least that tall. Space above and below (in More) are added inside the section, on top of that height.</small>
       </fieldset>
       <fieldset><legend>Your own text</legend>
         <label class="wide">Text<textarea id="secText" rows="2" maxlength="300" placeholder="For example: Visit us at stand B12"></textarea></label>
@@ -317,12 +317,13 @@
         <small id="secColorNote">The background color is used while the section has no background picture.</small>
       </fieldset>
       <fieldset><legend>More</legend>
-        <label>Alignment<select id="secAlign"><option value="">As usual</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label>Alignment<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
         <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
         <label class="check"><input type="checkbox" id="secFgOn">Own color for all text in the section</label>
         <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>
         <label class="slider">Space inside: <output></output><input id="secPad" type="range" min="0" max="80" step="4"></label>
         <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
+        <label class="slider">Space below: <output></output><input id="secGapBelow" type="range" min="0" max="120" step="4"></label>
         <label class="slider">Rounded corners: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
         <label class="slider">Border: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
         <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>

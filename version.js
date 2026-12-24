@@ -6,9 +6,27 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.17.1',
-  released: '2026-12-24T13:15:00+01:00',
+  version: '1.17.4',
+  released: '2026-12-24T14:00:00+01:00',
   notes: [
+    {
+      version: '1.17.4', date: '2026-12-24',
+      changes: [
+        'Space above and Space below are now inside a section: the section grows by them, its background picture keeps its size, and a text over the section moves with the section.'
+      ]
+    },
+    {
+      version: '1.17.3', date: '2026-12-24',
+      changes: [
+        'New in the More settings of a section: Space below.'
+      ]
+    },
+    {
+      version: '1.17.2', date: '2026-12-24',
+      changes: [
+        'In the ⚙ page of a section, "As usual" is now called "Default": no change from the normal look of the section.'
+      ]
+    },
     {
       version: '1.17.1', date: '2026-12-24',
       changes: [
