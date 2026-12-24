@@ -107,7 +107,7 @@ html.fullScreen body > :not(#player):not(#viewer):not(#thanks):not(#attractCatch
 .homeArea .bigIcon svg { width:calc(64px * var(--s) * var(--ts, 1)); height:calc(64px * var(--s) * var(--ts, 1)); }
 .homeArea .playSign { width:calc(96px * var(--s) * var(--ts, 1)); height:calc(96px * var(--s) * var(--ts, 1)); }
 .homeArea .playSign::after { border-width:calc(20px * var(--s) * var(--ts, 1)) 0 calc(20px * var(--s) * var(--ts, 1)) calc(32px * var(--s) * var(--ts, 1)); }
-#pinned { grid-template-columns:repeat(auto-fill, minmax(min(var(--slide-min), 100%), 1fr)); }
+#pinned { grid-template-columns:repeat(auto-fill, minmax(min(calc(var(--slide-min) * var(--ts, 1)), 100%), 1fr)); }
 #pinned .thumbTitle { font-size:calc(var(--slide-font) * var(--ts, 1)); }
 .sizes .sizeRow { width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
 .segmented { display:inline-flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
@@ -174,8 +174,8 @@ input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 #qrBox[hidden] { display:none; }
 .qrItem { display:inline-flex; flex-direction:column; align-items:center; gap:8px; margin:0; padding:16px;
   background:#fff; color:#16181d; border-radius:20px; border:1px solid var(--line); }
-.qrCode, .qrCode svg { display:block; width:var(--qr); height:var(--qr); }
-.qrCaption { margin:0; max-width:var(--qr); text-align:center; font-weight:700; font-size:calc((var(--qr) / 12 + 6px) * var(--ts, 1)); }
+.qrCode, .qrCode svg { display:block; width:calc(var(--qr) * var(--ts, 1)); height:calc(var(--qr) * var(--ts, 1)); }
+.qrCaption { margin:0; max-width:calc(var(--qr) * var(--ts, 1)); text-align:center; font-weight:700; font-size:calc(var(--qr) * var(--ts, 1) / 12 + 6px); }
 .settingHelp { margin:-4px 0 6px; }
 .fieldsSummary { margin:0 0 8px; font-weight:600; }
 #exampleFields { margin-bottom:12px; }
@@ -351,3 +351,6 @@ body.wide main { max-width:none; }
 #home.secGapOn #statusBlock > :first-child { margin-top:0; }
 /* Presentation shortcuts without their names (⚙ of the presentation shortcuts) */
 #slidesBlock.noNames .thumbTitle { display:none; }
+/* Settings › Contacts: the fields of the contact form take the whole width, one under the other */
+.contactForm > label, .contactForm > small, .contactForm > p, .staffName > label { flex:1 1 100% !important; }
+.contactForm > #exampleFields { flex:none; }

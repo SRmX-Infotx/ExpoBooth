@@ -163,19 +163,20 @@
   <section id="settings" hidden>
     <h1>Settings</h1>
     <div id="settingsNav" class="chips settingsNav" role="tablist" aria-label="Settings categories">
-      <button type="button" role="tab" data-group="form">Contact form</button>
-      <button type="button" role="tab" data-group="follow">Follow-up</button>
-      <button type="button" role="tab" data-group="home">Home page</button>
-      <button type="button" role="tab" data-group="colors">Colors</button>
-      <button type="button" role="tab" data-group="display">Display</button>
+      <button type="button" role="tab" data-group="contacts">Contacts</button>
+      <button type="button" role="tab" data-group="look">Home &amp; colors</button>
       <button type="button" role="tab" data-group="device">This device</button>
     </div>
     <p id="settingsScope" class="muted">Settings of the expo <strong id="settingsFor"></strong>. Each expo has its own.</p>
     <p id="deviceScope" class="muted" hidden>These settings apply to this device, for every expo.</p>
 
-    <div class="settingsGroup" data-group="form" role="tabpanel">
-      <h2>Contact form</h2>
-      <label>Who is using this device<input data-setting="staff"></label>
+    <div class="settingsGroup" data-group="contacts" role="tabpanel">
+      <h2>Contacts</h2>
+      <fieldset class="staffName"><legend>Staff at this booth</legend>
+        <label>Your name<input data-setting="staff" autocomplete="name"></label>
+        <small>Saved with each contact as Captured by, and used as {staff} in the follow-up message.</small>
+      </fieldset>
+      <fieldset class="contactForm"><legend>Contact form</legend>
       <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
       <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
       <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
@@ -183,27 +184,18 @@
     <p id="fieldsSummary" class="fieldsSummary"></p>
     <button type="button" id="exampleFields" hidden>Add example fields</button>
       <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-    </div>
-
-    <div class="settingsGroup" data-group="follow" role="tabpanel" hidden>
-      <h2>Follow-up</h2>
-      <fieldset class="followSettings"><legend>Message for contacts</legend>
+      </fieldset>
+      <fieldset class="followSettings"><legend>Follow-up message</legend>
       <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
       <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
       <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
     </fieldset>
     </div>
 
-    <div class="settingsGroup" data-group="home" role="tabpanel" hidden>
-      <h2>Home page</h2>
-      <fieldset class="layoutImport"><legend>Import layout</legend>
-        <small>Use the Home page layout of another expo on this device, so you do not have to set it up again: the order, the sizes and the look of each section, with their own texts and background pictures.</small>
-        <label>From the expo<select id="layoutFrom"></select></label>
-        <label class="check"><input type="checkbox" id="layoutColors" checked>Also the colors of the app</label>
-        <p><button type="button" id="importLayout">Import layout</button></p>
-        <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
-      </fieldset>
-    <fieldset class="homeOrder"><legend>Order of the Home page</legend>
+    <div class="settingsGroup" data-group="look" role="tabpanel" hidden>
+      <h2>Home &amp; colors</h2>
+      <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below.</p>
+      <fieldset class="homeOrder"><legend>Order of the Home page</legend>
       <small>Move a part up or down with the arrows. The eye shows or hides a part on Home, and the ⚙ button changes how it looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
       <ol id="homeOrderList" class="orderList"></ol>
       <label class="slider">Space between sections: <output id="sectionGapOut"></output><input id="sectionGap" type="range" min="0" max="120" step="4"></label>
@@ -211,10 +203,6 @@
       <p id="homeOrderNote" class="muted" hidden>With a background picture, the title name and the big buttons stay together on the picture, in the order chosen here.</p>
       <button type="button" id="resetHomeOrder">Back to the original order</button>
     </fieldset>
-    </div>
-
-    <div class="settingsGroup" data-group="colors" role="tabpanel" hidden>
-      <h2>Colors</h2>
       <fieldset class="colors"><legend>Colors of the app</legend>
       <small>Pick a ready-made set or choose each color. The text on buttons turns white or black by itself so it stays readable.</small>
       <div id="swatches" class="swatches"></div>
@@ -224,34 +212,18 @@
         <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the device)</label></div>
       <button type="button" id="resetColors">Back to the original colors</button>
     </fieldset>
-    </div>
+      <fieldset class="layoutImport"><legend>Import layout</legend>
+        <small>Use the Home page layout of another expo on this device, so you do not have to set it up again: the order, the sizes and the look of each section, with their own texts and background pictures.</small>
+        <label>From the expo<select id="layoutFrom"></select></label>
+        <label class="check"><input type="checkbox" id="layoutColors" checked>Also the colors of the app</label>
+        <p><button type="button" id="importLayout">Import layout</button></p>
+        <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
+      </fieldset>
+        </div>
 
     <div class="settingsGroup" data-group="device" role="tabpanel" hidden>
       <h2>This device</h2>
-      <fieldset><legend>Staff PIN</legend>
-      <p class="muted">When set, the staff tabs (Contacts, Statistics, Expos, Modes and Settings) ask for the PIN. While kiosk mode and attract mode are both off, the PIN is asked once and the tabs stay open until you tap Lock now or turn a mode on. With a mode on, they lock again when you go back to Home, Videos or Presentations, or after 5 minutes without a touch.</p>
-      <button type="button" id="lockNow" hidden>🔒 Lock now</button>
-      <button type="button" id="setPin">Set PIN</button>
-      <button type="button" id="newRecovery" hidden>New recovery code</button>
-      <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
-      <p id="recoveryStatus" class="muted"></p>
-    </fieldset>
-      <p id="storage" class="muted"></p>
-      <fieldset class="about"><legend>About this app</legend>
-      <p id="versionInfo"></p>
-      <button type="button" id="checkUpdates">Check for updates</button>
-      <button type="button" id="updateNow" class="primary" hidden>Update now</button>
-      <p id="updateStatus" class="muted" aria-live="polite"></p>
-      <details id="versionHistory">
-        <summary id="versionSummary">Release notes</summary>
-        <div id="releaseNotes"></div>
-      </details>
-    </fieldset>
-    </div>
-
-    <div class="settingsGroup" data-group="display" role="tabpanel" hidden>
-      <h2>Display</h2>
-      <fieldset class="wideSettings"><legend>Wide screens</legend>
+      <fieldset class="wideSettings"><legend>Screen</legend>
         <small>On a large or wide screen, such as a TV or a monitor at the booth, the app can use the whole width and show everything larger.</small>
         <label class="check"><input type="checkbox" id="wideOn">Wide screen: use the whole width of the screen</label>
         <label>Size<select id="wideSize">
@@ -262,6 +234,25 @@
         <p id="wideStatus" class="fieldsSummary"></p>
         <small>Applies to this device only, for every expo. Videos and presentations always use the whole screen.</small>
       </fieldset>
+      <fieldset><legend>Staff PIN</legend>
+      <p class="muted">When set, the staff tabs (Contacts, Statistics, Expos, Modes and Settings) ask for the PIN. While kiosk mode and attract mode are both off, the PIN is asked once and the tabs stay open until you tap Lock now or turn a mode on. With a mode on, they lock again when you go back to Home, Videos or Presentations, or after 5 minutes without a touch.</p>
+      <button type="button" id="lockNow" hidden>🔒 Lock now</button>
+      <button type="button" id="setPin">Set PIN</button>
+      <button type="button" id="newRecovery" hidden>New recovery code</button>
+      <button type="button" id="clearPin" class="danger" hidden>Remove PIN</button>
+      <p id="recoveryStatus" class="muted"></p>
+    </fieldset>
+      <fieldset class="about"><legend>Storage and version</legend>
+      <p id="storage" class="muted"></p>
+      <p id="versionInfo"></p>
+      <button type="button" id="checkUpdates">Check for updates</button>
+      <button type="button" id="updateNow" class="primary" hidden>Update now</button>
+      <p id="updateStatus" class="muted" aria-live="polite"></p>
+      <details id="versionHistory">
+        <summary id="versionSummary">Release notes</summary>
+        <div id="releaseNotes"></div>
+      </details>
+    </fieldset>
     </div>
   </section>
 
@@ -272,6 +263,7 @@
     <div id="secPreview" class="homeArea homePreview" inert></div>
     <p id="secPreviewNote" class="muted"></p>
     <div id="sectionEditor">
+      <p class="secShowRow"><label class="check"><input type="checkbox" id="secShow">Show this section on Home</label></p>
       <fieldset data-for="title"><legend>Title name</legend>
         <label class="slider">Size of the title name: <output></output><input id="secTitlePx" type="range" min="12" max="200" step="2"></label>
         <label>Position of the title name<select id="secTitlePos"><option value="">Default: top left</option><option value="tl">Top left</option><option value="tc">Top center</option><option value="tr">Top right</option><option value="ml">Middle left</option><option value="c">Center</option><option value="mr">Middle right</option><option value="bl">Bottom left</option><option value="bc">Bottom center</option><option value="br">Bottom right</option></select></label>
@@ -284,50 +276,48 @@
         <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>
       </fieldset>
       <fieldset id="secQrFields" hidden><legend>QR codes</legend>
-        <small>Each QR code has the web address or text it opens, and a caption shown under it. Codes without a web address are not shown. Their size is set under Size, below.</small>
+        <small>Each QR code has the web address or text it opens, and a caption shown under it. Codes without a web address are not shown. Their size is set under Size, below: it makes the codes and their captions larger or smaller.</small>
         <div id="secQrList" class="wide"></div>
         <p><button type="button" id="secAddQr">＋ Add QR code</button></p>
       </fieldset>
-      <fieldset><legend>Size</legend>
-        <div id="secSizeRow" class="sizeRow wide" hidden></div>
+      <fieldset class="secGroup"><legend>Size and place</legend>
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
-        <label class="slider" id="secTextScaleRow">Size of the text: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
-        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. A height makes it at least that tall. Space above and below (in More) are added inside the section, on top of that height.</small>
+        <label class="slider" id="secTextScaleRow">Size: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
+        <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. Space above and below are added inside the section, on top of its height.</small>
+        <label>Position on the page<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
+        <label class="slider">Space below: <output></output><input id="secGapBelow" type="range" min="0" max="120" step="4"></label>
+        <label class="slider">Space inside: <output></output><input id="secPad" type="range" min="0" max="80" step="4"></label>
       </fieldset>
-      <fieldset><legend>Your own text</legend>
+      <fieldset class="secGroup"><legend>Your own text</legend>
         <label class="wide">Text<textarea id="secText" rows="2" maxlength="300" placeholder="For example: Visit us at stand B12"></textarea></label>
         <label>Position<select id="secTextPos"><option value="above">Above the content</option><option value="below">Below the content</option><option value="tl">Over the section, top left</option><option value="tc">Over the section, top center</option><option value="tr">Over the section, top right</option><option value="ml">Over the section, middle left</option><option value="c">Over the section, center</option><option value="mr">Over the section, middle right</option><option value="bl">Over the section, bottom left</option><option value="bc">Over the section, bottom center</option><option value="br">Over the section, bottom right</option></select></label>
         <label class="slider">Text size: <output></output><input id="secTextSize" type="range" min="12" max="120" step="2"></label>
-        <label class="check"><input type="checkbox" id="secTextColorOn">Own color for this text</label>
-        <label class="colorPick">Color<input id="secTextColor" type="color" value="#ffffff"></label>
         <label class="check"><input type="checkbox" id="secTextBold">Bold</label>
         <label class="check"><input type="checkbox" id="secTextShadow">Shadow behind the letters, easier to read on a picture</label>
+        <label class="check"><input type="checkbox" id="secTextColorOn">Own color for this text</label>
+        <label class="colorPick">Color<input id="secTextColor" type="color" value="#ffffff"></label>
       </fieldset>
-      <fieldset><legend>Background</legend>
+      <fieldset class="secGroup"><legend>Background and colors</legend>
         <p class="pictureRow"><label class="button">Choose background picture<input id="secPicture" type="file" accept="image/*"></label>
           <button type="button" id="secRemovePicture" hidden>Remove picture</button></p>
         <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
-        <label class="slider">Rounded corners of the picture: <output></output><input id="secPicRadius" type="range" min="0" max="120" step="2"></label>
         <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
         <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="slider">Rounded corners of the picture: <output></output><input id="secPicRadius" type="range" min="0" max="120" step="2"></label>
         <label class="check"><input type="checkbox" id="secColorOn">Background color</label>
         <label class="colorPick">Color<input id="secColor" type="color" value="#e0e7ff"></label>
         <label class="slider">Transparency of the color: <output></output><input id="secColorFade" type="range" min="0" max="90" step="5"></label>
         <small id="secColorNote">The background color is used while the section has no background picture.</small>
-      </fieldset>
-      <fieldset><legend>More</legend>
-        <label>Position on the page<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
-        <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
-        <label class="check"><input type="checkbox" id="secFgOn">Own color for all text in the section</label>
+        <label class="check"><input type="checkbox" id="secFgOn">Own color for the text of the section</label>
         <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>
-        <label class="slider">Space inside: <output></output><input id="secPad" type="range" min="0" max="80" step="4"></label>
-        <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
-        <label class="slider">Space below: <output></output><input id="secGapBelow" type="range" min="0" max="120" step="4"></label>
-        <label class="slider">Rounded corners of the section: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
-        <label class="slider">Border: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
+      </fieldset>
+      <fieldset class="secGroup"><legend>Border and shadow</legend>
+        <label class="slider">Rounded corners: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
+        <label class="slider">Border width: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
         <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>
-        <label class="check"><input type="checkbox" id="secHide">Hide this section on Home</label>
+        <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
       </fieldset>
       <p><button type="button" id="secReset">Back to how this section looked at first</button></p>
     </div>

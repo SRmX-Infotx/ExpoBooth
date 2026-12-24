@@ -6,9 +6,24 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.19.5',
-  released: '2026-12-24T17:15:00+01:00',
+  version: '1.20.1',
+  released: '2026-12-24T18:00:00+01:00',
   notes: [
+    {
+      version: '1.20.1', date: '2026-12-24',
+      changes: [
+        'The ⚙ page of a section is easier to use: Show this section on Home at the top, then the settings of that part, then Size and place, Your own text, Background and colors, and Border and shadow.',
+        'Settings that do not apply yet are left out and appear when they do, for example the picture settings once a picture is chosen.'
+      ]
+    },
+    {
+      version: '1.20.0', date: '2026-12-24',
+      changes: [
+        'Settings has three categories now: Contacts and Home & colors for the selected expo, and This device for this device only.',
+        'Contacts: your name, the contact form and the follow-up message. Home & colors: the order and spacing of Home, the colors and Import layout. This device: the screen, the staff PIN, the storage and the version.',
+        'In the ⚙ page of the presentation shortcuts and the QR codes, Small, Medium and Large are gone: Size makes the whole part larger or smaller. A size chosen before becomes the same size in percent.'
+      ]
+    },
     {
       version: '1.19.5', date: '2026-12-24',
       changes: [

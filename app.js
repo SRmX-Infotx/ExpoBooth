@@ -1895,30 +1895,12 @@ const SIZES = ['small', 'medium', 'large'];
 function applySizes(settings) {
   for (const part of SIZE_PARTS) {
     // The big buttons are sized by their text size now (see sectionOf).
-    $('#home').dataset[part.attribute] = part.attribute !== 'buttons' && SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
+    // Only the title still uses Small / Medium / Large (until its size in pixels is set); the other parts use their text size.
+    $('#home').dataset[part.attribute] = part.attribute === 'title' && SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
   }
 }
 
-// Small / Medium / Large of a part of Home, in the Size settings of its ⚙ page.
-let sizeChanges = {};   // chosen but not yet saved, so the buttons show the choice at once
-function renderSizeRow(part) {
-  const info = part === 'title' || part === 'buttons' ? null : SIZE_PARTS.find(p => p.attribute === part);
-  $('#secSizeRow').hidden = !info;
-  if (!info) return $('#secSizeRow').replaceChildren();
-  const settings = { ...currentExpo().settings, ...sizeChanges };
-  const chosen = SIZES.includes(settings[info.key]) ? settings[info.key] : 'medium';
-  $('#secSizeRow').replaceChildren(el('span', { textContent: 'Size' }),
-    el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: 'Size of the ' + info.label.toLowerCase() }, ...SIZES.map(size =>
-      el('label', {},
-        el('input', { type: 'radio', name: 'secSize', value: size, checked: size === chosen, onchange: () => {
-          sizeChanges = { ...sizeChanges, [info.key]: size };
-          applySizes({ ...currentExpo().settings, ...sizeChanges });
-          saveSetting(info.key, size);
-          if (currentTab === 'sectionEdit') showSectionPreview();
-        } }),
-        el('span', { textContent: size[0].toUpperCase() + size.slice(1) })))));
-}
-
+let sizeChanges = {};   // sizes chosen but not yet saved
 function renderSizes() {
   sizeChanges = {};
   applySizes(currentExpo().settings);
@@ -2053,6 +2035,9 @@ function sectionOf(part, settings = currentExpo().settings) {
   const num = (key, min, max) => { const v = Number(saved[key]); if (saved[key] !== null && saved[key] !== undefined && Number.isFinite(v)) s[key] = Math.min(max, Math.max(min, v)); };
   // Before version 1.19.4 the big buttons had Small, Medium and Large; now their text size makes them larger or smaller.
   if (part === 'buttons' && saved.textScale === undefined) s.textScale = { small: 70, large: 135 }[settings.buttonSize] ?? 100;
+  // Version 1.20 did the same for the presentation shortcuts and the QR codes.
+  if (part === 'slides' && saved.textScale === undefined) s.textScale = { small: 70, large: 145 }[settings.slideSize] ?? 100;
+  if (part === 'qr' && saved.textScale === undefined) s.textScale = { small: 65, large: 140 }[settings.qrSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
   num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('picRadius', 0, 120); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
@@ -2259,7 +2244,7 @@ const SEC_FIELDS = {
 const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
 const SEC_CHECKS = { showNames: '#secShowNames', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
-  fgOn: '#secFgOn', hide: '#secHide' };
+  fgOn: '#secFgOn' };
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
@@ -2272,7 +2257,6 @@ function renderSectionEditor() {
   $('#secQrFields').hidden = part !== 'qr';
   // The header and footer pictures, and the picture behind the title and buttons, are set here too.
   document.querySelectorAll('#sectionEditor fieldset[data-for]').forEach(box => { box.hidden = !box.dataset.for.split(' ').includes(part); });
-  renderSizeRow(part);
   for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
     const input = $(selector);
     const value = s[key];
@@ -2283,7 +2267,7 @@ function renderSectionEditor() {
   for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).checked = s[key];
   // Parts without text of their own only get the extra text.
   // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
-  $('#secTextScaleRow').hidden = part === 'header' || part === 'footer' || part === 'title';
+  $('#secTextScale').disabled = part === 'header' || part === 'footer' || part === 'title';
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
@@ -2299,6 +2283,14 @@ function renderSectionEditor() {
   const noText = !s.text.trim();
   for (const id of ['#secTextPos', '#secTextSize', '#secTextColorOn', '#secTextBold', '#secTextShadow']) $(id).disabled = noText;
   if (noText) $('#secTextColor').disabled = true;
+  $('#secShow').checked = !s.hide;
+  // A setting that does not apply now is left out, and shows as soon as it applies
+  // (the picture settings once there is a picture, the color once its box is ticked, and so on).
+  for (const input of $('#sectionEditor').querySelectorAll('.secGroup :is(input, select)')) {
+    const label = input.closest('label');
+    if (label && !label.classList.contains('button')) label.hidden = input.disabled;
+  }
+  $('#secColorNote').hidden = !picture;
   fitAll($('#sectionEdit'));
   showSectionPreview();
 }
@@ -2330,10 +2322,11 @@ for (const [key, selector] of Object.entries(SEC_INPUTS)) {
   input[input.tagName === 'TEXTAREA' ? 'oninput' : 'onchange'] = e => changeSection({ [key]: e.target.value });
   if (input.type === 'color') input.oninput = input.onchange;
 }
-for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange = e => {
-  if (key === 'hide' && e.target.checked && editingPart === 'buttons'
-    && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) { e.target.checked = false; return; }
-  changeSection({ [key]: e.target.checked });
+for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange = e => changeSection({ [key]: e.target.checked });
+$('#secShow').onchange = e => {
+  if (!e.target.checked && editingPart === 'buttons'
+    && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) { e.target.checked = true; return; }
+  changeSection({ hide: !e.target.checked });
 };
 // The QR codes of the QR section: one row each, rebuilt only when one is added or removed so typing keeps its place.
 function qrStatus(text) {
@@ -2545,17 +2538,20 @@ let displayTimer;
 addEventListener('resize', () => { clearTimeout(displayTimer); displayTimer = setTimeout(applyDisplay, 100); });
 applyDisplay();
 
-const SETTINGS_GROUPS = ['form', 'follow', 'home', 'colors', 'display', 'device'];
+const SETTINGS_GROUPS = ['contacts', 'look', 'device'];
+// Categories of earlier versions, so the one opened last still comes back.
+const OLD_GROUPS = { form: 'contacts', follow: 'contacts', home: 'look', colors: 'look', display: 'device' };
 function showSettingsGroup(name) {
-  if (!SETTINGS_GROUPS.includes(name)) name = 'form';
+  name = OLD_GROUPS[name] ?? name;
+  if (!SETTINGS_GROUPS.includes(name)) name = 'contacts';
   write('settingsGroup', name);   // the category opened last comes back next time
   document.querySelectorAll('.settingsGroup').forEach(group => { group.hidden = group.dataset.group !== name; });
   document.querySelectorAll('#settingsNav button').forEach(button => {
     button.setAttribute('aria-selected', String(button.dataset.group === name));
   });
-  $('#settingsScope').hidden = name === 'device' || name === 'display';
-  $('#deviceScope').hidden = name !== 'device' && name !== 'display';
-  if (name === 'display') renderDisplay();
+  $('#settingsScope').hidden = name === 'device';
+  $('#deviceScope').hidden = name !== 'device';
+  if (name === 'device') renderDisplay();
   fitAll($('#settings'));
 }
 $('#settingsNav').onclick = e => {
