@@ -6,9 +6,22 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.18.1',
-  released: '2026-12-24T15:00:00+01:00',
+  version: '1.18.3',
+  released: '2026-12-24T15:30:00+01:00',
   notes: [
+    {
+      version: '1.18.3', date: '2026-12-24',
+      changes: [
+        'The separate header, footer and background pictures are gone: each section has its own background picture in its ⚙ page.',
+        'Pictures chosen before are moved there by themselves: the header and footer pictures to their sections, and the picture behind the title and buttons to both of them.'
+      ]
+    },
+    {
+      version: '1.18.2', date: '2026-12-24',
+      changes: [
+        'Demo loop button first, New contact second is now in the ⚙ page of the big buttons.'
+      ]
+    },
     {
       version: '1.18.1', date: '2026-12-24',
       changes: [

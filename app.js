@@ -1948,7 +1948,10 @@ function homeOrder(settings) {
 
 // Moves the parts of Home into the chosen order. With a background picture, the title name and the
 // big buttons stay together inside the picture (in their chosen order), where the picture belongs.
-function applyHomeOrder(settings = currentExpo().settings) {
+// Order changes not yet saved, so every redraw shows them at once.
+let orderChanges = { expo: null, value: {} };
+const homeSettings = () => ({ ...currentExpo().settings, ...(orderChanges.expo === currentId ? orderChanges.value : {}) });
+function applyHomeOrder(settings = homeSettings()) {
   const home = $('#home'), backdrop = $('#backdrop'), end = $('#statusBlock');
   const parts = { header: $('#headerBlock'), title: $('#titleBlock'), buttons: $('#heroBlock'), slides: $('#slidesBlock'),
     qr: $('#qrBox'), footer: $('#homeFooter') };
@@ -1975,7 +1978,7 @@ function applyHomeOrder(settings = currentExpo().settings) {
   applySections(settings);
 }
 
-function renderHomeOrder(settings = currentExpo().settings) {
+function renderHomeOrder(settings = homeSettings()) {
   const order = homeOrder(settings);
   $('#homeOrderList').replaceChildren(...order.map((id, i) => el('li', {},
     el('span', { textContent: HOME_PARTS.find(p => p.id === id).label + (sectionOf(id, settings).hide ? ' (hidden)' : '') }),
@@ -1986,17 +1989,18 @@ function renderHomeOrder(settings = currentExpo().settings) {
   applyHomeOrder(settings);
 }
 function setHomeOrder(changes) {
-  const settings = { ...currentExpo().settings, ...changes };
+  orderChanges = { expo: currentId, value: { ...(orderChanges.expo === currentId ? orderChanges.value : {}), ...changes } };
+  const settings = homeSettings();
   renderHomeOrder(settings);
   for (const [key, value] of Object.entries(changes)) saveSetting(key, value);
 }
 function moveHomePart(index, step) {
-  const order = homeOrder(currentExpo().settings);
+  const order = homeOrder(homeSettings());
   [order[index], order[index + step]] = [order[index + step], order[index]];
   setHomeOrder({ homeOrder: order });
 }
 $('#loopFirst').onchange = e => setHomeOrder({ loopFirst: e.target.checked });
-$('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.homeOrder], loopFirst: false });
+$('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.homeOrder] });
 
 /* ---------- How each section of Home looks (⚙ button on each part) ---------- */
 const SECTION_NODES = { header: '#headerBlock', title: '#titleBlock', buttons: '#heroBlock', slides: '#slidesBlock',
@@ -2142,7 +2146,7 @@ function styleSection(part, node, s, picture) {
   }
   node.append(gearButton(part));
   // The header and footer show up only when they have something to show.
-  const empty = (part === 'header' || part === 'footer') && $(part === 'header' ? '#headerImage' : '#footerImage').hidden
+  const empty = (part === 'header' || part === 'footer')
     && !picture && !s.text.trim() && !s.colorOn;
   node.classList.toggle('secOff', s.hide || empty);
   node.classList.toggle('secEmpty', empty);
@@ -2175,10 +2179,8 @@ function showSectionPreview() {
   copy.querySelectorAll('video').forEach(v => v.pause());
   const note = $('#secPreviewNote');
   if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
-  else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: choose its picture below, or add a text, a background picture or a color.`;
+  else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: add a background picture, a text or a color.`;
   else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address below to show this section on Home.';
-  else if ((editingPart === 'title' || editingPart === 'buttons') && $('#backdrop').classList.contains('has-picture'))
-    note.textContent = 'Preview. The picture behind the title name and the big buttons shows on Home, not here.';
   else note.textContent = 'Preview';
 }
 
@@ -2206,7 +2208,7 @@ function renderSectionEditor() {
   $('#secEditTitle').textContent = `⚙ ${SECTION_NAMES[part]}`;
   $('#secQrFields').hidden = part !== 'qr';
   // The header and footer pictures, and the picture behind the title and buttons, are set here too.
-  document.querySelectorAll('#sectionEditor fieldset.picture').forEach(box => { box.hidden = !box.dataset.for.split(' ').includes(part); });
+  document.querySelectorAll('#sectionEditor fieldset[data-for]').forEach(box => { box.hidden = !box.dataset.for.split(' ').includes(part); });
   renderSizeRow(part);
   for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
     const input = $(selector);
@@ -2222,7 +2224,7 @@ function renderSectionEditor() {
   if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
   // Rounding a picture needs a background picture, or the header or footer picture.
-  $('#secPicRadius').disabled = !picture && !(['header', 'footer'].includes(part) && !$(part === 'header' ? '#headerImage' : '#footerImage').hidden);
+  $('#secPicRadius').disabled = !picture;
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
   $('#secColor').disabled = $('#secColorFade').disabled = !!picture || !s.colorOn;
   $('#secColorNote').textContent = picture ? 'The section has a background picture, so the background color is not used. Remove the picture to use a color.'
@@ -2325,6 +2327,8 @@ $('#secReset').onclick = async () => {
   if (sectionPicture(editingPart)) {
     try { await setPicture(currentId, sectionSlot(editingPart)); } catch (error) { showError('Could not remove the picture: ' + error.message); }
   }
+  // The buttons go back to New contact first.
+  if (editingPart === 'buttons') setHomeOrder({ loopFirst: false });
   applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
 };
 $('#secBack').onclick = () => { saveSections(); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
@@ -2336,12 +2340,12 @@ function renderLayoutImport() {
   const others = expos().filter(e => e.id !== currentId);
   $('#layoutFrom').replaceChildren(...others.map(e => el('option', { value: e.id, textContent: e.name })));
   $('#layoutNone').hidden = others.length > 0;
-  for (const id of ['#layoutFrom', '#layoutColors', '#layoutPictures', '#importLayout']) $(id).disabled = !others.length;
+  for (const id of ['#layoutFrom', '#layoutColors', '#importLayout']) $(id).disabled = !others.length;
 }
 $('#importLayout').onclick = async () => {
   const source = findExpo($('#layoutFrom').value), target = currentExpo();
   if (!source) return;
-  const colors = $('#layoutColors').checked, pictures = $('#layoutPictures').checked;
+  const colors = $('#layoutColors').checked, pictures = false;   // the pictures of the sections always come along
   if (!confirm(`Use the Home page layout of "${source.name}" in "${target.name}"?\n\nThe current layout of "${target.name}" is replaced. Contacts, videos and presentations do not change.`)) return;
   saveSections();
   const keys = [...LAYOUT_KEYS, ...(colors ? COLOR_KEYS : []), ...(pictures ? SLOTS.map(slot => slot + 'Fade') : [])];
@@ -2359,6 +2363,7 @@ $('#importLayout').onclick = async () => {
       return { deletes };
     });
     pendingSections = null;
+    orderChanges = { expo: null, value: {} };
     renderAll();
     toast(`✓ Layout of "${source.name}" imported`);
   } catch (error) { showError('The layout could not be imported: ' + error.message); }
@@ -2500,6 +2505,40 @@ $('#exampleFields').onclick = () => {
   box.dispatchEvent(new Event('input', { bubbles: true }));
   box.focus();
 };
+
+// Before version 1.18.3 the header, footer and background pictures had their own settings.
+// They become the background pictures of their sections, so nothing is lost and each is changed in its ⚙.
+async function movePicturesIntoSections() {
+  const old = expos().filter(e => SLOTS.some(slot => e.pictures[slot]));
+  if (!old.length) return;
+  // Height of the title and the buttons now, so a picture that was behind both keeps about the same space.
+  const tall = (selector, fallback) => Math.round($(selector).offsetHeight) || fallback;
+  const titleHeight = tall('#titleBlock', 120) + 40, buttonsHeight = tall('#heroBlock', 180) + 40;
+  for (const expo of old) {
+    try {
+      await updateExpo(expo.id, e => {
+        const sections = { ...(e.settings.sections || {}) };
+        const fade = slot => Number(e.settings[slot + 'Fade'] ?? DEFAULTS[slot + 'Fade']) || 0;
+        const give = (part, id, look) => {
+          if (e.pictures[sectionSlot(part)]) return;   // the section already has a picture of its own
+          e.pictures[sectionSlot(part)] = id;
+          sections[part] = { ...look, ...(sections[part] || {}) };
+        };
+        for (const slot of ['header', 'footer']) {
+          if (e.pictures[slot]) give(slot, e.pictures[slot], { fade: fade(slot), fit: 'contain', picRadius: 16 });
+        }
+        if (e.pictures.background) {
+          const look = { fade: fade('background'), fit: 'cover', radius: 24, pad: 20 };
+          give('title', e.pictures.background, { ...look, height: titleHeight });
+          give('buttons', e.pictures.background, { ...look, height: buttonsHeight });
+        }
+        for (const slot of SLOTS) delete e.pictures[slot];
+        e.settings.sections = sections;
+      });
+    } catch (error) { console.warn('A picture could not be moved into its section', error); }
+  }
+  renderAll();
+}
 
 // Turns the data of earlier versions into expos. Nothing is deleted.
 async function createFirstExpos() {
@@ -2679,6 +2718,7 @@ async function start() {
     if (!expos().length) await createFirstExpos();
     pruneThumbs();
     selectExpo(read('expo', ''));
+    await movePicturesIntoSections();
     $('main').inert = false;
     document.body.dataset.ready = 'yes';
   } catch (error) {
