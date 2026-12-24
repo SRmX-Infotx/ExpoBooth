@@ -669,7 +669,8 @@ function renderFiles() {
       image.hidden = false;
       box.classList.add('loaded');
     }).catch(() => { /* the placeholder stays */ });
-    return el('div', { className: 'card' }, el('button', { className: 'tile preview', onclick: () => openSlides(file) },
+    // The name stays the button's label for screen readers, also when it is hidden on the card.
+    return el('div', { className: 'card' }, el('button', { className: 'tile preview', ariaLabel: title(file), onclick: () => openSlides(file) },
       box, el('span', { className: 'thumbTitle', textContent: title(file) })));
   }));
   if (!pinned.length) $('#pinned').append(el('button', {
@@ -2032,7 +2033,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
-  titlePx: null, titlePos: '',
+  titlePx: null, titlePos: '', showNames: true,
   hide: false
 };
 const QR_MAX = 8;
@@ -2054,7 +2055,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   if (part === 'buttons' && saved.textScale === undefined) s.textScale = { small: 70, large: 135 }[settings.buttonSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
   num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('picRadius', 0, 120); num('border', 0, 10);
-  for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
+  for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
   if (part === 'qr') {
@@ -2142,6 +2143,7 @@ function styleSection(part, node, s, picture) {
   if (s.pad !== null) st.padding = s.pad + 'px';
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
   if (part === 'title') styleTitle(node, s);
+  if (part === 'slides') node.classList.toggle('noNames', !s.showNames);
   if (s.border > 0) st.border = `${s.border}px solid ${s.borderColor}`;
   if (s.shadow) st.boxShadow = s.shadow === 'soft' ? '0 4px 16px rgba(0,0,0,.15)' : '0 10px 32px rgba(0,0,0,.35)';
   if (picture) {
@@ -2256,7 +2258,7 @@ const SEC_FIELDS = {
 };
 const SEC_INPUTS = { titlePos: '#secTitlePos', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
-const SEC_CHECKS = { textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
+const SEC_CHECKS = { showNames: '#secShowNames', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn', hide: '#secHide' };
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {

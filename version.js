@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.19.4',
-  released: '2026-12-24T17:00:00+01:00',
+  version: '1.19.5',
+  released: '2026-12-24T17:15:00+01:00',
   notes: [
+    {
+      version: '1.19.5', date: '2026-12-24',
+      changes: [
+        'The ⚙ buttons of Home no longer show on top of the menu bar when the page scrolls.',
+        'New in the ⚙ page of the presentation shortcuts: show or hide the name of each presentation under its picture.'
+      ]
+    },
     {
       version: '1.19.4', date: '2026-12-24',
       changes: [

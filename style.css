@@ -4,7 +4,7 @@
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font:18px/1.4 -apple-system, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
-nav { position:sticky; top:0; z-index:2; display:flex; gap:4px; justify-content:center; flex-wrap:wrap; padding:calc(8px + env(safe-area-inset-top)) 8px 8px; background:var(--card); border-bottom:1px solid var(--line); }
+nav { position:sticky; top:0; z-index:6; display:flex; gap:4px; justify-content:center; flex-wrap:wrap; padding:calc(8px + env(safe-area-inset-top)) 8px 8px; background:var(--card); border-bottom:1px solid var(--line); }
 main { max-width:1100px; margin:auto; padding:16px 20px calc(40px + env(safe-area-inset-bottom)); }
 header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
 button, .button { font:inherit; min-height:48px; padding:10px 18px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--text); cursor:pointer; touch-action:manipulation; }
@@ -349,3 +349,5 @@ body.wide main { max-width:none; }
 #home.secGapOn .homeSection > :first-child:not(.secBg, .secGear) { margin-top:0; }
 #home.secGapOn .homeSection > :last-child:not(.secBg, .secGear), #home.secGapOn .homeSection > :nth-last-child(2):has(+ .secGear) { margin-bottom:0; }
 #home.secGapOn #statusBlock > :first-child { margin-top:0; }
+/* Presentation shortcuts without their names (⚙ of the presentation shortcuts) */
+#slidesBlock.noNames .thumbTitle { display:none; }
