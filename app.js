@@ -2029,6 +2029,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   return s;
 }
 const sectionPicture = (part, expo = currentExpo()) => files.find(f => f.id === expo.pictures[sectionSlot(part)]);
+const pictureRatios = new Map();   // file id → width / height of the picture
 const withAlpha = (hex, fade) => hex + Math.round((1 - fade / 100) * 255).toString(16).padStart(2, '0');
 
 const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
@@ -2046,7 +2047,7 @@ function styleSection(part, node, s, picture) {
   node.querySelectorAll(':scope > .secBg, :scope > .secText, :scope > .secGear').forEach(n => n.remove());
   const st = node.style;
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding', 'marginTop',
-    'borderRadius', 'border', 'boxShadow', 'backgroundColor']) st[prop] = '';
+    'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'aspectRatio']) st[prop] = '';
   st.removeProperty('--ts'); st.removeProperty('--banner-h');
   node.classList.remove('secBox');
   if (s.width < 100) { st.maxWidth = s.width + '%'; st.marginLeft = st.marginRight = 'auto'; }
@@ -2064,6 +2065,17 @@ function styleSection(part, node, s, picture) {
     const image = el('img', { className: 'secBg', alt: '', src: urlFor(picture) });
     image.style.objectFit = s.fit; image.style.objectPosition = s.bgPos; image.style.opacity = 1 - s.fade / 100;
     node.prepend(image);
+    // With an automatic height the section takes the height of its picture; content taller than that still fits.
+    if (!s.height) {
+      const fit = ratio => { st.aspectRatio = ratio; };
+      if (pictureRatios.has(picture.id)) fit(pictureRatios.get(picture.id));
+      else image.addEventListener('load', () => {
+        if (!image.naturalWidth || !image.naturalHeight) return;
+        pictureRatios.set(picture.id, `${image.naturalWidth} / ${image.naturalHeight}`);
+        if (image.isConnected && node.contains(image)) fit(pictureRatios.get(picture.id));
+        if (currentTab === 'sectionEdit') showSectionPreview();
+      }, { once: true });
+    }
   } else if (s.colorOn) {
     st.backgroundColor = withAlpha(s.color, s.colorFade);
   }
@@ -2150,6 +2162,7 @@ function renderSectionEditor() {
   // Parts without text of their own only get the extra text.
   $('#secTextScaleRow').hidden = part === 'header' || part === 'footer';
   $('#secRemovePicture').hidden = !picture;
+  if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
   $('#secColor').disabled = $('#secColorFade').disabled = !!picture || !s.colorOn;
