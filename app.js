@@ -1824,6 +1824,7 @@ function renderPictures() {
     if (slot === 'background') $('#backdrop').classList.toggle('has-picture', !!file);
   }
   applyHomeOrder();
+  if (currentTab === 'sectionEdit') renderSectionEditor();
 }
 
 // Replaces or removes a picture; the old one is deleted only if no expo uses it.
@@ -1875,6 +1876,7 @@ for (const box of pictureBoxes) {
   box.querySelector('[type=range]').oninput = e => {
     showFade(box, Number(e.target.value));
     saveSetting(slot + 'Fade', Number(e.target.value));
+    if (currentTab === 'sectionEdit') showSectionPreview();
   };
 }
 
@@ -1893,34 +1895,39 @@ function applySizes(settings) {
   }
 }
 
-// One row of Small / Medium / Large per part of Home.
-$('#sizeControls').replaceChildren(...SIZE_PARTS.map(part => el('div', { className: 'sizeRow' },
-  el('span', { textContent: part.label }),
-  el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: part.label }, ...SIZES.map(size =>
-    el('label', {},
-      el('input', { type: 'radio', name: part.key, value: size, onchange: () => {
-        applySizes({ ...currentExpo().settings, [part.key]: size });
-        saveSetting(part.key, size);
-      } }),
-      el('span', { textContent: size[0].toUpperCase() + size.slice(1) })))))));
+// Small / Medium / Large of a part of Home, in the Size settings of its ⚙ page.
+let sizeChanges = {};   // chosen but not yet saved, so the buttons show the choice at once
+function renderSizeRow(part) {
+  const info = SIZE_PARTS.find(p => p.attribute === part);
+  $('#secSizeRow').hidden = !info;
+  if (!info) return $('#secSizeRow').replaceChildren();
+  const settings = { ...currentExpo().settings, ...sizeChanges };
+  const chosen = SIZES.includes(settings[info.key]) ? settings[info.key] : 'medium';
+  $('#secSizeRow').replaceChildren(el('span', { textContent: 'Size' }),
+    el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: 'Size of the ' + info.label.toLowerCase() }, ...SIZES.map(size =>
+      el('label', {},
+        el('input', { type: 'radio', name: 'secSize', value: size, checked: size === chosen, onchange: () => {
+          sizeChanges = { ...sizeChanges, [info.key]: size };
+          applySizes({ ...currentExpo().settings, ...sizeChanges });
+          saveSetting(info.key, size);
+          if (currentTab === 'sectionEdit') showSectionPreview();
+        } }),
+        el('span', { textContent: size[0].toUpperCase() + size.slice(1) })))));
+}
 
 function renderSizes() {
-  const settings = currentExpo().settings;
-  applySizes(settings);
-  for (const part of SIZE_PARTS) {
-    const chosen = SIZES.includes(settings[part.key]) ? settings[part.key] : 'medium';
-    $(`#sizeControls input[name=${part.key}][value=${chosen}]`).checked = true;
-  }
+  sizeChanges = {};
+  applySizes(currentExpo().settings);
 }
 
 /* ---------- Order of the Home page ---------- */
 const HOME_PARTS = [
-  { id: 'header', label: 'Header picture' },
+  { id: 'header', label: 'Header' },
   { id: 'title', label: 'Title name' },
   { id: 'buttons', label: 'New contact and demo loop buttons' },
   { id: 'slides', label: 'Presentation shortcuts' },
-  { id: 'qr', label: 'QR code' },
-  { id: 'footer', label: 'Footer picture' }
+  { id: 'qr', label: 'QR codes' },
+  { id: 'footer', label: 'Footer' }
 ];
 // A saved order with missing or unknown parts is completed, so every part is always shown once.
 function homeOrder(settings) {
@@ -2168,8 +2175,10 @@ function showSectionPreview() {
   copy.querySelectorAll('video').forEach(v => v.pause());
   const note = $('#secPreviewNote');
   if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
-  else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: choose its picture in Settings › Home page, or add a text, a background picture or a color here.`;
+  else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: choose its picture below, or add a text, a background picture or a color.`;
   else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address below to show this section on Home.';
+  else if ((editingPart === 'title' || editingPart === 'buttons') && $('#backdrop').classList.contains('has-picture'))
+    note.textContent = 'Preview. The picture behind the title name and the big buttons shows on Home, not here.';
   else note.textContent = 'Preview';
 }
 
@@ -2196,6 +2205,9 @@ function renderSectionEditor() {
   const part = editingPart, s = sectionOf(part), picture = sectionPicture(part), node = $(SECTION_NODES[part]);
   $('#secEditTitle').textContent = `⚙ ${SECTION_NAMES[part]}`;
   $('#secQrFields').hidden = part !== 'qr';
+  // The header and footer pictures, and the picture behind the title and buttons, are set here too.
+  document.querySelectorAll('#sectionEditor fieldset.picture').forEach(box => { box.hidden = !box.dataset.for.split(' ').includes(part); });
+  renderSizeRow(part);
   for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
     const input = $(selector);
     const value = s[key];

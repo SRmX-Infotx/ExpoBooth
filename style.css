@@ -328,3 +328,6 @@ body.canEdit .homeArea:not(.homePreview) .secGear { display:flex; }
 .qrRow .qrStatus { grid-column:1 / -1; margin:2px 0 0; }
 .qrRow button { margin-bottom:10px; }
 @media (max-width:640px) { .qrRow { grid-template-columns:1fr; } }
+#sectionEditor fieldset.picture img { grid-column:1 / -1; max-height:160px; width:auto; max-width:100%; justify-self:start; border-radius:8px; }
+#sectionEditor fieldset.picture .slider, #sectionEditor fieldset.picture small { grid-column:1 / -1; }
+#secSizeRow { display:flex; align-items:center; gap:16px; margin:10px 0; }

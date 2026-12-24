@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.18.0',
-  released: '2026-12-24T14:45:00+01:00',
+  version: '1.18.1',
+  released: '2026-12-24T15:00:00+01:00',
   notes: [
+    {
+      version: '1.18.1', date: '2026-12-24',
+      changes: [
+        'Settings › Home page now only has Import layout and the order of Home. The rest is in the ⚙ page of each section:',
+        'the header and footer pictures in the ⚙ of the header and the footer, the picture behind the title and buttons in the ⚙ of either, and Small, Medium or Large under Size.'
+      ]
+    },
     {
       version: '1.18.0', date: '2026-12-24',
       changes: [

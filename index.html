@@ -203,33 +203,8 @@
         <p><button type="button" id="importLayout">Import layout</button></p>
         <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
       </fieldset>
-      <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the header picture" hidden>
-      <small>Shown above the event name. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="background"><legend>Home background picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>60%</output><input type="range" min="0" max="90" step="5" value="60"></label>
-      <img alt="Preview of the background picture" hidden>
-      <small>Shown behind the event name and the two big buttons. The edges may be cropped to fill the space. Raise the transparency if the name is hard to read.</small>
-    </fieldset>
-    <fieldset class="picture" data-picture="footer"><legend>Home footer picture</legend>
-      <label class="button">Choose picture<input type="file" accept="image/*"></label>
-      <button type="button" class="remove" hidden>Remove picture</button>
-      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
-      <img alt="Preview of the footer picture" hidden>
-      <small>Shown at the bottom of Home. A wide image works best, for example 2000 × 400 pixels.</small>
-    </fieldset>
-      <fieldset class="sizes"><legend>Home page sizes</legend>
-      <small>Make the parts of Home smaller or larger, for example larger on a big screen at the booth.</small>
-      <div id="sizeControls"></div>
-    </fieldset>
     <fieldset class="homeOrder"><legend>Order of the Home page</legend>
-      <small>Move a part up or down with the arrows. The ⚙ button changes how a part looks, the same as the ⚙ on Home. The header and footer pictures appear only when one is chosen above. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
+      <small>Move a part up or down with the arrows. The ⚙ button changes how a part looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
       <ol id="homeOrderList" class="orderList"></ol>
       <label class="check"><input type="checkbox" id="loopFirst">Demo loop button first, New contact second</label>
       <p id="homeOrderNote" class="muted" hidden>With a background picture, the title name and the big buttons stay together on the picture, in the order chosen here.</p>
@@ -281,12 +256,34 @@
     <div id="secPreview" class="homeArea homePreview" inert></div>
     <p id="secPreviewNote" class="muted"></p>
     <div id="sectionEditor">
+      <fieldset class="picture" data-picture="header" data-for="header"><legend>Header picture</legend>
+      <label class="button">Choose picture<input type="file" accept="image/*"></label>
+      <button type="button" class="remove" hidden>Remove picture</button>
+      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
+      <img alt="Preview of the header picture" hidden>
+      <small>The main picture of the header. A wide image works best, for example 2000 × 400 pixels.</small>
+    </fieldset>
+      <fieldset class="picture" data-picture="background" data-for="title buttons"><legend>Picture behind the title name and the big buttons</legend>
+      <label class="button">Choose picture<input type="file" accept="image/*"></label>
+      <button type="button" class="remove" hidden>Remove picture</button>
+      <label class="slider">Transparency: <output>60%</output><input type="range" min="0" max="90" step="5" value="60"></label>
+      <img alt="Preview of the background picture" hidden>
+      <small>Shown behind the event name and the two big buttons. The edges may be cropped to fill the space. Raise the transparency if the name is hard to read. This picture is shared by the title name and the big buttons; each section can also have its own background picture further down.</small>
+    </fieldset>
+      <fieldset class="picture" data-picture="footer" data-for="footer"><legend>Footer picture</legend>
+      <label class="button">Choose picture<input type="file" accept="image/*"></label>
+      <button type="button" class="remove" hidden>Remove picture</button>
+      <label class="slider">Transparency: <output>0%</output><input type="range" min="0" max="90" step="5" value="0"></label>
+      <img alt="Preview of the footer picture" hidden>
+      <small>The main picture of the footer. A wide image works best, for example 2000 × 400 pixels.</small>
+    </fieldset>
       <fieldset id="secQrFields" hidden><legend>QR codes</legend>
-        <small>Each QR code has the web address or text it opens, and a caption shown under it. Codes without a web address are not shown. Their size is under Settings › Home page › Home page sizes.</small>
+        <small>Each QR code has the web address or text it opens, and a caption shown under it. Codes without a web address are not shown. Their size is set under Size, below.</small>
         <div id="secQrList" class="wide"></div>
         <p><button type="button" id="secAddQr">＋ Add QR code</button></p>
       </fieldset>
       <fieldset><legend>Size</legend>
+        <div id="secSizeRow" class="sizeRow wide" hidden></div>
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
         <label class="slider" id="secTextScaleRow">Size of the text: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
