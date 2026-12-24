@@ -309,6 +309,7 @@
         <p class="pictureRow"><label class="button">Choose background picture<input id="secPicture" type="file" accept="image/*"></label>
           <button type="button" id="secRemovePicture" hidden>Remove picture</button></p>
         <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
+        <label class="slider">Rounded corners of the picture: <output></output><input id="secPicRadius" type="range" min="0" max="120" step="2"></label>
         <label>Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
         <label>Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
         <label class="check"><input type="checkbox" id="secColorOn">Background color</label>
@@ -324,7 +325,7 @@
         <label class="slider">Space inside: <output></output><input id="secPad" type="range" min="0" max="80" step="4"></label>
         <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>
         <label class="slider">Space below: <output></output><input id="secGapBelow" type="range" min="0" max="120" step="4"></label>
-        <label class="slider">Rounded corners: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
+        <label class="slider">Rounded corners of the section: <output></output><input id="secRadius" type="range" min="0" max="48" step="2"></label>
         <label class="slider">Border: <output></output><input id="secBorder" type="range" min="0" max="10" step="1"></label>
         <label class="colorPick">Border color<input id="secBorderColor" type="color" value="#1d4ed8"></label>
         <label class="check"><input type="checkbox" id="secHide">Hide this section on Home</label>

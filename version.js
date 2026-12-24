@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.17.4',
-  released: '2026-12-24T14:00:00+01:00',
+  version: '1.17.5',
+  released: '2026-12-24T14:15:00+01:00',
   notes: [
+    {
+      version: '1.17.5', date: '2026-12-24',
+      changes: [
+        'New in the ⚙ page of a section: Rounded corners of the picture, apart from Rounded corners of the section. It also rounds the header and footer pictures.'
+      ]
+    },
     {
       version: '1.17.4', date: '2026-12-24',
       changes: [

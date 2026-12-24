@@ -1999,7 +1999,7 @@ const SECTION_DEFAULTS = {
   width: 100, height: 0, textScale: 100,
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
-  align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, border: 0, borderColor: '#1d4ed8',
+  align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
   hide: false
 };
 const TEXT_POSITIONS = ['above', 'below', 'tl', 'tc', 'tr', 'ml', 'c', 'mr', 'bl', 'bc', 'br'];
@@ -2017,7 +2017,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   const saved = sectionsOf(settings)[part] || {}, s = { ...SECTION_DEFAULTS };
   const num = (key, min, max) => { const v = Number(saved[key]); if (saved[key] !== null && saved[key] !== undefined && Number.isFinite(v)) s[key] = Math.min(max, Math.max(min, v)); };
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
-  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('border', 0, 10);
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('picRadius', 0, 120); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
@@ -2064,7 +2064,9 @@ function styleSection(part, node, s, picture) {
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
     'borderRadius', 'border', 'boxShadow', 'backgroundColor']) st[prop] = '';
   for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio']) delete node.dataset[key];
-  st.removeProperty('--ts'); st.removeProperty('--banner-h');
+  st.removeProperty('--ts'); st.removeProperty('--banner-h'); st.removeProperty('--banner-r');
+  // The rounding of the picture also rounds the header or footer picture itself.
+  if (s.picRadius !== null) st.setProperty('--banner-r', s.picRadius + 'px');
   node.classList.remove('secBox');
   if (s.width < 100) { st.maxWidth = s.width + '%'; st.marginLeft = st.marginRight = 'auto'; }
   if (s.height > 0) st.setProperty('--banner-h', s.height + 'px');
@@ -2079,6 +2081,7 @@ function styleSection(part, node, s, picture) {
     node.classList.add('secBox');
     const image = el('img', { className: 'secBg', alt: '', src: urlFor(picture) });
     image.style.objectFit = s.fit; image.style.objectPosition = s.bgPos; image.style.opacity = 1 - s.fade / 100;
+    if (s.picRadius !== null) image.style.borderRadius = s.picRadius + 'px';
     node.prepend(image);
     // With an automatic height the section takes the height of its picture; content taller than that still fits.
     if (pictureRatios.has(picture.id)) node.dataset.secRatio = pictureRatios.get(picture.id);
@@ -2159,7 +2162,8 @@ const SEC_FIELDS = {
   fade: ['#secFade', v => v + '%'], colorFade: ['#secColorFade', v => v + '%'],
   pad: ['#secPad', v => v === null ? 'Default' : v + ' px'], gap: ['#secGap', v => v ? v + ' px' : 'None'],
   gapBelow: ['#secGapBelow', v => v ? v + ' px' : 'None'],
-  radius: ['#secRadius', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
+  radius: ['#secRadius', v => v === null ? 'Default' : v + ' px'],
+  picRadius: ['#secPicRadius', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
 const SEC_INPUTS = { text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
@@ -2168,7 +2172,7 @@ const SEC_CHECKS = { textColorOn: '#secTextColorOn', textBold: '#secTextBold', t
 // Starting point of a slider set to "default": what the section has now.
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
-  return Math.round(parseFloat(key === 'pad' ? cs.paddingLeft : cs.borderTopLeftRadius) || 0);
+  return Math.round(parseFloat(key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
 };
 
 function renderSectionEditor() {
@@ -2187,6 +2191,8 @@ function renderSectionEditor() {
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').previousElementSibling.textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos']) $(id).disabled = !picture;
+  // Rounding a picture needs a background picture, or the header or footer picture.
+  $('#secPicRadius').disabled = !picture && !(['header', 'footer'].includes(part) && !$(part === 'header' ? '#headerImage' : '#footerImage').hidden);
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
   $('#secColor').disabled = $('#secColorFade').disabled = !!picture || !s.colorOn;
   $('#secColorNote').textContent = picture ? 'The section has a background picture, so the background color is not used. Remove the picture to use a color.'
