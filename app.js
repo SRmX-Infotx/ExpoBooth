@@ -281,7 +281,7 @@ function showTab(name) {
   currentTab = name;
   applyKiosk();
   if (name === 'modes') renderModes();
-  if (name === 'sectionEdit') renderSectionEditor(); else $('#secPreview').replaceChildren();
+  if (name === 'sectionEdit') { renderQrRows(); renderSectionEditor(); } else $('#secPreview').replaceChildren();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== name; });
   document.querySelectorAll('#tabs button').forEach(b =>
     b.toggleAttribute('aria-current', b.dataset.tab === name));
@@ -547,7 +547,6 @@ function renderAll() {
   renderContacts();
   renderPictures();
   renderSettings();
-  renderQr();
 }
 $('#expoSelect').onchange = e => selectExpo(e.target.value);
 
@@ -1606,27 +1605,30 @@ $('#mailFollow').onclick = () => {
   followSentTo(followContact);
 };
 
-/* ---------- QR code on Home ---------- */
-let qrShown = '';
-function renderQr(changes = {}) {
-  const text = (changes.qrText ?? setting('qrText')).trim();
-  const caption = (changes.qrCaption ?? setting('qrCaption')).trim();
-  $('#qrBox').hidden = !text;
-  $('#qrCaptionText').textContent = caption;
-  $('#qrCaptionText').hidden = !caption;
-  if (!text) { qrShown = ''; $('#qrCode').replaceChildren(); $('#qrPreview').textContent = ''; return; }
-  if (text === qrShown) return;
-  try {
-    $('#qrCode').innerHTML = qrSvg(text);
-    $('#qrCode').setAttribute('role', 'img');
-    $('#qrCode').ariaLabel = 'QR code: ' + text;
-    qrShown = text;
-    $('#qrPreview').textContent = '✓ The QR code is shown on Home.';
-  } catch (error) {
-    $('#qrBox').hidden = true;
-    qrShown = '';
-    $('#qrPreview').textContent = '⚠ ' + error.message + '. Use a shorter address.';
+/* ---------- QR codes on Home (set with the ⚙ of the QR section) ---------- */
+const qrCache = new Map();   // text → svg markup, or the error for a text too long
+function qrMarkup(text) {
+  if (!qrCache.has(text)) {
+    try { qrCache.set(text, { svg: qrSvg(text) }); } catch (error) { qrCache.set(text, { error: error.message }); }
   }
+  return qrCache.get(text);
+}
+let qrShown = '';
+function renderQr() {
+  const codes = sectionOf('qr').codes.map(c => ({ text: c.text.trim(), caption: c.caption.trim() }))
+    .filter(c => c.text && !qrMarkup(c.text).error);
+  const key = JSON.stringify(codes);
+  $('#qrBox').hidden = !codes.length;
+  if (key === qrShown) return;
+  qrShown = key;
+  $('#qrBox').querySelectorAll(':scope > .qrItem').forEach(n => n.remove());
+  const items = codes.map(c => {
+    const code = el('div', { className: 'qrCode', role: 'img', ariaLabel: 'QR code: ' + c.text });
+    code.innerHTML = qrMarkup(c.text).svg;   // markup made by qr.js from the text, not the text itself
+    return el('figure', { className: 'qrItem' }, code, ...(c.caption ? [el('figcaption', { className: 'qrCaption', textContent: c.caption })] : []));
+  });
+  // styleSection runs right after this and puts the section's own text, picture and ⚙ button around the codes.
+  $('#qrBox').prepend(...items);
 }
 
 /* ---------- Booth statistics ---------- */
@@ -2002,6 +2004,7 @@ const SECTION_DEFAULTS = {
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
   hide: false
 };
+const QR_MAX = 8;
 const TEXT_POSITIONS = ['above', 'below', 'tl', 'tc', 'tr', 'ml', 'c', 'mr', 'bl', 'bc', 'br'];
 const HEX = /^#[0-9a-f]{6}$/i;
 const sectionSlot = part => 'section-' + part;
@@ -2021,6 +2024,13 @@ function sectionOf(part, settings = currentExpo().settings) {
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
+  if (part === 'qr') {
+    // Before version 1.18 the one QR code was set in Settings › Home page.
+    const list = Array.isArray(saved.codes) ? saved.codes
+      : (settings.qrText || '').trim() ? [{ text: settings.qrText, caption: settings.qrCaption ?? '' }] : [];
+    s.codes = list.filter(c => c && typeof c === 'object').slice(0, QR_MAX)
+      .map(c => ({ text: String(c.text ?? '').slice(0, 1000), caption: String(c.caption ?? '').slice(0, 80) }));
+  }
   if (TEXT_POSITIONS.includes(saved.textPos)) s.textPos = saved.textPos;
   if (['cover', 'contain'].includes(saved.fit)) s.fit = saved.fit;
   if (['center', 'top', 'bottom', 'left', 'right'].includes(saved.bgPos)) s.bgPos = saved.bgPos;
@@ -2062,7 +2072,7 @@ function styleSection(part, node, s, picture) {
   node.querySelectorAll(':scope > .secBg, :scope > .secText, :scope > .secGear').forEach(n => n.remove());
   const st = node.style;
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
-    'borderRadius', 'border', 'boxShadow', 'backgroundColor']) st[prop] = '';
+    'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent']) st[prop] = '';
   for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio']) delete node.dataset[key];
   st.removeProperty('--ts'); st.removeProperty('--banner-h'); st.removeProperty('--banner-r');
   // The rounding of the picture also rounds the header or footer picture itself.
@@ -2071,7 +2081,13 @@ function styleSection(part, node, s, picture) {
   if (s.width < 100) { st.maxWidth = s.width + '%'; st.marginLeft = st.marginRight = 'auto'; }
   if (s.height > 0) st.setProperty('--banner-h', s.height + 'px');
   if (s.textScale !== 100) st.setProperty('--ts', s.textScale / 100);
-  if (s.align) st.textAlign = s.align;
+  // Position on the page: where the section sits, with its content and text on the same side.
+  if (s.align) {
+    st.textAlign = s.align;
+    st.marginLeft = s.align === 'left' ? '0' : 'auto';
+    st.marginRight = s.align === 'right' ? '0' : 'auto';
+    st.justifyContent = { left: 'flex-start', center: 'center', right: 'flex-end' }[s.align];
+  }
   if (s.fgOn) st.color = s.fg;
   if (s.pad !== null) st.padding = s.pad + 'px';
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
@@ -2126,6 +2142,7 @@ function styleSection(part, node, s, picture) {
 }
 
 function applySections(settings = currentExpo().settings) {
+  renderQr();
   for (const [part, selector] of Object.entries(SECTION_NODES)) styleSection(part, $(selector), sectionOf(part, settings), sectionPicture(part));
   if (currentTab === 'sectionEdit') showSectionPreview();
 }
@@ -2152,7 +2169,7 @@ function showSectionPreview() {
   const note = $('#secPreviewNote');
   if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
   else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: choose its picture in Settings › Home page, or add a text, a background picture or a color here.`;
-  else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. The QR code shows on Home once its text is set in Settings › Home page.';
+  else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address below to show this section on Home.';
   else note.textContent = 'Preview';
 }
 
@@ -2178,6 +2195,7 @@ const usualValue = (key, node) => {
 function renderSectionEditor() {
   const part = editingPart, s = sectionOf(part), picture = sectionPicture(part), node = $(SECTION_NODES[part]);
   $('#secEditTitle').textContent = `⚙ ${SECTION_NAMES[part]}`;
+  $('#secQrFields').hidden = part !== 'qr';
   for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
     const input = $(selector);
     const value = s[key];
@@ -2239,6 +2257,47 @@ for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange =
     && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) { e.target.checked = false; return; }
   changeSection({ [key]: e.target.checked });
 };
+// The QR codes of the QR section: one row each, rebuilt only when one is added or removed so typing keeps its place.
+function qrStatus(text) {
+  if (!text.trim()) return 'Type a web address or text to show this code.';
+  const made = qrMarkup(text.trim());
+  if (made.error) return '⚠ ' + made.error + '. Use a shorter address.';
+  return text.trim().length > 300 ? '✓ Shown on Home. A long text makes a dense code that is harder to scan; a shorter address works better.' : '✓ Shown on Home.';
+}
+function renderQrRows() {
+  if (editingPart !== 'qr') return;
+  const codes = sectionOf('qr').codes;
+  $('#secQrList').replaceChildren(...codes.map((code, i) => {
+    const status = el('p', { className: 'qrStatus muted', textContent: qrStatus(code.text) });
+    const text = el('input', { value: code.text, placeholder: 'https://www.yourcompany.com', autocomplete: 'off', autocapitalize: 'none', spellcheck: false, maxLength: 1000 });
+    const caption = el('input', { value: code.caption, placeholder: 'Scan for our brochure', autocomplete: 'off', maxLength: 80 });
+    text.oninput = () => { status.textContent = qrStatus(text.value); setQrCode(i, { text: text.value }); };
+    caption.oninput = () => setQrCode(i, { caption: caption.value });
+    return el('div', { className: 'qrRow' },
+      el('label', {}, `QR code ${i + 1}: web address or text`, text),
+      el('label', {}, 'Caption under the code', caption),
+      el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove QR code ${i + 1}`, onclick: () => {
+        if ((code.text.trim() || codes[i].text.trim()) && !confirm(`Remove QR code ${i + 1}?`)) return;
+        changeSection({ codes: sectionOf('qr').codes.filter((_, n) => n !== i) });
+        renderQrRows();
+      } }),
+      status);
+  }));
+  $('#secAddQr').disabled = codes.length >= QR_MAX;
+  $('#secAddQr').textContent = codes.length >= QR_MAX ? `At most ${QR_MAX} QR codes` : '＋ Add QR code';
+}
+function setQrCode(index, changes) {
+  const codes = sectionOf('qr').codes.map((c, n) => n === index ? { ...c, ...changes } : c);
+  changeSection({ codes });
+}
+$('#secAddQr').onclick = () => {
+  const codes = sectionOf('qr').codes;
+  if (codes.length >= QR_MAX) return;
+  changeSection({ codes: [...codes, { text: '', caption: '' }] });
+  renderQrRows();
+  $('#secQrList .qrRow:last-child input').focus();
+};
+
 $('#secPicture').onchange = e => {
   const part = editingPart;
   choosePicture(sectionSlot(part), e.target, () => { applySections(); renderSectionEditor(); });
@@ -2254,12 +2313,12 @@ $('#secReset').onclick = async () => {
   if (sectionPicture(editingPart)) {
     try { await setPicture(currentId, sectionSlot(editingPart)); } catch (error) { showError('Could not remove the picture: ' + error.message); }
   }
-  applySections(); renderHomeOrder(); renderSectionEditor();
+  applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
 };
 $('#secBack').onclick = () => { saveSections(); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
 
 /* ---------- Import the Home layout of another expo ---------- */
-const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sections'];
+const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sections', 'qrText', 'qrCaption'];
 const COLOR_KEYS = ['accent', 'accent2', 'background'];
 function renderLayoutImport() {
   const others = expos().filter(e => e.id !== currentId);
@@ -2411,8 +2470,6 @@ function renderSettings() {
 document.querySelectorAll('[data-setting]').forEach(input => {
   input.oninput = () => {
     saveSetting(input.dataset.setting, input.value);
-    // The QR code changes on Home while typing.
-    if (input.dataset.setting.startsWith('qr')) renderQr({ [input.dataset.setting]: input.value });
     if (input.dataset.setting === 'customFields') showFieldsSummary(input.value);
   };
 });

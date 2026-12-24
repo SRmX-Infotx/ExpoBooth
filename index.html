@@ -57,10 +57,7 @@
       <h2>Presentations</h2>
       <div id="pinned" class="grid"></div>
     </div>
-    <figure id="qrBox" hidden>
-      <div id="qrCode"></div>
-      <figcaption id="qrCaptionText"></figcaption>
-    </figure>
+    <div id="qrBox" hidden></div>
     <div id="statusBlock">
       <p id="count"></p>
       <p id="otherCount" class="warn" hidden></p>
@@ -206,12 +203,6 @@
         <p><button type="button" id="importLayout">Import layout</button></p>
         <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
       </fieldset>
-      <fieldset class="qrSettings"><legend>QR code on Home</legend>
-      <label>Web address or text<input data-setting="qrText" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.yourcompany.com"></label>
-      <label>Caption under the code<input data-setting="qrCaption" autocomplete="off" placeholder="Scan for our brochure"></label>
-      <div id="qrPreview" class="muted"></div>
-      <small>Leave the web address empty to hide the QR code. Its size is under Home page sizes.</small>
-    </fieldset>
       <fieldset class="picture" data-picture="header"><legend>Home header picture</legend>
       <label class="button">Choose picture<input type="file" accept="image/*"></label>
       <button type="button" class="remove" hidden>Remove picture</button>
@@ -290,6 +281,11 @@
     <div id="secPreview" class="homeArea homePreview" inert></div>
     <p id="secPreviewNote" class="muted"></p>
     <div id="sectionEditor">
+      <fieldset id="secQrFields" hidden><legend>QR codes</legend>
+        <small>Each QR code has the web address or text it opens, and a caption shown under it. Codes without a web address are not shown. Their size is under Settings › Home page › Home page sizes.</small>
+        <div id="secQrList" class="wide"></div>
+        <p><button type="button" id="secAddQr">＋ Add QR code</button></p>
+      </fieldset>
       <fieldset><legend>Size</legend>
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
@@ -318,7 +314,7 @@
         <small id="secColorNote">The background color is used while the section has no background picture.</small>
       </fieldset>
       <fieldset><legend>More</legend>
-        <label>Alignment<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+        <label>Position on the page<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
         <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
         <label class="check"><input type="checkbox" id="secFgOn">Own color for all text in the section</label>
         <label class="colorPick">Color<input id="secFg" type="color" value="#111827"></label>

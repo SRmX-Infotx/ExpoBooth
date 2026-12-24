@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.17.5',
-  released: '2026-12-24T14:15:00+01:00',
+  version: '1.18.0',
+  released: '2026-12-24T14:45:00+01:00',
   notes: [
+    {
+      version: '1.18.0', date: '2026-12-24',
+      changes: [
+        'The QR section can show several QR codes, each with its own web address and caption. They are set in the ⚙ page of the QR section; the QR code set before in Settings › Home page becomes the first one.',
+        'Position on the page (in More, formerly Alignment) places the section on the left, in the center or on the right of Home, with its content on the same side.'
+      ]
+    },
     {
       version: '1.17.5', date: '2026-12-24',
       changes: [
