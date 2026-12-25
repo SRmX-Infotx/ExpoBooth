@@ -2018,7 +2018,7 @@ const SECTION_DEFAULTS = {
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
   fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
-  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null, newText: '', picFull: true,
+  titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null, newText: '', newAnim: '', picFull: true,
   hide: false
 };
 const QR_MAX = 8;
@@ -2065,6 +2065,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   if (['center', 'top', 'bottom', 'left', 'right'].includes(saved.bgPos)) s.bgPos = saved.bgPos;
   if (['', 'left', 'center', 'right'].includes(saved.align)) s.align = saved.align;
   if (['', 'soft', 'strong'].includes(saved.shadow)) s.shadow = saved.shadow;
+  if (['', 'breathe', 'pulse'].includes(saved.newAnim)) s.newAnim = saved.newAnim;
   if (['', ...TEXT_POSITIONS.slice(2)].includes(saved.titlePos)) s.titlePos = saved.titlePos;
   return s;
 }
@@ -2146,7 +2147,12 @@ function styleSection(part, node, s, picture) {
   if (s.radius !== null) st.borderRadius = s.radius + 'px';
   if (part === 'title') styleTitle(node, s);
   // The text of the New contact button; the icon stays.
-  if (part === 'buttons') $('#newHomeText').textContent = s.newText.trim() || 'New contact';
+  if (part === 'buttons') {
+    $('#newHomeText').textContent = s.newText.trim() || 'New contact';
+    // An animation that draws visitors to the New contact button.
+    $('#newHome').classList.remove('anim-breathe', 'anim-pulse');
+    if (s.newAnim) $('#newHome').classList.add('anim-' + s.newAnim);
+  }
   if (part === 'slides') {
     node.classList.toggle('noNames', !s.showNames);
     const heading = node.querySelector('h2');
@@ -2276,7 +2282,7 @@ const SEC_FIELDS = {
   thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'],
   namePx: ['#secNamePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
-const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
+const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', newAnim: '#secNewAnim', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
 const SEC_CHECKS = { picFull: '#secPicFull', showNames: '#secShowNames', showHeading: '#secShowHeading', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn' };

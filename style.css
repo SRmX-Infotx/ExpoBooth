@@ -376,3 +376,12 @@ body.wide main { max-width:none; }
 .qrRow.labelRow { grid-template-columns:1fr auto auto; }
 .qrRow.labelRow textarea { width:100%; }
 #qrBox { align-items:stretch; }
+/* Animation of the New contact button (⚙ of the big buttons); "breathe" is the one of the attract mode hint */
+#newHome.anim-breathe { animation:breathe 2.4s ease-in-out infinite; }
+#newHome.anim-pulse { animation:pulseButton 2.4s ease-in-out infinite; }
+@keyframes pulseButton {
+  0%, 100% { transform:scale(1); box-shadow:0 0 0 0 color-mix(in srgb, var(--blue) 45%, transparent); }
+  50% { transform:scale(1.035); box-shadow:0 0 0 14px color-mix(in srgb, var(--blue) 0%, transparent); }
+}
+#newHome:is(:hover, :active, :focus-visible) { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { #newHome.anim-breathe, #newHome.anim-pulse { animation:none; } }
