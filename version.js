@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.24.2',
-  released: '2026-12-25T23:30:00+01:00',
+  version: '1.24.3',
+  released: '2026-12-25T23:45:00+01:00',
   notes: [
+    {
+      version: '1.24.3', date: '2026-12-25',
+      changes: [
+        'In the ⚙ page of a section, the text color has one place: the Text group (formerly Your own text). Change the text color colors all the text of the section, your own text included.',
+        'A different color for your own text is in Advanced mode. Background and colors is now called Background.'
+      ]
+    },
     {
       version: '1.24.2', date: '2026-12-25',
       changes: [

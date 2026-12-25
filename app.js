@@ -2455,8 +2455,8 @@ function renderGroupSummaries(s, picture) {
   const say = (group, parts) => { const box = $('#sectionEditor').querySelector(`fieldset[data-group="${group}"] .groupSum`); if (box) box.textContent = parts.filter(Boolean).join(' · ') || 'As usual'; };
   say('Size and place', [s.width < 100 && `width ${s.width}%`, s.height && `height ${s.height} px`, !$('#secTextScale').disabled && s.textScale !== 100 && `size ${s.textScale}%`,
     s.align && `on the ${s.align}`, s.gap && `space above ${s.gap} px`, s.gapBelow && `space below ${s.gapBelow} px`, s.pad !== null && `space inside ${s.pad} px`]);
-  say('Your own text', [s.text.trim() ? `“${s.text.trim().slice(0, 28)}${s.text.trim().length > 28 ? '…' : ''}”, ${positionName(s.textPos)}` : 'No text']);
-  say('Background and colors', [picture ? `picture${s.fade ? `, ${s.fade}% transparent` : ''}` : s.colorOn ? 'background color' : 'no background', s.fgOn && 'own text color']);
+  say('Text', [s.fgOn && 'custom text color', s.text.trim() ? `“${s.text.trim().slice(0, 28)}${s.text.trim().length > 28 ? '…' : ''}”, ${positionName(s.textPos)}` : 'no text of your own']);
+  say('Background', [picture ? `picture${s.fade ? `, ${s.fade}% transparent` : ''}` : s.colorOn ? 'background color' : 'no background']);
   say('Border and shadow', [s.radius !== null && (s.radius ? `corners ${s.radius} px` : 'square corners'), s.border && `border ${s.border} px`, s.shadow && `${s.shadow} shadow`]);
 }
 

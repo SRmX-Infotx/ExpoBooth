@@ -443,3 +443,4 @@ body.wide main { max-width:none; }
 .pv-banner { color:#fff; border-radius:12px; background:linear-gradient(135deg, #64748b, #0f172a); }
 #sectionEditor.advanced .simpleRow { display:none !important; }
 #secMore[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); font-weight:600; }
+#sectionEditor .depGroup > .depNote { grid-column:1 / -1; margin:0 0 8px; color:var(--muted); }
