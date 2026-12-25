@@ -2757,6 +2757,8 @@ $('#importLayout').onclick = async () => {
 /* ---------- Contact settings, in the Contacts tab ---------- */
 // Your name, the contact form and the follow-up message of the selected expo. Staff only.
 function showContactSettings(show) {
+  if (show && $('#contactSettings').hidden) takeContactSnapshot();
+  if (!show) markContactChanged(false);
   $('#contactSettings').hidden = !show;
   $('#contactSettingsButton').ariaExpanded = String(show);
   if (show) { $('#contactSettingsFor').textContent = currentExpo().name; fitAll($('#contactSettings')); }
@@ -2767,6 +2769,30 @@ $('#contactSettingsButton').onclick = () => {
   if (show) $('#contactSettings').scrollIntoView({ block: 'start', behavior: 'smooth' });
 };
 $('#contactSettingsDone').onclick = () => showContactSettings(false);
+
+// As in the ⚙ page of a section: once something is changed Done pulses and stays on the screen,
+// and Cancel changes brings back what the settings were when the panel was opened.
+let contactSnapshot = {};
+function takeContactSnapshot() {
+  contactSnapshot = { expo: currentId, values: {} };
+  for (const input of $('#contactSettings').querySelectorAll('[data-setting]')) contactSnapshot.values[input.dataset.setting] = setting(input.dataset.setting);
+}
+function markContactChanged(changed = true) {
+  $('#contactSettingsDone').classList.toggle('pending', changed);
+  $('#contactCancel').hidden = !changed;
+  $('#contactSettingsDone').title = changed ? 'Your changes are saved. Tap Done to close.' : '';
+}
+for (const type of ['input', 'change']) $('#contactSettings').addEventListener(type, e => { if (!e.target.closest('#contactActions')) markContactChanged(); });
+$('#contactSettings').addEventListener('click', e => { if (e.target.closest('fieldset button:not(:disabled)')) markContactChanged(); });
+$('#contactCancel').onclick = async () => {
+  if (contactSnapshot.expo !== currentId) return markContactChanged(false);
+  if (!await ask('Undo the changes made to the contact settings since you opened them?', { ok: 'Undo changes', cancel: 'Keep changes' })) return;
+  for (const [key, value] of Object.entries(contactSnapshot.values)) if (setting(key) !== value) saveSetting(key, value);
+  await queue;
+  renderSettings();
+  markContactChanged(false);
+  toast('Changes undone');
+};
 
 /* ---------- Export and import expos (one .expobooth file) ---------- */
 // The file: "EXPOBOOTH\n", the length of the manifest in 12 digits and "\n", the manifest (JSON),

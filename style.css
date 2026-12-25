@@ -386,11 +386,11 @@ body.wide main { max-width:none; }
 #newHome:is(:hover, :active, :focus-visible) { animation-play-state:paused; }
 @media (prefers-reduced-motion: reduce) { #newHome.anim-breathe, #newHome.anim-pulse { animation:none; } }
 /* Done in the ⚙ page of a section, once something was changed */
-#secBack.pending { background:var(--blue); border-color:var(--blue); color:var(--on-blue); animation:pulseButton 2.4s ease-in-out infinite; }
+#secBack.pending, #contactSettingsDone.pending { background:var(--blue); border-color:var(--blue); color:var(--on-blue); animation:pulseButton 2.4s ease-in-out infinite; }
 /* Once something was changed, Done stays on the screen in the bottom corner while the page scrolls */
 #secActions { display:flex; gap:12px; align-items:center; }
 #secActions:has(.pending) { position:fixed; z-index:7; right:max(20px, env(safe-area-inset-right)); bottom:max(20px, env(safe-area-inset-bottom)); }
-#secBack.pending { min-width:120px; min-height:56px; font-size:20px; font-weight:700; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.25); }
+#secBack.pending, #contactSettingsDone.pending { min-width:120px; min-height:56px; font-size:20px; font-weight:700; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.25); }
 #secCancel { min-height:56px; border-radius:999px; background:var(--card); box-shadow:0 6px 20px rgba(0,0,0,.18); }
 #secBack.pending:is(:hover, :focus-visible) { animation-play-state:paused; }
 @media (prefers-reduced-motion: reduce) { #secBack.pending { animation:none; } }
@@ -463,3 +463,12 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 .contactSettings { margin:12px 0 20px; padding:16px 20px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
 .contactSettings > header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .contactSettings > header h2 { margin:0; }
+/* The same for Contact settings in the Contacts tab */
+#contactSettingsDone.pending { background:var(--blue); border-color:var(--blue); color:var(--on-blue); animation:pulseButton 2.4s ease-in-out infinite;
+  min-width:120px; min-height:56px; font-size:20px; font-weight:700; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.25); }
+#contactActions { display:flex; gap:12px; align-items:center; }
+#contactActions:has(.pending) { position:fixed; z-index:7; right:max(20px, env(safe-area-inset-right)); bottom:max(20px, env(safe-area-inset-bottom)); }
+#contactCancel { min-height:56px; border-radius:999px; background:var(--card); box-shadow:0 6px 20px rgba(0,0,0,.18); }
+#contactSettingsDone.pending:is(:hover, :focus-visible) { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { #contactSettingsDone.pending { animation:none; } }
+#contacts:has(#contactSettingsDone.pending) { padding-bottom:96px; }
