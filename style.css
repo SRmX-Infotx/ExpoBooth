@@ -395,3 +395,10 @@ body.wide main { max-width:none; }
 #secBack.pending:is(:hover, :focus-visible) { animation-play-state:paused; }
 @media (prefers-reduced-motion: reduce) { #secBack.pending { animation:none; } }
 #sectionEdit:has(#secBack.pending) { padding-bottom:96px; }
+/* Questions in the app's own design (in place of the device's confirm boxes) */
+#askDialog { width:min(520px, calc(92vw / var(--z, 1))); padding:28px 28px 20px; border-radius:20px; }
+#askText { margin:0 0 20px; font-size:20px; line-height:1.4; white-space:pre-line; overflow-wrap:anywhere; }
+#askDialog .actions { display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; }
+#askDialog .actions > span { flex:1; }
+#askDialog button { min-width:110px; }
+#askYes.danger { background:#dc2626; border-color:#dc2626; color:#fff; }

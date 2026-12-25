@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.23.0',
-  released: '2026-12-25T22:00:00+01:00',
+  version: '1.23.1',
+  released: '2026-12-25T22:15:00+01:00',
   notes: [
+    {
+      version: '1.23.1', date: '2026-12-25',
+      changes: [
+        'Questions such as "Undo the changes?" or "Delete this contact?" now open in the design of the app, with clear buttons, instead of the boxes of the device.',
+        'Buttons that delete or remove something are red, and Cancel is ready to tap first. Escape or a tap beside the box answers Cancel.'
+      ]
+    },
     {
       version: '1.23.0', date: '2026-12-25',
       changes: [

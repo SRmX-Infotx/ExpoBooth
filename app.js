@@ -52,6 +52,28 @@ function showError(message) {
 }
 $('#banner').onclick = () => { $('#banner').hidden = true; };
 let toastTimer;
+// Questions and messages in the app's own design, in place of the device's alert and confirm boxes.
+// ask() answers true for the main button and false for Cancel, Escape or a tap outside.
+function ask(message, { ok = 'OK', cancel = 'Cancel', danger = false, single = false } = {}) {
+  return new Promise(answer => {
+    const box = $('#askDialog');
+    $('#askText').textContent = message;
+    $('#askYes').textContent = ok;
+    $('#askYes').classList.toggle('danger', danger);
+    $('#askNo').textContent = cancel;
+    $('#askNo').hidden = single;
+    const finish = value => { box.onclose = null; if (box.open) box.close(); answer(value); };
+    $('#askYes').onclick = () => finish(true);
+    $('#askNo').onclick = () => finish(false);
+    box.oncancel = e => { e.preventDefault(); finish(false); };
+    box.onclick = e => { if (e.target === box) finish(false); };   // a tap on the dark area around it
+    box.onclose = () => answer(false);
+    box.showModal();
+    (danger || single ? $('#askNo').hidden ? $('#askYes') : $('#askNo') : $('#askYes')).focus();
+  });
+}
+const tell = message => ask(message, { single: true });
+
 function toast(message) {
   const box = $('#toast');
   box.textContent = message;
@@ -258,14 +280,14 @@ function renderPinButtons() {
     : '⚠ No recovery code yet. Create one so a forgotten PIN can be replaced.';
 }
 $('#lockNow').onclick = () => lockNow();
-$('#newRecovery').onclick = () => {
-  if (read('recovery', null) && !confirm('Create a new recovery code? The old one stops working.')) return;
+$('#newRecovery').onclick = async () => {
+  if (read('recovery', null) && !await ask('Create a new recovery code? The old one stops working.', { ok: 'Create new code' })) return;
   showRecoveryCode('This is the new recovery code. The old one no longer works.');
 };
 $('#setPin').onclick = () => openPin({ mode: 'new' });
-$('#clearPin').onclick = () => {
+$('#clearPin').onclick = async () => {
   if (modes.kiosk) return showError('Turn off kiosk mode in the Modes tab before removing the PIN.');
-  if (!confirm('Remove the staff PIN? Anyone using this device will be able to see the contacts.')) return;
+  if (!await ask('Remove the staff PIN? Anyone using this device will be able to see the contacts.', { ok: 'Remove PIN', danger: true })) return;
   write('pin', '');
   write('recovery', null);
   renderPinButtons();
@@ -602,7 +624,7 @@ $('#deleteExpo').onclick = async () => {
   if (count) return showError(`This expo has ${plural(count, 'contact')}. Export them, then move or delete them before deleting the expo.`);
   const unused = [...new Set([...expo.content, ...Object.values(expo.pictures)])]
     .filter(id => !usedElsewhere(id, expo.id));
-  if (!confirm(`Delete the expo "${expo.name}"?\n\n${unused.length} files and pictures used only by this expo will be deleted from this device.`)) return;
+  if (!await ask(`Delete the expo "${expo.name}"?\n\n${unused.length} files and pictures used only by this expo will be deleted from this device.`, { ok: 'Delete expo', danger: true })) return;
   try {
     await change('files', [], [expo.id, ...unused]);
     unused.forEach(forgetUrl);
@@ -750,7 +772,7 @@ async function removeFile(file) {
   const shared = usedElsewhere(file.id, expo.id);
   const message = shared ? 'It stays in the other expos that use it.'
     : 'No other expo uses it, so it will be deleted from this device.';
-  if (!confirm(`Remove "${file.name}" from ${expo.name}?\n\n${message}`)) return;
+  if (!await ask(`Remove "${file.name}" from ${expo.name}?\n\n${message}`, { ok: 'Remove', danger: true })) return;
   try {
     await updateExpo(expo.id, e => {
       e.content = e.content.filter(id => id !== file.id);
@@ -1153,8 +1175,8 @@ $('#notice').onclick = () => { view = 'all'; renderContacts(); showTab('contacts
 
 $('#clearExported').onclick = async () => {
   const gone = inView().filter(c => c.exported);
-  if (!confirm(`Delete ${plural(gone.length, 'exported contact')} from this device?\n\n` +
-    'After this they exist only in the CSV files you saved. This cannot be undone.')) return;
+  if (!await ask(`Delete ${plural(gone.length, 'exported contact')} from this device?\n\n` +
+    'After this they exist only in the CSV files you saved. This cannot be undone.', { ok: 'Delete', danger: true })) return;
   try {
     await change('contacts', [], gone.map(c => c.id));
     contacts = contacts.filter(c => !gone.includes(c));
@@ -1167,7 +1189,7 @@ $('#search').oninput = renderContacts;
 $('#claim').onclick = async () => {
   const expo = currentExpo();
   const moved = contacts.filter(c => !expoOf(c)).map(c => ({ ...c, folder: expo.id, exported: false }));
-  if (!confirm(`Move ${moved.length} unassigned contacts to ${expo.name}?`)) return;
+  if (!await ask(`Move ${moved.length} unassigned contacts to ${expo.name}?`, { ok: 'Move' })) return;
   try {
     await put('contacts', ...moved);
     contacts = contacts.map(c => moved.find(m => m.id === c.id) ?? c);
@@ -1307,9 +1329,9 @@ function closeForm() {
   }
   $('#formDialog').close();
 }
-function cancelForm() {
+async function cancelForm() {
   const changed = JSON.stringify(values()) !== original || photoChanged || (!editing && read('draft', null));
-  if (!changed || confirm('Discard what you typed?')) closeForm();
+  if (!changed || await ask('Discard what you typed?', { ok: 'Discard', cancel: 'Keep typing', danger: true })) closeForm();
 }
 $('#cancel').onclick = cancelForm;
 $('#formDialog').addEventListener('cancel', e => { e.preventDefault(); cancelForm(); });
@@ -1344,7 +1366,7 @@ form.onsubmit = async e => {
 };
 
 $('#delete').onclick = async () => {
-  if (!confirm(`Delete ${editing.name}?`)) return;
+  if (!await ask(`Delete ${editing.name}?`, { ok: 'Delete', danger: true })) return;
   try {
     await remove('contacts', editing.id);
     contacts = contacts.filter(c => c.id !== editing.id);
@@ -1401,8 +1423,8 @@ $('#photoInput').onchange = async e => {
     formFailed(error);
   }
 };
-$('#removePhoto').onclick = () => {
-  if (!confirm('Remove the photo from this contact?')) return;
+$('#removePhoto').onclick = async () => {
+  if (!await ask('Remove the photo from this contact?', { ok: 'Remove photo', danger: true })) return;
   setFormPhoto(null);
   photoChanged = true;
 };
@@ -1735,7 +1757,7 @@ $('#export').onclick = async () => {
   }
   // The browser cannot tell whether the file was really kept, so ask.
   const what = photos.length ? `the CSV file and the ${plural(photos.length, 'card photo')}` : 'the CSV file';
-  if (!confirm(`Did you save ${what}?\n\nOK marks these contacts as exported.`)) return;
+  if (!await ask(`Did you save ${what}?\n\nYes marks these contacts as exported.`, { ok: 'Yes, I saved it', cancel: 'Not yet' })) return;
   // Skip any contact changed while the question was open.
   const done = batch.filter(c => contacts.includes(c)).map(c => ({ ...c, exported: true }));
   try {
@@ -1784,8 +1806,8 @@ async function importContacts(file) {
     unnamed && `${unnamed} without a name (skipped)`,
     undated && `${undated} with an unreadable date (today's date will be used)`
   ].filter(Boolean).join('\n');
-  if (!added.length) { alert(`No new contacts to import.\n${notes}`); return; }
-  if (!confirm(`Import ${plural(added.length, 'new contact')}?\n${notes}`)) return;
+  if (!added.length) { await tell(`No new contacts to import.\n${notes}`); return; }
+  if (!await ask(`Import ${plural(added.length, 'new contact')}?\n${notes}`, { ok: 'Import' })) return;
   if (newExpos.length) {
     await put('files', ...newExpos);
     files = [...files, ...newExpos];
@@ -1794,7 +1816,7 @@ async function importContacts(file) {
   await put('contacts', ...added);
   contacts = [...contacts, ...added];
   renderAll();
-  alert(`Imported ${plural(added.length, 'contact')}.`);
+  tell(`Imported ${plural(added.length, 'contact')}.`);
 }
 $('#importCsv').onchange = async e => {
   const input = e.target;
@@ -1863,7 +1885,7 @@ async function choosePicture(slot, input, done = renderPictures) {
 }
 
 async function removePicture(slot, done = renderPictures, name = `${slot} picture`) {
-  if (!confirm(`Remove the ${name} from this expo?`)) return;
+  if (!await ask(`Remove the ${name} from this expo?`, { ok: 'Remove', danger: true })) return;
   try {
     await setPicture(currentId, slot);
     done();
@@ -2105,9 +2127,9 @@ function eyeButton(part, hidden) {
     title: hidden ? 'Hidden on Home: tap to show it' : 'Shown on Home: tap to hide it',
     ariaLabel: hidden ? `Show the ${name} section on Home` : `Hide the ${name} section on Home`, ariaPressed: String(hidden) });
   button.innerHTML = hidden ? EYE_OFF_SVG : EYE_SVG;   // fixed markup written here, never user text
-  button.onclick = () => {
+  button.onclick = async () => {
     if (!hidden && part === 'buttons'
-      && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) return;
+      && !await ask('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.', { ok: 'Hide them' })) return;
     changeSection({ hide: !hidden }, part);
   };
   return button;
@@ -2407,9 +2429,9 @@ for (const [key, selector] of Object.entries(SEC_INPUTS)) {
   if (input.type === 'color') input.oninput = input.onchange;
 }
 for (const [key, selector] of Object.entries(SEC_CHECKS)) $(selector).onchange = e => changeSection({ [key]: e.target.checked });
-$('#secShow').onchange = e => {
+$('#secShow').onchange = async e => {
   if (!e.target.checked && editingPart === 'buttons'
-    && !confirm('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.')) { e.target.checked = true; return; }
+    && !await ask('Hide the New contact and demo loop buttons? Visitors then cannot add their details from Home.', { ok: 'Hide them' })) { e.target.checked = true; return; }
   changeSection({ hide: !e.target.checked });
 };
 // The QR codes of the QR section: one row each, rebuilt only when one is added or removed so typing keeps its place.
@@ -2436,8 +2458,8 @@ function renderQrRows() {
       return el('div', { className: 'qrRow labelRow' },
         el('label', { className: 'wide' }, `Label ${n}: text`, box),
         el('label', { className: 'labelSize' }, 'Size of the label', size),
-        el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove label ${n}`, onclick: () => {
-          if (sectionOf('qr').codes[i].text.trim() && !confirm(`Remove label ${n}?`)) return;
+        el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove label ${n}`, onclick: async () => {
+          if (sectionOf('qr').codes[i].text.trim() && !await ask(`Remove label ${n}?`, { ok: 'Remove', danger: true })) return;
           changeSection({ codes: sectionOf('qr').codes.filter((_, k) => k !== i) });
           renderQrRows();
         } }),
@@ -2452,8 +2474,8 @@ function renderQrRows() {
     return el('div', { className: 'qrRow' },
       el('label', {}, `QR code ${qrN}: web address or text`, text),
       el('label', {}, 'Caption under the code', caption),
-      el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove QR code ${qrN}`, onclick: () => {
-        if ((code.text.trim() || codes[i].text.trim()) && !confirm(`Remove QR code ${qrN}?`)) return;
+      el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove QR code ${qrN}`, onclick: async () => {
+        if ((code.text.trim() || codes[i].text.trim()) && !await ask(`Remove QR code ${qrN}?`, { ok: 'Remove', danger: true })) return;
         changeSection({ codes: sectionOf('qr').codes.filter((_, n) => n !== i) });
         renderQrRows();
       } }),
@@ -2486,7 +2508,7 @@ $('#secPicture').onchange = e => {
 $('#secRemovePicture').onclick = () => removePicture(sectionSlot(editingPart), () => { applySections(); renderSectionEditor(); },
   'background picture of this section');
 $('#secReset').onclick = async () => {
-  if (!confirm(`Put the ${SECTION_NAMES[editingPart].toLowerCase()} section back to how it looked at first? Its own text and background picture are removed.`)) return;
+  if (!await ask(`Put the ${SECTION_NAMES[editingPart].toLowerCase()} section back to how it looked at first? Its own text and background picture are removed.`, { ok: 'Back to the start', danger: true })) return;
   const all = { ...sectionsOf(currentExpo().settings) };
   delete all[editingPart];
   pendingSections = { expo: currentId, value: all };
@@ -2518,7 +2540,7 @@ function takeSectionSnapshot(part) {
 $('#secCancel').onclick = async () => {
   const snap = sectionSnapshot;
   if (!snap || snap.expo !== currentId || snap.part !== editingPart) return;
-  if (!confirm(`Undo the changes made to the ${SECTION_NAMES[snap.part].toLowerCase()} since you opened this page?`)) return;
+  if (!await ask(`Undo the changes made to the ${SECTION_NAMES[snap.part].toLowerCase()} since you opened this page?`, { ok: 'Undo changes', cancel: 'Keep changes' })) return;
   const all = { ...sectionsOf(currentExpo().settings) };
   if (snap.section === undefined) delete all[snap.part]; else all[snap.part] = structuredClone(snap.section);
   pendingSections = { expo: snap.expo, value: all };
@@ -2547,7 +2569,7 @@ $('#importLayout').onclick = async () => {
   const source = findExpo($('#layoutFrom').value), target = currentExpo();
   if (!source) return;
   const colors = $('#layoutColors').checked, pictures = false;   // the pictures of the sections always come along
-  if (!confirm(`Use the Home page layout of "${source.name}" in "${target.name}"?\n\nThe current layout of "${target.name}" is replaced. Contacts, videos and presentations do not change.`)) return;
+  if (!await ask(`Use the Home page layout of "${source.name}" in "${target.name}"?\n\nThe current layout of "${target.name}" is replaced. Contacts, videos and presentations do not change.`, { ok: 'Import layout' })) return;
   saveSections();
   const keys = [...LAYOUT_KEYS, ...(colors ? COLOR_KEYS : []), ...(pictures ? SLOTS.map(slot => slot + 'Fade') : [])];
   const slots = [...Object.keys(SECTION_NODES).map(sectionSlot), ...(pictures ? SLOTS : [])];
