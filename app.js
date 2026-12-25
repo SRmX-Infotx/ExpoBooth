@@ -2245,6 +2245,7 @@ function applySections(settings = currentExpo().settings) {
 
 function openSectionEditor(part) {
   markSectionChanged(false);
+  takeSectionSnapshot(part);
   editingPart = part;
   if (currentTab !== 'sectionEdit') sectionReturn = currentTab;
   showTab('sectionEdit');
@@ -2501,10 +2502,37 @@ $('#secBack').onclick = () => { saveSections(); markSectionChanged(false); showT
 // Done pulses once something was changed in the ⚙ page, as a reminder to finish there.
 function markSectionChanged(changed = true) {
   $('#secBack').classList.toggle('pending', changed);
+  $('#secCancel').hidden = !changed;
   $('#secBack').title = changed ? 'Your changes are saved. Tap Done to go back.' : '';
 }
 for (const type of ['input', 'change']) $('#sectionEditor').addEventListener(type, () => markSectionChanged());
 $('#sectionEditor').addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) markSectionChanged(); });
+
+// How the section was when its ⚙ page was opened, so Cancel changes can bring it back.
+let sectionSnapshot = null;
+function takeSectionSnapshot(part) {
+  const saved = sectionsOf(currentExpo().settings)[part];
+  sectionSnapshot = { expo: currentId, part, section: saved === undefined ? undefined : structuredClone(saved),
+    picture: sectionPicture(part) || null, loopFirst: !!homeSettings().loopFirst };
+}
+$('#secCancel').onclick = async () => {
+  const snap = sectionSnapshot;
+  if (!snap || snap.expo !== currentId || snap.part !== editingPart) return;
+  if (!confirm(`Undo the changes made to the ${SECTION_NAMES[snap.part].toLowerCase()} since you opened this page?`)) return;
+  const all = { ...sectionsOf(currentExpo().settings) };
+  if (snap.section === undefined) delete all[snap.part]; else all[snap.part] = structuredClone(snap.section);
+  pendingSections = { expo: snap.expo, value: all };
+  saveSections();
+  // The picture it had comes back too, also when it was replaced or removed (its file is kept in memory).
+  if ((sectionPicture(snap.part)?.id ?? null) !== (snap.picture?.id ?? null)) {
+    try { await setPicture(snap.expo, sectionSlot(snap.part), snap.picture || undefined); }
+    catch (error) { showError('The picture could not be brought back: ' + error.message); }
+  }
+  if (snap.part === 'buttons' && !!homeSettings().loopFirst !== snap.loopFirst) setHomeOrder({ loopFirst: snap.loopFirst });
+  applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
+  markSectionChanged(false);
+  toast('Changes undone');
+};
 
 /* ---------- Import the Home layout of another expo ---------- */
 const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sectionGap', 'sections', 'qrText', 'qrCaption'];
