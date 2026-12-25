@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.22.2',
-  released: '2026-12-25T21:30:00+01:00',
+  version: '1.22.3',
+  released: '2026-12-25T21:45:00+01:00',
   notes: [
+    {
+      version: '1.22.3', date: '2026-12-25',
+      changes: [
+        'In the ⚙ page of a section, once something was changed, Done stays on the screen in the bottom corner while you scroll. Without changes it stays at the top as before.'
+      ]
+    },
     {
       version: '1.22.2', date: '2026-12-25',
       changes: [
