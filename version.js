@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.24.3',
-  released: '2026-12-25T23:45:00+01:00',
+  version: '1.24.4',
+  released: '2026-12-25T23:55:00+01:00',
   notes: [
+    {
+      version: '1.24.4', date: '2026-12-25',
+      changes: [
+        'When a setting has a value that is not one of its choices, a chosen Custom button shows it, for example Custom · 55%. Tapping it opens Advanced mode at that slider.'
+      ]
+    },
     {
       version: '1.24.3', date: '2026-12-25',
       changes: [

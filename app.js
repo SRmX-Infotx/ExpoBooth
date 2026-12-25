@@ -2400,8 +2400,11 @@ for (const [key, choices] of Object.entries(SIMPLE_CHOICES)) {
     el('span', { className: 'simpleName', textContent: name }),
     el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: name }, ...choices.map(([label, value]) =>
       el('label', {}, el('input', { type: 'radio', name: 'simple-' + key, value: String(value),
-        onchange: () => changeSection({ [key]: value }) }), el('span', { textContent: label })))),
-    el('small', { className: 'simpleCustom' }));
+        onchange: () => changeSection({ [key]: value }) }), el('span', { textContent: label }))),
+      // Custom: shown, and chosen, while the value was set exactly with the slider. Tapping it opens that slider.
+      el('label', { className: 'customChoice', hidden: true, onclick: e => { e.preventDefault(); showSlider(key); } },
+        el('input', { type: 'radio', name: 'simple-' + key, value: 'custom', tabIndex: -1 }), el('span')),
+      ));
   slider.before(row);
 }
 function renderSimpleRows(s) {
@@ -2409,12 +2412,15 @@ function renderSimpleRows(s) {
     const key = row.dataset.key, input = $(SEC_FIELDS[key][0]);
     row.hidden = input.disabled || input.closest('label').hidden;
     let match = false;
-    for (const radio of row.querySelectorAll('input')) {
+    for (const radio of row.querySelectorAll('label:not(.customChoice) input')) {
       radio.checked = radio.value === String(s[key]);
       match ||= radio.checked;
     }
-    // A value set exactly with the slider is shown as it is.
-    row.querySelector('.simpleCustom').textContent = match ? '' : 'Now: ' + SEC_FIELDS[key][1](s[key]);
+    // A value set exactly with the slider shows as Custom, chosen, with the value.
+    const custom = row.querySelector('.customChoice');
+    custom.hidden = match;
+    custom.querySelector('input').checked = !match;
+    custom.querySelector('span').textContent = 'Custom · ' + SEC_FIELDS[key][1](s[key]);
   }
 }
 
@@ -2426,6 +2432,15 @@ function renderMoreOptions() {
   $('#secMore').textContent = moreOptions ? '✓ Advanced mode' : 'Advanced mode';
   $('#secMore').ariaPressed = String(moreOptions);
   $('#secMore').title = moreOptions ? 'Tap to show only the main settings' : 'Tap to show all the settings';
+}
+// Custom opens Advanced mode at the slider of that setting.
+function showSlider(key) {
+  if (!moreOptions) { moreOptions = true; write('secAdvanced', true); renderMoreOptions(); }
+  const slider = $(SEC_FIELDS[key][0]);
+  const box = slider.closest('fieldset.secGroup');
+  if (box && !openGroups.has(box.dataset.group)) { openGroups.add(box.dataset.group); foldGroups(); }
+  slider.closest('label').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  slider.focus({ preventScroll: true });
 }
 $('#secMore').onclick = () => { moreOptions = !moreOptions; write('secAdvanced', moreOptions); renderMoreOptions(); };
 renderMoreOptions();

@@ -444,3 +444,4 @@ body.wide main { max-width:none; }
 #sectionEditor.advanced .simpleRow { display:none !important; }
 #secMore[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); font-weight:600; }
 #sectionEditor .depGroup > .depNote { grid-column:1 / -1; margin:0 0 8px; color:var(--muted); }
+#sectionEditor .simpleRow .customChoice:not([hidden]) { display:block; }
