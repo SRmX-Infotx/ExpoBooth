@@ -158,6 +158,13 @@
     <button id="newExpo">＋ New expo</button>
   </div>
     <p><button id="renameExpo">Rename expo</button> <button id="deleteExpo" class="danger">Delete expo</button></p>
+    <fieldset class="layoutImport"><legend>Import layout</legend>
+      <small>Copy the Home page layout of another expo on this device into the selected expo, <strong id="layoutInto"></strong>, so you do not have to set it up again: the order, the spacing and the look of each section, with their texts and background pictures.</small>
+      <label>From the expo<select id="layoutFrom"></select></label>
+      <label class="check"><input type="checkbox" id="layoutColors" checked>Also the colors of the app</label>
+      <p><button type="button" id="importLayout">Import layout</button></p>
+      <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet. Create one with ＋ New expo to copy a layout between them.</p>
+    </fieldset>
   </section>
 
   <section id="settings" hidden>
@@ -194,7 +201,7 @@
 
     <div class="settingsGroup" data-group="look" role="tabpanel" hidden>
       <h2>Home &amp; colors</h2>
-      <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below.</p>
+      <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below. To copy the layout of another expo, use Import layout in the Expos tab.</p>
       <fieldset class="homeOrder"><legend>Order of the Home page</legend>
       <small>Move a part up or down with the arrows. The eye shows or hides a part on Home, and the ⚙ button changes how it looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
       <ol id="homeOrderList" class="orderList"></ol>
@@ -212,13 +219,6 @@
         <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the device)</label></div>
       <button type="button" id="resetColors">Back to the original colors</button>
     </fieldset>
-      <fieldset class="layoutImport"><legend>Import layout</legend>
-        <small>Use the Home page layout of another expo on this device, so you do not have to set it up again: the order, the sizes and the look of each section, with their own texts and background pictures.</small>
-        <label>From the expo<select id="layoutFrom"></select></label>
-        <label class="check"><input type="checkbox" id="layoutColors" checked>Also the colors of the app</label>
-        <p><button type="button" id="importLayout">Import layout</button></p>
-        <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet.</p>
-      </fieldset>
         </div>
 
     <div class="settingsGroup" data-group="device" role="tabpanel" hidden>

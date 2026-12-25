@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.24.4',
-  released: '2026-12-25T23:55:00+01:00',
+  version: '1.24.5',
+  released: '2026-12-26T00:05:00+01:00',
   notes: [
+    {
+      version: '1.24.5', date: '2026-12-25',
+      changes: [
+        'Import layout moved from Settings to the Expos tab, under the selected expo.'
+      ]
+    },
     {
       version: '1.24.4', date: '2026-12-25',
       changes: [

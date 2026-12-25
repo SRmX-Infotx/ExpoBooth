@@ -307,6 +307,7 @@ function showTab(name) {
   currentTab = name;
   applyKiosk();
   if (name === 'modes') renderModes();
+  if (name === 'expos') renderLayoutImport();
   if (name === 'sectionEdit') { renderQrRows(); renderSectionEditor(); } else $('#secPreview').replaceChildren();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== name; });
   document.querySelectorAll('#tabs button').forEach(b =>
@@ -2718,6 +2719,7 @@ $('#secCancel').onclick = async () => {
 const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sectionGap', 'sections', 'qrText', 'qrCaption'];
 const COLOR_KEYS = ['accent', 'accent2', 'background'];
 function renderLayoutImport() {
+  $('#layoutInto').textContent = currentExpo().name;
   const others = expos().filter(e => e.id !== currentId);
   $('#layoutFrom').replaceChildren(...others.map(e => el('option', { value: e.id, textContent: e.name })));
   $('#layoutNone').hidden = others.length > 0;
