@@ -2244,6 +2244,7 @@ function applySections(settings = currentExpo().settings) {
 }
 
 function openSectionEditor(part) {
+  markSectionChanged(false);
   editingPart = part;
   if (currentTab !== 'sectionEdit') sectionReturn = currentTab;
   showTab('sectionEdit');
@@ -2259,8 +2260,15 @@ function showSectionPreview() {
   copy.querySelectorAll('video').forEach(v => { v.autoplay = false; v.muted = true; v.removeAttribute('autoplay'); });
   const preview = $('#secPreview');
   Object.assign(preview.dataset, $('#home').dataset);
+  // The preview keeps its height while the new copy loads its pictures, so the settings below it do not jump.
+  if (preview.offsetHeight) preview.style.minHeight = preview.offsetHeight + 'px';
   preview.replaceChildren(copy);
+  sizeSection(copy);
   sectionSizer.observe(copy);
+  const pictures = [...copy.querySelectorAll('img')].filter(i => i.getAttribute('src')).map(i => i.decode().catch(() => {}));
+  Promise.race([Promise.all(pictures), new Promise(done => setTimeout(done, 600))]).then(() => {
+    if (preview.contains(copy)) { preview.style.minHeight = ''; keepTouchedInPlace(); }
+  });
   copy.querySelectorAll('video').forEach(v => v.pause());
   const note = $('#secPreviewNote');
   if (s.hide) note.textContent = 'Preview. This section is hidden on Home.';
@@ -2340,6 +2348,26 @@ function renderSectionEditor() {
 }
 
 let sectionSaveTimer;
+// What was last touched in the ⚙ page stays where it is on the screen when something above it changes size.
+// Chrome does this by itself; Safari on iPad does not, so the page seemed to jump after choosing in a list.
+let touched = null, touchedTop = 0;
+function rememberTouched(target) {
+  touched = target.closest('label, button, .qrRow') || target;
+  touchedTop = touched.getBoundingClientRect().top;
+}
+for (const type of ['pointerdown', 'focusin']) $('#sectionEditor').addEventListener(type, e => rememberTouched(e.target));
+function keepTouchedInPlace() {
+  if (!touched || !touched.isConnected || touched.closest('[hidden]') || currentTab !== 'sectionEdit') return;
+  const moved = touched.getBoundingClientRect().top - touchedTop;
+  if (Math.abs(moved) > 1) { ownScroll = true; scrollBy(0, moved); }
+}
+// When the person scrolls, where the touched setting is then becomes its place.
+let ownScroll = false;
+addEventListener('scroll', () => {
+  if (ownScroll) { ownScroll = false; return; }
+  if (touched && touched.isConnected && currentTab === 'sectionEdit') touchedTop = touched.getBoundingClientRect().top;
+}, { passive: true });
+
 function changeSection(changes, part = editingPart) {
   const expo = currentExpo();
   const all = { ...sectionsOf(expo.settings) };
@@ -2347,7 +2375,11 @@ function changeSection(changes, part = editingPart) {
   pendingSections = { expo: expo.id, value: all };
   applySections();
   renderHomeOrder();
-  if (currentTab === 'sectionEdit') renderSectionEditor();
+  if (currentTab === 'sectionEdit') {
+    renderSectionEditor();
+    keepTouchedInPlace();
+    requestAnimationFrame(keepTouchedInPlace);
+  }
   clearTimeout(sectionSaveTimer);
   sectionSaveTimer = setTimeout(saveSections, 250);
 }
@@ -2465,7 +2497,14 @@ $('#secReset').onclick = async () => {
   if (editingPart === 'buttons') setHomeOrder({ loopFirst: false });
   applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
 };
-$('#secBack').onclick = () => { saveSections(); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
+$('#secBack').onclick = () => { saveSections(); markSectionChanged(false); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
+// Done pulses once something was changed in the ⚙ page, as a reminder to finish there.
+function markSectionChanged(changed = true) {
+  $('#secBack').classList.toggle('pending', changed);
+  $('#secBack').title = changed ? 'Your changes are saved. Tap Done to go back.' : '';
+}
+for (const type of ['input', 'change']) $('#sectionEditor').addEventListener(type, () => markSectionChanged());
+$('#sectionEditor').addEventListener('click', e => { if (e.target.closest('button:not(:disabled)')) markSectionChanged(); });
 
 /* ---------- Import the Home layout of another expo ---------- */
 const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sectionGap', 'sections', 'qrText', 'qrCaption'];

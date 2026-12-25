@@ -6,9 +6,21 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.22.0',
-  released: '2026-12-25T21:00:00+01:00',
+  version: '1.22.2',
+  released: '2026-12-25T21:30:00+01:00',
   notes: [
+    {
+      version: '1.22.2', date: '2026-12-25',
+      changes: [
+        'In the ⚙ page of a section on iPad, the screen no longer jumps after choosing in a list or changing a setting: the preview keeps its height while it updates, and the setting you touched stays in place.'
+      ]
+    },
+    {
+      version: '1.22.1', date: '2026-12-25',
+      changes: [
+        'In the ⚙ page of a section, Done turns to the main color and pulses once something was changed, until you tap it.'
+      ]
+    },
     {
       version: '1.22.0', date: '2026-12-25',
       changes: [
