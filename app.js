@@ -2463,9 +2463,10 @@ function renderGroupSummaries(s, picture) {
 // Quick styles: one tap sets several settings at once.
 const cssToHex = color => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = color; return HEX.test(c.fillStyle) ? c.fillStyle : '#1d4ed8'; };
 const accent = () => cssToHex(getComputedStyle(document.documentElement).getPropertyValue('--blue').trim());
-const PLAIN = { colorOn: false, border: 0, radius: null, shadow: '', pad: null, fgOn: false, textShadow: false };
+// Every style starts from this, so it undoes what another style set (the picture's transparency too). The picture itself stays.
+const PLAIN = { colorOn: false, colorFade: 0, border: 0, radius: null, shadow: '', pad: null, fgOn: false, textShadow: false, fade: 0, picFull: true };
 const PRESETS = [
-  { id: 'plain', name: 'Plain', note: 'No background', look: () => ({ ...PLAIN }) },
+  { id: 'plain', name: 'Plain', note: 'No color, border or shadow', look: () => ({ ...PLAIN }) },
   { id: 'card', name: 'Card', note: 'White, rounded, soft shadow',
     look: () => ({ ...PLAIN, colorOn: true, color: '#ffffff', colorFade: 0, radius: 20, shadow: 'soft', pad: 24, fgOn: true, fg: '#111827' }) },
   { id: 'highlight', name: 'Highlighted', note: 'Main color, white text',
