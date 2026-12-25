@@ -6,9 +6,23 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.24.5',
-  released: '2026-12-26T00:05:00+01:00',
+  version: '1.25.1',
+  released: '2026-12-26T01:15:00+01:00',
   notes: [
+    {
+      version: '1.25.1', date: '2026-12-26',
+      changes: [
+        'The contact settings moved from Settings to the Contacts tab: ⚙ Contact settings opens your name, the contact form and the follow-up message of the selected expo.',
+        'The button is hidden while the device is protected (kiosk mode, or locked by the staff PIN).'
+      ]
+    },
+    {
+      version: '1.25.0', date: '2026-12-26',
+      changes: [
+        'New in the Expos tab: Export this expo saves an expo as one .expobooth file, to keep a copy or to open it on another device. You choose what goes in it: Home page, presentations, videos, contacts, colors, contact form and follow-up, and modes settings.',
+        'Import expo opens such a file. You choose what to take from it, and whether it becomes a new expo or goes into the selected one. Nothing already on the device is copied twice, and whether kiosk or attract mode is on does not change.'
+      ]
+    },
     {
       version: '1.24.5', date: '2026-12-25',
       changes: [

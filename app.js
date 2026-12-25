@@ -367,6 +367,8 @@ function applyKiosk() {
   $('#staffButton').hidden = !lockedDown();
   // Staff see a ⚙ button on each part of Home to change how it looks.
   document.body.classList.toggle('canEdit', !lockedDown() && !kioskActive());
+  // Contact settings are for staff only: closed and out of reach while the device is protected.
+  if (!document.body.classList.contains('canEdit')) showContactSettings(false);
 }
 $('#staffButton').onclick = () => openPin({ mode: 'check', then: () => showTab('modes') });
 
@@ -2752,6 +2754,269 @@ $('#importLayout').onclick = async () => {
   } catch (error) { showError('The layout could not be imported: ' + error.message); }
 };
 
+/* ---------- Contact settings, in the Contacts tab ---------- */
+// Your name, the contact form and the follow-up message of the selected expo. Staff only.
+function showContactSettings(show) {
+  $('#contactSettings').hidden = !show;
+  $('#contactSettingsButton').ariaExpanded = String(show);
+  if (show) { $('#contactSettingsFor').textContent = currentExpo().name; fitAll($('#contactSettings')); }
+}
+$('#contactSettingsButton').onclick = () => {
+  const show = $('#contactSettings').hidden;
+  showContactSettings(show);
+  if (show) $('#contactSettings').scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('#contactSettingsDone').onclick = () => showContactSettings(false);
+
+/* ---------- Export and import expos (one .expobooth file) ---------- */
+// The file: "EXPOBOOTH\n", the length of the manifest in 12 digits and "\n", the manifest (JSON),
+// then the files one after another. Large videos are never read into memory: the file is built from,
+// and read as, slices of blobs.
+const EXPORT_MAGIC = 'EXPOBOOTH\n';
+const HOME_PICTURE = slot => slot.startsWith('section-') || SLOTS.includes(slot);
+const FORM_KEYS = ['staff', 'interests', 'consent', 'priority', 'customFields', 'followSubject', 'followMessage'];
+const PARTS = [
+  { id: 'home', name: 'Home page', note: 'Order, spacing and look of each section, with its texts, QR codes, labels and pictures' },
+  { id: 'slides', name: 'Presentations' },
+  { id: 'videos', name: 'Videos' },
+  { id: 'contacts', name: 'Contacts', note: 'With their card photos' },
+  { id: 'colors', name: 'Colors' },
+  { id: 'form', name: 'Contact form and follow-up', note: 'Your name, products, priority, extra fields, consent and follow-up message' },
+  { id: 'modes', name: 'Modes settings', note: 'Kiosk and attract mode settings of this device' }
+];
+const PART_KEYS = { home: LAYOUT_KEYS, colors: COLOR_KEYS, form: FORM_KEYS };
+const fmtSize = bytes => bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + ' GB' : bytes >= 1e6 ? Math.round(bytes / 1e6) + ' MB' : Math.max(1, Math.round(bytes / 1e3)) + ' KB';
+
+function exportContents(expo) {
+  const own = kind => files.filter(f => f.kind === kind && expo.content.includes(f.id));
+  const pictures = Object.entries(expo.pictures).filter(([slot]) => HOME_PICTURE(slot)).map(([, id]) => files.find(f => f.id === id)).filter(Boolean);
+  const people = contacts.filter(c => c.folder === expo.id);
+  const sum = list => list.reduce((n, f) => n + (f.blob?.size || 0), 0);
+  return {
+    home: { size: sum(pictures), say: pictures.length ? plural(pictures.length, 'picture') : '' },
+    slides: { size: sum(own('slides')), say: plural(own('slides').length, 'file') },
+    videos: { size: sum(own('video')), say: plural(own('video').length, 'video') },
+    contacts: { size: people.reduce((n, c) => n + (c.photo?.size || 0), 0), say: plural(people.length, 'contact') },
+    colors: { size: 0, say: '' }, form: { size: 0, say: '' }, modes: { size: 0, say: '' }
+  };
+}
+function partRows(box, parts, info, onChange) {
+  box.replaceChildren(...parts.map(part => el('label', { className: 'check partRow' },
+    el('input', { type: 'checkbox', value: part.id, checked: true, onchange: onChange }),
+    el('span', {}, el('strong', { textContent: part.name }),
+      el('small', { textContent: [info[part.id]?.say, info[part.id]?.size ? fmtSize(info[part.id].size) : '', part.note].filter(Boolean).join(' · ') })))));
+}
+const chosenParts = box => [...box.querySelectorAll('input:checked')].map(i => i.value);
+
+$('#exportExpo').onclick = () => {
+  const expo = currentExpo(), info = exportContents(expo);
+  $('#exportName').textContent = expo.name;
+  $('#exportError').hidden = true;
+  const total = () => {
+    const parts = chosenParts($('#exportParts'));
+    $('#exportSize').textContent = parts.length ? 'About ' + fmtSize(parts.reduce((n, id) => n + info[id].size, 0) + 20000) : 'Choose at least one thing.';
+    $('#exportGo').disabled = !parts.length;
+  };
+  partRows($('#exportParts'), PARTS, info, total);
+  total();
+  $('#exportDialog').showModal();
+};
+$('#exportCancel').onclick = () => $('#exportDialog').close();
+$('#exportGo').onclick = async () => {
+  const expo = currentExpo(), parts = new Set(chosenParts($('#exportParts')));
+  saveSections();
+  await queue;
+  const blobs = [];
+  const keep = (id, blob) => { blobs.push({ id, blob }); return id; };
+  const manifest = { format: 'expobooth', version: 1, app: RELEASE.version, exported: new Date().toISOString(), name: expo.name, parts: [...parts],
+    settings: {}, pictures: {}, files: [], pins: [], contacts: [], modes: null, blobs: [] };
+  for (const part of ['home', 'colors', 'form']) if (parts.has(part)) for (const key of PART_KEYS[part]) if (key in expo.settings) manifest.settings[key] = expo.settings[key];
+  const addFile = f => { manifest.files.push({ id: f.id, kind: f.kind, name: f.name, blob: keep(f.id, f.blob) }); };
+  if (parts.has('home')) for (const [slot, id] of Object.entries(expo.pictures)) {
+    const f = files.find(x => x.id === id);
+    if (HOME_PICTURE(slot) && f) { manifest.pictures[slot] = id; if (!manifest.files.some(x => x.id === id)) addFile(f); }
+  }
+  for (const [part, kind] of [['slides', 'slides'], ['videos', 'video']]) {
+    if (parts.has(part)) files.filter(f => f.kind === kind && expo.content.includes(f.id)).forEach(addFile);
+  }
+  if (parts.has('slides')) manifest.pins = expo.pins.filter(id => manifest.files.some(f => f.id === id));
+  if (parts.has('contacts')) for (const c of contacts.filter(c => c.folder === expo.id)) {
+    const { photo, ...fields } = c;
+    manifest.contacts.push({ ...fields, photo: photo ? keep('photo:' + c.id, photo) : undefined });
+  }
+  if (parts.has('modes')) manifest.modes = { ...modes };
+  manifest.blobs = blobs.map(b => ({ id: b.id, size: b.blob.size, type: b.blob.type || '' }));
+  const json = new TextEncoder().encode(JSON.stringify(manifest));
+  const head = EXPORT_MAGIC + String(json.length).padStart(12, '0') + '\n';
+  const name = (expo.name.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'expo') + '.expobooth';
+  const file = new File([head, json, ...blobs.map(b => b.blob)], name, { type: 'application/octet-stream' });
+  $('#exportDialog').close();
+  try {
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+    else download(file);
+  } catch (error) {
+    if (error.name !== 'AbortError') showError('Export failed: ' + error.message);
+  }
+};
+
+// Reading: nothing in the file is trusted. Lengths, kinds, names and settings are checked one by one.
+const safeType = type => typeof type === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(type) ? type : '';
+const safeText = (text, max) => typeof text === 'string' ? text.slice(0, max) : '';
+function cleanValue(value, depth = 0) {
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  if (typeof value === 'string') return value.slice(0, 20000);
+  if (Array.isArray(value)) return depth > 4 ? [] : value.slice(0, 200).map(v => cleanValue(v, depth + 1));
+  if (value && typeof value === 'object') {
+    if (depth > 4) return {};
+    const out = {};
+    for (const [key, v] of Object.entries(value)) if (!UNSAFE_KEYS.has(key)) out[key] = cleanValue(v, depth + 1);
+    return out;
+  }
+  return null;
+}
+async function readExpoFile(file) {
+  const head = await file.slice(0, 23).text();
+  if (!head.startsWith(EXPORT_MAGIC) || head[22] !== '\n') throw new Error('This is not an ExpoBooth export file.');
+  const length = Number(head.slice(10, 22));
+  if (!Number.isInteger(length) || length <= 0 || length > 50e6 || 23 + length > file.size) throw new Error('The file is damaged.');
+  let manifest;
+  try { manifest = JSON.parse(await file.slice(23, 23 + length).text()); } catch { throw new Error('The file is damaged.'); }
+  if (manifest?.format !== 'expobooth' || manifest.version !== 1) throw new Error('This export was made by a newer ExpoBooth. Update the app first.');
+  const blobs = new Map();
+  let offset = 23 + length;
+  for (const b of Array.isArray(manifest.blobs) ? manifest.blobs : []) {
+    const size = Number(b?.size);
+    if (typeof b?.id !== 'string' || !Number.isInteger(size) || size < 0 || offset + size > file.size) throw new Error('The file is damaged or incomplete.');
+    blobs.set(b.id, file.slice(offset, offset + size, safeType(b.type)));
+    offset += size;
+  }
+  const parts = PARTS.map(p => p.id).filter(id => Array.isArray(manifest.parts) && manifest.parts.includes(id));
+  const fileList = (Array.isArray(manifest.files) ? manifest.files : [])
+    .filter(f => f && typeof f.id === 'string' && f.id.length <= 64 && ['slides', 'video', 'picture'].includes(f.kind) && blobs.has(f.blob))
+    .map(f => ({ id: f.id, kind: f.kind, name: safeText(f.name, 200) || 'file', blob: blobs.get(f.blob) }));
+  return { manifest, blobs, parts, fileList, name: safeText(manifest.name, 80) || 'Imported expo' };
+}
+
+let importing = null;
+$('#importExpo').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try { importing = await readExpoFile(file); }
+  catch (error) { showError(error.message); return; }
+  const { manifest, parts, fileList, name } = importing;
+  const count = kind => fileList.filter(f => f.kind === kind);
+  const sum = list => list.reduce((n, f) => n + f.blob.size, 0);
+  const people = Array.isArray(manifest.contacts) ? manifest.contacts : [];
+  const info = {
+    home: { say: count('picture').length ? plural(count('picture').length, 'picture') : '', size: sum(count('picture')) },
+    slides: { say: plural(count('slides').length, 'file'), size: sum(count('slides')) },
+    videos: { say: plural(count('video').length, 'video'), size: sum(count('video')) },
+    contacts: { say: plural(people.length, 'contact') }, colors: {}, form: {}, modes: {}
+  };
+  $('#importName').textContent = name;
+  const when = Date.parse(manifest.exported);
+  $('#importFrom').textContent = `Exported${Number.isFinite(when) ? ' on ' + localDate(when) : ''} with ExpoBooth ${safeText(manifest.app, 20)}.`;
+  partRows($('#importParts'), PARTS.filter(p => parts.includes(p.id)), info, () => { $('#importGo').disabled = !chosenParts($('#importParts')).length; });
+  let unique = name;
+  for (let n = 2; expos().some(x => sameName(x.name, unique)); n++) unique = `${name} (${n})`;
+  $('#importNewName').value = unique;
+  $('#importCurrent').textContent = currentExpo().name;
+  $('#importDialog').querySelector('input[value=new]').checked = true;
+  $('#importError').hidden = true;
+  $('#importGo').disabled = !parts.length;
+  $('#importDialog').showModal();
+};
+$('#importCancel').onclick = () => { importing = null; $('#importDialog').close(); };
+$('#importNewName').onfocus = () => { $('#importDialog').querySelector('input[value=new]').checked = true; };
+$('#importGo').onclick = async () => {
+  const fail = message => { $('#importError').textContent = message; $('#importError').hidden = false; };
+  const parts = new Set(chosenParts($('#importParts')));
+  const intoNew = $('#importDialog').querySelector('input[value=new]').checked;
+  const newName = $('#importNewName').value.trim();
+  if (intoNew && !newName) return fail('Type a name for the new expo.');
+  if (intoNew && expos().some(x => sameName(x.name, newName))) return fail('There is already an expo with this name.');
+  const { manifest, blobs, fileList } = importing;
+  $('#importGo').disabled = true;
+  $('#importGo').textContent = 'Importing…';
+  try {
+    saveSections();
+    await queue;
+    let expoId = currentId;
+    if (intoNew) {
+      const expo = makeExpo(newName);
+      await put('files', expo);
+      files.push(expo);
+      expoId = expo.id;
+    }
+    const onDevice = new Set(files.map(f => f.id));
+    const record = f => onDevice.has(f.id) ? [] : [{ id: f.id, kind: f.kind, name: f.name, blob: f.blob }];
+    const settings = manifest.settings && typeof manifest.settings === 'object' ? manifest.settings : {};
+    await updateExpo(expoId, e => {
+      const puts = [];
+      for (const part of ['home', 'colors', 'form']) {
+        if (!parts.has(part)) continue;
+        for (const key of PART_KEYS[part]) {
+          if (!(key in settings)) continue;
+          const value = cleanValue(settings[key]), usual = DEFAULTS[key];
+          // Only a value of the kind the setting expects is taken.
+          if (usual === null ? value === null || typeof value === 'number' : Array.isArray(usual) ? Array.isArray(value) : typeof value === typeof usual) e.settings[key] = value;
+        }
+      }
+      if (parts.has('home')) {
+        for (const slot of Object.keys(e.pictures)) if (HOME_PICTURE(slot)) delete e.pictures[slot];
+        for (const [slot, id] of Object.entries(manifest.pictures && typeof manifest.pictures === 'object' ? manifest.pictures : {})) {
+          const f = fileList.find(x => x.id === id && x.kind === 'picture');
+          if (f && HOME_PICTURE(slot) && !UNSAFE_KEYS.has(slot)) { e.pictures[slot] = f.id; if (!puts.some(p => p.id === f.id)) puts.push(...record(f)); }
+        }
+      }
+      for (const [part, kind] of [['slides', 'slides'], ['videos', 'video']]) {
+        if (!parts.has(part)) continue;
+        for (const f of fileList.filter(x => x.kind === kind)) {
+          if (!e.content.includes(f.id)) e.content.push(f.id);
+          puts.push(...record(f));
+        }
+      }
+      if (parts.has('slides') && Array.isArray(manifest.pins)) {
+        e.pins = [...new Set([...e.pins, ...manifest.pins.filter(id => fileList.some(f => f.id === id && f.kind === 'slides'))])];
+      }
+      return { puts };
+    });
+    let added = 0;
+    if (parts.has('contacts')) {
+      const known = new Set(contacts.map(c => c.id));
+      const event = findExpo(expoId).name;
+      const fresh = (Array.isArray(manifest.contacts) ? manifest.contacts : [])
+        .filter(c => c && typeof c.id === 'string' && c.id.length <= 64 && !known.has(c.id))
+        .map(c => {
+          const { photo, id, folder, ...fields } = cleanValue(c);
+          const picture = typeof c.photo === 'string' ? blobs.get(c.photo) : undefined;
+          return { ...fields, id: c.id, folder: expoId, event, photo: picture && picture.type.startsWith('image/') ? picture : undefined };
+        });
+      if (fresh.length) { await put('contacts', ...fresh); contacts = [...contacts, ...fresh]; added = fresh.length; }
+    }
+    if (parts.has('modes') && manifest.modes && typeof manifest.modes === 'object') {
+      // The settings of the modes are taken; whether kiosk or attract mode is on stays as it is on this device.
+      const taken = {};
+      for (const [key, usual] of Object.entries(MODE_DEFAULTS)) {
+        if (key === 'kiosk' || key === 'attract') continue;
+        if (typeof manifest.modes[key] === typeof usual) taken[key] = cleanValue(manifest.modes[key]);
+      }
+      saveModes(taken);
+    }
+    $('#importDialog').close();
+    importing = null;
+    selectExpo(expoId);
+    toast(`✓ Imported${added ? ` with ${plural(added, 'contact')}` : ''}`);
+  } catch (error) {
+    fail((error.name === 'QuotaExceededError' ? 'There is not enough space on this device. ' : 'The import stopped: ') + error.message);
+  } finally {
+    $('#importGo').disabled = false;
+    $('#importGo').textContent = 'Import';
+  }
+};
+
 /* ---------- Colors ---------- */
 const COLOR_SETS = [
   { name: 'Blue', accent: '#1d4ed8', accent2: '#4338ca' },
@@ -2864,12 +3129,12 @@ let displayTimer;
 addEventListener('resize', () => { clearTimeout(displayTimer); displayTimer = setTimeout(applyDisplay, 100); });
 applyDisplay();
 
-const SETTINGS_GROUPS = ['contacts', 'look', 'device'];
+const SETTINGS_GROUPS = ['look', 'device'];
 // Categories of earlier versions, so the one opened last still comes back.
-const OLD_GROUPS = { form: 'contacts', follow: 'contacts', home: 'look', colors: 'look', display: 'device' };
+const OLD_GROUPS = { form: 'look', follow: 'look', contacts: 'look', home: 'look', colors: 'look', display: 'device' };
 function showSettingsGroup(name) {
   name = OLD_GROUPS[name] ?? name;
-  if (!SETTINGS_GROUPS.includes(name)) name = 'contacts';
+  if (!SETTINGS_GROUPS.includes(name)) name = 'look';
   write('settingsGroup', name);   // the category opened last comes back next time
   document.querySelectorAll('.settingsGroup').forEach(group => { group.hidden = group.dataset.group !== name; });
   document.querySelectorAll('#settingsNav button').forEach(button => {
@@ -2889,6 +3154,7 @@ showSettingsGroup(read('settingsGroup', 'form'));
 /* ---------- Settings and start ---------- */
 function renderSettings() {
   $('#settingsFor').textContent = currentExpo().name;
+  $('#contactSettingsFor').textContent = currentExpo().name;
   renderLayoutImport();
   renderPinButtons();
   applyColors(currentExpo().settings);

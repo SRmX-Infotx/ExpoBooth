@@ -89,8 +89,31 @@
     <header><h1 id="contactTitle">Contacts</h1>
       <span><label class="button plain">Import CSV<input id="importCsv" type="file" accept=".csv,text/csv"></label>
         <button id="selectContacts">Select</button>
-        <button id="export">Export CSV</button> <button id="newContact" class="primary">New contact</button></span>
+        <button id="export">Export CSV</button> <button id="newContact" class="primary">New contact</button>
+        <button type="button" id="contactSettingsButton" class="staffOnly" aria-expanded="false" aria-controls="contactSettings">⚙ Contact settings</button></span>
     </header>
+    <div id="contactSettings" class="contactSettings" hidden>
+      <header><h2>Contact settings</h2><button type="button" id="contactSettingsDone">Done</button></header>
+      <p class="muted">Settings of the expo <strong id="contactSettingsFor"></strong>. Each expo has its own.</p>
+      <fieldset class="staffName"><legend>Staff at this booth</legend>
+        <label>Your name<input data-setting="staff" autocomplete="name"></label>
+        <small>Saved with each contact as Captured by, and used as {staff} in the follow-up message.</small>
+      </fieldset>
+      <fieldset class="contactForm"><legend>Contact form</legend>
+      <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
+      <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
+      <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
+    <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
+    <p id="fieldsSummary" class="fieldsSummary"></p>
+    <button type="button" id="exampleFields" hidden>Add example fields</button>
+      <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
+      </fieldset>
+      <fieldset class="followSettings"><legend>Follow-up message</legend>
+      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
+      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
+      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
+    </fieldset>
+    </div>
     <div id="viewBar" class="chips" aria-label="Which contacts to show"></div>
     <button id="claim" hidden></button>
     <p id="saveTarget" class="muted"></p>
@@ -165,41 +188,24 @@
       <p><button type="button" id="importLayout">Import layout</button></p>
       <p id="layoutNone" class="muted" hidden>There is no other expo on this device yet. Create one with ＋ New expo to copy a layout between them.</p>
     </fieldset>
+    <fieldset class="expoTransfer"><legend>Export and import expos</legend>
+      <small>Save an expo as one file, to keep a copy or to open it on another device with Import expo. You choose what goes in the file, and what to take from it when importing.</small>
+      <p><button type="button" id="exportExpo">Export this expo…</button>
+        <label class="button plain">Import expo…<input id="importExpo" type="file"></label></p>
+    </fieldset>
   </section>
 
   <section id="settings" hidden>
     <h1>Settings</h1>
     <div id="settingsNav" class="chips settingsNav" role="tablist" aria-label="Settings categories">
-      <button type="button" role="tab" data-group="contacts">Contacts</button>
       <button type="button" role="tab" data-group="look">Home &amp; colors</button>
       <button type="button" role="tab" data-group="device">This device</button>
     </div>
     <p id="settingsScope" class="muted">Settings of the expo <strong id="settingsFor"></strong>. Each expo has its own.</p>
     <p id="deviceScope" class="muted" hidden>These settings apply to this device, for every expo.</p>
 
-    <div class="settingsGroup" data-group="contacts" role="tabpanel">
-      <h2>Contacts</h2>
-      <fieldset class="staffName"><legend>Staff at this booth</legend>
-        <label>Your name<input data-setting="staff" autocomplete="name"></label>
-        <small>Saved with each contact as Captured by, and used as {staff} in the follow-up message.</small>
-      </fieldset>
-      <fieldset class="contactForm"><legend>Contact form</legend>
-      <label>Products or interests (separated by commas)<textarea data-setting="interests" rows="2"></textarea></label>
-      <label>Priority selected for new contacts<select data-setting="priority"><option>High</option><option>Normal</option><option>Low</option></select></label>
-      <label>Extra fields on the contact form (one per line)<textarea data-setting="customFields" rows="3"></textarea></label>
-    <small class="settingHelp">Write a field name for a free text field. To offer choices, add a colon and the choices separated by commas, for example <em>Timeline: Now, This year, Later</em>.</small>
-    <p id="fieldsSummary" class="fieldsSummary"></p>
-    <button type="button" id="exampleFields" hidden>Add example fields</button>
-      <label>Consent sentence shown on the form<textarea data-setting="consent" rows="2"></textarea></label>
-      </fieldset>
-      <fieldset class="followSettings"><legend>Follow-up message</legend>
-      <label>Subject<input data-setting="followSubject" autocomplete="off"></label>
-      <label>Message<textarea data-setting="followMessage" rows="6"></textarea></label>
-      <small>These words are replaced for each contact: {name}, {first}, {company}, {expo}, {staff}.</small>
-    </fieldset>
-    </div>
 
-    <div class="settingsGroup" data-group="look" role="tabpanel" hidden>
+    <div class="settingsGroup" data-group="look" role="tabpanel">
       <h2>Home &amp; colors</h2>
       <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below. To copy the layout of another expo, use Import layout in the Expos tab.</p>
       <fieldset class="homeOrder"><legend>Order of the Home page</legend>
@@ -431,6 +437,34 @@
   </form>
 </dialog>
 
+<dialog id="exportDialog" class="transferDialog" aria-labelledby="exportTitle">
+  <h2 id="exportTitle">Export the expo <span id="exportName"></span></h2>
+  <p class="muted">Choose what goes in the file.</p>
+  <div id="exportParts" class="partList"></div>
+  <p id="exportSize" class="muted"></p>
+  <p id="exportError" class="error" hidden></p>
+  <div class="actions"><span></span>
+    <button type="button" id="exportCancel">Cancel</button>
+    <button type="button" id="exportGo" class="primary">Export</button>
+  </div>
+</dialog>
+<dialog id="importDialog" class="transferDialog" aria-labelledby="importTitle">
+  <h2 id="importTitle">Import the expo <span id="importName"></span></h2>
+  <p id="importFrom" class="muted"></p>
+  <p class="muted">Choose what to take from the file.</p>
+  <div id="importParts" class="partList"></div>
+  <fieldset class="importTarget"><legend>Import into</legend>
+    <label class="check"><input type="radio" name="importTarget" value="new" checked>A new expo, named</label>
+    <input id="importNewName" maxlength="80" aria-label="Name of the new expo">
+    <label class="check"><input type="radio" name="importTarget" value="current">The selected expo, <strong id="importCurrent"></strong></label>
+    <small>In the selected expo, the Home page, colors and contact form are replaced; presentations, videos and contacts are added. Anything already on this device is not copied twice.</small>
+  </fieldset>
+  <p id="importError" class="error" hidden></p>
+  <div class="actions"><span></span>
+    <button type="button" id="importCancel">Cancel</button>
+    <button type="button" id="importGo" class="primary">Import</button>
+  </div>
+</dialog>
 <dialog id="askDialog" class="askDialog" aria-labelledby="askText">
   <p id="askText"></p>
   <div class="actions"><span></span>

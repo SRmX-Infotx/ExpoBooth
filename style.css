@@ -445,3 +445,21 @@ body.wide main { max-width:none; }
 #secMore[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); font-weight:600; }
 #sectionEditor .depGroup > .depNote { grid-column:1 / -1; margin:0 0 8px; color:var(--muted); }
 #sectionEditor .simpleRow .customChoice:not([hidden]) { display:block; }
+/* Export and import expos */
+.transferDialog { width:min(620px, calc(94vw / var(--z, 1))); }
+.transferDialog h2 { margin-top:0; }
+.partList { display:grid; gap:4px; margin:8px 0 12px; }
+.partRow { align-items:flex-start; padding:8px 10px; border-radius:12px; }
+.partRow:hover { background:color-mix(in srgb, var(--blue) 6%, transparent); }
+.partRow > span { display:flex; flex-direction:column; gap:2px; }
+.partRow small { color:var(--muted); line-height:1.3; }
+.importTarget { display:grid; gap:6px; margin:8px 0; }
+.importTarget #importNewName { margin:0 0 6px 36px; max-width:calc(100% - 36px); }
+.transferDialog .actions { display:flex; gap:12px; justify-content:flex-end; }
+.transferDialog .actions > span { flex:1; }
+.expoTransfer p { display:flex; flex-wrap:wrap; gap:12px; }
+/* Contact settings in the Contacts tab (staff only) */
+body:not(.canEdit) .staffOnly { display:none !important; }
+.contactSettings { margin:12px 0 20px; padding:16px 20px; border:1px solid var(--line); border-radius:16px; background:var(--card); }
+.contactSettings > header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.contactSettings > header h2 { margin:0; }
