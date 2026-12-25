@@ -402,3 +402,44 @@ body.wide main { max-width:none; }
 #askDialog .actions > span { flex:1; }
 #askDialog button { min-width:110px; }
 #askYes.danger { background:#dc2626; border-color:#dc2626; color:#fff; }
+/* ---------- Easier ⚙ pages ---------- */
+/* More options: without it, the advanced settings are left out */
+#sectionEditor:not(.advanced) .adv { display:none !important; }
+#sectionEditor:not(.advanced) .depGroup:not(:has(> :is(label, .simpleRow):not([hidden]):not(.adv))) { display:none; }
+.secModeRow { margin:4px 0 8px; }
+#secMore { border-radius:999px; }
+/* Simple choices in place of sliders */
+#sectionEditor .simpleRow { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:10px 0; }
+#sectionEditor .simpleRow .simpleName { min-width:150px; }
+#sectionEditor .simpleRow .segmented span { min-height:40px; padding:8px 14px; }
+#sectionEditor .simpleRow .simpleCustom { color:var(--muted); }
+/* Folding groups with a one-line summary */
+#sectionEditor fieldset.secGroup > legend { padding:0 4px; }
+.groupToggle { display:flex; align-items:baseline; gap:10px; min-height:44px; padding:6px 10px; border:0; background:none; font-weight:700; text-align:left; }
+.groupArrow { width:1em; color:var(--muted); }
+.groupSum { font-weight:400; color:var(--muted); font-size:15px; }
+#sectionEditor fieldset.secGroup:not(.folded) .groupSum { display:none; }
+#sectionEditor fieldset.folded > :not(legend) { display:none !important; }
+#sectionEditor fieldset.folded { padding-bottom:0; }
+/* Help: hidden explanations shown with the ⓘ button */
+#sectionEditor legend { display:flex; align-items:center; gap:6px; }
+.infoBtn { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; min-height:0; padding:0; border-radius:50%; border:0; background:none; color:var(--blue); }
+.infoBtn svg { width:22px; height:22px; }
+.infoBtn[aria-expanded="true"] { background:color-mix(in srgb, var(--blue) 14%, transparent); }
+#sectionEditor fieldset:not(.showTips) > small.tip { display:none; }
+#sectionEditor fieldset.showTips > small.tip { grid-column:1 / -1; padding:10px 14px; border-radius:10px; background:color-mix(in srgb, var(--blue) 8%, transparent); }
+/* Quick styles */
+#secPresets .presetList { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; margin:8px 0 12px; }
+.preset { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:10px; border-radius:14px; text-align:left; }
+.preset small { color:var(--muted); line-height:1.25; }
+.preset[aria-pressed="true"] { border:2px solid var(--blue); background:color-mix(in srgb, var(--blue) 8%, var(--card)); }
+.presetSample { display:flex; flex-direction:column; justify-content:center; gap:6px; width:100%; height:56px; padding:10px 12px; margin-bottom:4px; border-radius:4px; }
+.presetSample i { display:block; height:7px; border-radius:4px; background:currentColor; opacity:.7; }
+.presetSample i + i { width:60%; opacity:.4; }
+.pv-plain { color:var(--text); background:repeating-linear-gradient(45deg, transparent 0 6px, color-mix(in srgb, var(--line) 50%, transparent) 6px 7px); }
+.pv-card { color:#111827; background:#fff; border-radius:12px; box-shadow:0 3px 10px rgba(0,0,0,.18); }
+.pv-highlight { color:#fff; background:var(--blue); border-radius:12px; }
+.pv-outline { color:var(--text); border:2px solid var(--blue); border-radius:12px; }
+.pv-banner { color:#fff; border-radius:12px; background:linear-gradient(135deg, #64748b, #0f172a); }
+#sectionEditor.advanced .simpleRow { display:none !important; }
+#secMore[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:var(--on-blue); font-weight:600; }

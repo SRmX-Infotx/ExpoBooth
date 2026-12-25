@@ -6,9 +6,24 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.23.1',
-  released: '2026-12-25T22:15:00+01:00',
+  version: '1.24.1',
+  released: '2026-12-25T23:15:00+01:00',
   notes: [
+    {
+      version: '1.24.1', date: '2026-12-25',
+      changes: [
+        'More options in the ⚙ page of a section is now called Advanced mode: a switch that is marked ✓ while it is on.'
+      ]
+    },
+    {
+      version: '1.24.0', date: '2026-12-25',
+      changes: [
+        'The ⚙ page of a section is simpler. At first it shows only what most people need; Advanced mode shows everything, and this choice is kept on the device.',
+        'Quick styles: Plain, Card, Highlighted, Outline and Picture banner give a section a ready-made look in one tap.',
+        'Sizes, spaces, transparency and corners are clear choices such as Small, Medium and Large. The sliders for exact values are in Advanced mode.',
+        'Groups fold away and show in one line what they hold, and an ⓘ button in each heading shows its help.'
+      ]
+    },
     {
       version: '1.23.1', date: '2026-12-25',
       changes: [

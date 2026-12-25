@@ -87,7 +87,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const isAre = n => n === 1 ? 'is' : 'are';
 
 function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
+  const { dataset, ...rest } = props;
+  const node = Object.assign(document.createElement(tag), rest);
+  if (dataset) Object.assign(node.dataset, dataset);
   node.append(...children);
   return node;
 }
@@ -2366,8 +2368,148 @@ function renderSectionEditor() {
     if (label && !label.classList.contains('button')) label.hidden = input.disabled;
   }
   $('#secColorNote').hidden = !picture;
+  renderSimpleRows(s);
+  renderGroupSummaries(s, picture);
+  renderPresets(s, picture);
   fitAll($('#sectionEdit'));
   showSectionPreview();
+}
+
+/* ---------- Easier ⚙ pages: simple choices, advanced mode, folding groups, quick styles, help ---------- */
+
+// Simple choices shown in place of a slider until Advanced mode is on. The slider stays for exact values.
+const SIMPLE_CHOICES = {
+  titlePx: [['Default', null], ['Small', 28], ['Medium', 44], ['Large', 64], ['Huge', 96]],
+  headingPx: [['Default', null], ['Small', 20], ['Medium', 28], ['Large', 40]],
+  thumbPx: [['Default', null], ['Small', 180], ['Medium', 260], ['Large', 400]],
+  namePx: [['Default', null], ['Small', 14], ['Medium', 18], ['Large', 26]],
+  width: [['Narrow', 50], ['Medium', 75], ['Full', 100]],
+  height: [['Automatic', 0], ['Medium', 300], ['Tall', 500]],
+  textScale: [['Small', 80], ['Normal', 100], ['Large', 130], ['Extra large', 160]],
+  gap: [['None', 0], ['Small', 16], ['Medium', 40], ['Large', 80]],
+  gapBelow: [['None', 0], ['Small', 16], ['Medium', 40], ['Large', 80]],
+  textSize: [['Small', 20], ['Medium', 32], ['Large', 48], ['Huge', 72]],
+  fade: [['None', 0], ['Light', 25], ['Medium', 50], ['Strong', 75]],
+  radius: [['Default', null], ['Square', 0], ['Rounded', 20], ['Very rounded', 40]]
+};
+for (const [key, choices] of Object.entries(SIMPLE_CHOICES)) {
+  const input = $(SEC_FIELDS[key][0]), slider = input.closest('label');
+  slider.classList.add('adv');
+  const name = slider.firstChild.textContent.replace(/:\s*$/, '');
+  const row = el('div', { className: 'simpleRow', dataset: { key } },
+    el('span', { className: 'simpleName', textContent: name }),
+    el('div', { className: 'segmented', role: 'radiogroup', ariaLabel: name }, ...choices.map(([label, value]) =>
+      el('label', {}, el('input', { type: 'radio', name: 'simple-' + key, value: String(value),
+        onchange: () => changeSection({ [key]: value }) }), el('span', { textContent: label })))),
+    el('small', { className: 'simpleCustom' }));
+  slider.before(row);
+}
+function renderSimpleRows(s) {
+  for (const row of $('#sectionEditor').querySelectorAll('.simpleRow')) {
+    const key = row.dataset.key, input = $(SEC_FIELDS[key][0]);
+    row.hidden = input.disabled || input.closest('label').hidden;
+    let match = false;
+    for (const radio of row.querySelectorAll('input')) {
+      radio.checked = radio.value === String(s[key]);
+      match ||= radio.checked;
+    }
+    // A value set exactly with the slider is shown as it is.
+    row.querySelector('.simpleCustom').textContent = match ? '' : 'Now: ' + SEC_FIELDS[key][1](s[key]);
+  }
+}
+
+// Advanced mode: everything; without it only what most people need. Kept on this device.
+let moreOptions = !!read('secAdvanced', false);
+function renderMoreOptions() {
+  $('#sectionEditor').classList.toggle('advanced', moreOptions);
+  // A switch: Advanced mode, marked ✓ while it is on.
+  $('#secMore').textContent = moreOptions ? '✓ Advanced mode' : 'Advanced mode';
+  $('#secMore').ariaPressed = String(moreOptions);
+  $('#secMore').title = moreOptions ? 'Tap to show only the main settings' : 'Tap to show all the settings';
+}
+$('#secMore').onclick = () => { moreOptions = !moreOptions; write('secAdvanced', moreOptions); renderMoreOptions(); };
+renderMoreOptions();
+
+// Groups fold away; folded, they say in one line what they hold.
+const openGroups = new Set(['Size and place']);
+for (const box of $('#sectionEditor').querySelectorAll('fieldset.secGroup')) {
+  const legend = box.querySelector('legend'), title = legend.textContent;
+  box.dataset.group = title;
+  const toggle = el('button', { type: 'button', className: 'groupToggle', ariaExpanded: 'false' },
+    el('span', { className: 'groupArrow', ariaHidden: 'true', textContent: '▸' }), el('span', { className: 'groupTitle', textContent: title }),
+    el('span', { className: 'groupSum' }));
+  toggle.onclick = () => { openGroups.has(title) ? openGroups.delete(title) : openGroups.add(title); foldGroups(); };
+  legend.replaceChildren(toggle);
+}
+function foldGroups() {
+  for (const box of $('#sectionEditor').querySelectorAll('fieldset.secGroup')) {
+    const open = openGroups.has(box.dataset.group);
+    box.classList.toggle('folded', !open);
+    box.querySelector('.groupToggle').ariaExpanded = String(open);
+    box.querySelector('.groupArrow').textContent = open ? '▾' : '▸';
+  }
+}
+foldGroups();
+const positionName = value => $('#secTextPos').querySelector(`option[value="${value}"]`)?.textContent.toLowerCase() || '';
+function renderGroupSummaries(s, picture) {
+  const say = (group, parts) => { const box = $('#sectionEditor').querySelector(`fieldset[data-group="${group}"] .groupSum`); if (box) box.textContent = parts.filter(Boolean).join(' · ') || 'As usual'; };
+  say('Size and place', [s.width < 100 && `width ${s.width}%`, s.height && `height ${s.height} px`, !$('#secTextScale').disabled && s.textScale !== 100 && `size ${s.textScale}%`,
+    s.align && `on the ${s.align}`, s.gap && `space above ${s.gap} px`, s.gapBelow && `space below ${s.gapBelow} px`, s.pad !== null && `space inside ${s.pad} px`]);
+  say('Your own text', [s.text.trim() ? `“${s.text.trim().slice(0, 28)}${s.text.trim().length > 28 ? '…' : ''}”, ${positionName(s.textPos)}` : 'No text']);
+  say('Background and colors', [picture ? `picture${s.fade ? `, ${s.fade}% transparent` : ''}` : s.colorOn ? 'background color' : 'no background', s.fgOn && 'own text color']);
+  say('Border and shadow', [s.radius !== null && (s.radius ? `corners ${s.radius} px` : 'square corners'), s.border && `border ${s.border} px`, s.shadow && `${s.shadow} shadow`]);
+}
+
+// Quick styles: one tap sets several settings at once.
+const cssToHex = color => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#000'; c.fillStyle = color; return HEX.test(c.fillStyle) ? c.fillStyle : '#1d4ed8'; };
+const accent = () => cssToHex(getComputedStyle(document.documentElement).getPropertyValue('--blue').trim());
+const PLAIN = { colorOn: false, border: 0, radius: null, shadow: '', pad: null, fgOn: false, textShadow: false };
+const PRESETS = [
+  { id: 'plain', name: 'Plain', note: 'No background', look: () => ({ ...PLAIN }) },
+  { id: 'card', name: 'Card', note: 'White, rounded, soft shadow',
+    look: () => ({ ...PLAIN, colorOn: true, color: '#ffffff', colorFade: 0, radius: 20, shadow: 'soft', pad: 24, fgOn: true, fg: '#111827' }) },
+  { id: 'highlight', name: 'Highlighted', note: 'Main color, white text',
+    look: () => ({ ...PLAIN, colorOn: true, color: accent(), colorFade: 0, radius: 20, shadow: 'soft', pad: 24, fgOn: true, fg: '#ffffff' }) },
+  { id: 'outline', name: 'Outline', note: 'A line around it',
+    look: () => ({ ...PLAIN, border: 2, borderColor: accent(), radius: 20, pad: 20 }) },
+  { id: 'banner', name: 'Picture banner', note: 'Picture behind, white text',
+    look: () => ({ ...PLAIN, picFull: true, fade: 30, radius: 20, shadow: 'strong', pad: 32, fgOn: true, fg: '#ffffff', textShadow: true }) }
+];
+$('#secPresets .presetList').replaceChildren(...PRESETS.map(preset => el('button', { type: 'button', className: 'preset', dataset: { preset: preset.id },
+  onclick: () => {
+    changeSection(preset.look());
+    // The banner needs a picture: without one, the picture chooser opens.
+    if (preset.id === 'banner' && !sectionPicture(editingPart)) $('#secPicture').click();
+  } },
+  el('span', { className: 'presetSample pv-' + preset.id, ariaHidden: 'true' }, el('i'), el('i')),
+  el('strong', { textContent: preset.name }), el('small', { textContent: preset.note }))));
+function renderPresets(s, picture) {
+  for (const button of $('#secPresets').querySelectorAll('.preset')) {
+    const look = PRESETS.find(p => p.id === button.dataset.preset).look();
+    const same = Object.entries(look).every(([key, value]) => key === 'color' || key === 'borderColor' ? true : s[key] === value)
+      && (button.dataset.preset !== 'banner' || !!picture);
+    button.ariaPressed = String(same);
+  }
+}
+
+// Help: a short ⓘ button in the heading of a group shows its explanations, which are hidden otherwise.
+const INFO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>';
+for (const box of $('#sectionEditor').querySelectorAll('fieldset')) {
+  const tips = [...box.querySelectorAll(':scope > small:not(#secColorNote)')];
+  if (!tips.length) continue;
+  tips.forEach(tip => tip.classList.add('tip'));
+  const legend = box.querySelector('legend');
+  const name = box.dataset.group || legend.textContent;
+  const info = el('button', { type: 'button', className: 'infoBtn', ariaLabel: 'Help: ' + name, ariaExpanded: 'false', title: 'Help' });
+  info.innerHTML = INFO_SVG;   // fixed markup written here
+  info.onclick = e => {
+    e.stopPropagation();
+    const show = !box.classList.contains('showTips');
+    box.classList.toggle('showTips', show);
+    info.ariaExpanded = String(show);
+    if (show && box.classList.contains('folded')) { openGroups.add(box.dataset.group); foldGroups(); }
+  };
+  legend.append(info);
 }
 
 let sectionSaveTimer;
