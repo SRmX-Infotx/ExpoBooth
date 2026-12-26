@@ -2070,7 +2070,7 @@ const SECTION_NAMES = { header: 'Header', title: 'Title name', buttons: 'Big but
 const SECTION_DEFAULTS = {
   width: 100, height: 0, textScale: 100,
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
-  fade: 0, fit: 'cover', bgPos: 'center', colorOn: false, color: '#e0e7ff', colorFade: 0,
+  fade: 0, fit: 'cover', bgPos: 'center', picY: null, colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
   titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null, newText: '', newAnim: '', picFull: true,
   hide: false
@@ -2102,7 +2102,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   }
   if (part === 'qr' && saved.textScale === undefined) s.textScale = { small: 65, large: 140 }[settings.qrSize] ?? 100;
   num('width', 30, 100); num('height', 0, 700); num('textScale', 50, 200); num('textSize', 12, 120); num('fade', 0, 90);
-  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('headingPx', 12, 120); num('thumbPx', 120, 700); num('namePx', 10, 80); num('picRadius', 0, 120); num('border', 0, 10);
+  num('colorFade', 0, 90); num('pad', 0, 80); num('gap', 0, 120); num('gapBelow', 0, 120); num('radius', 0, 48); num('titlePx', 12, 200); num('headingPx', 12, 120); num('thumbPx', 120, 700); num('namePx', 10, 80); num('picRadius', 0, 120); num('picY', 0, 100); num('border', 0, 10);
   for (const key of ['textColorOn', 'textBold', 'textShadow', 'colorOn', 'fgOn', 'hide', 'showNames', 'showHeading', 'picFull']) if (typeof saved[key] === 'boolean') s[key] = saved[key];
   for (const key of ['textColor', 'color', 'fg', 'borderColor']) if (HEX.test(saved[key] || '')) s[key] = saved[key];
   if (typeof saved.text === 'string') s.text = saved.text.slice(0, 300);
@@ -2226,7 +2226,9 @@ function styleSection(part, node, s, picture) {
   if (picture) {
     node.classList.add('secBox');
     const image = el('img', { className: 'secBg', alt: '', src: urlFor(picture) });
-    image.style.objectFit = s.fit; image.style.objectPosition = s.bgPos; image.style.opacity = 1 - s.fade / 100;
+    image.style.objectFit = s.fit;
+    // The part of a tall picture to show: a place from the top (0%) to the bottom (100%), or the Picture position.
+    image.style.objectPosition = s.picY === null ? s.bgPos : `${{ left: '0%', right: '100%' }[s.bgPos] ?? '50%'} ${s.picY}%`; image.style.opacity = 1 - s.fade / 100;
     if (s.picRadius !== null) image.style.borderRadius = s.picRadius + 'px';
     node.prepend(image);
     // With an automatic height the section takes the height of its picture; content taller than that still fits.
@@ -2330,7 +2332,76 @@ function showSectionPreview() {
   else if (live.classList.contains('secEmpty')) note.textContent = `Preview. The ${SECTION_NAMES[editingPart].toLowerCase()} has nothing to show yet: add a background picture, a text or a color.`;
   else if (editingPart === 'qr' && $('#qrBox').hidden) note.textContent = 'Preview. Add a QR code with its web address, or a label with its text, below to show this section on Home.';
   else note.textContent = 'Preview';
+  placePicScroll();
+  copy.querySelector(':scope > .secBg')?.addEventListener('load', placePicScroll, { once: true });
 }
+
+// A tall picture in a section with a fixed height: a bar like a scroll bar over the right edge of the picture in the preview
+// chooses which part shows. The bar's handle is as tall as the part of the picture that shows.
+const picYName = v => v <= 0 ? 'the top' : v >= 100 ? 'the bottom' : v === 50 ? 'the middle' : v + '% down';
+let picDrag = null;
+function picScrollState() {
+  const part = editingPart, s = sectionOf(part), picture = sectionPicture(part);
+  const image = $('#secPreview .secBg');
+  if (!picture || !image || !s.height || s.fit !== 'cover' || !pictureRatios.has(picture.id) || !pictureCutVertically(image.parentElement, picture)) return null;
+  const [w, h] = pictureRatios.get(picture.id).split('/').map(Number);
+  return { s, image, shown: Math.min(1, image.clientHeight / (image.clientWidth * h / w)), value: s.picY ?? ({ top: 0, bottom: 100 }[s.bgPos] ?? 50) };
+}
+function placePicScroll(value) {
+  const bar = $('#picScroll'), state = currentExpo() && $('#secPreview .secBg') ? picScrollState() : null;
+  bar.hidden = !state;
+  $('#secPicYHelp').hidden = !state;
+  if (!state) return;
+  const wrap = $('#secPreviewWrap').getBoundingClientRect(), box = state.image.getBoundingClientRect();
+  Object.assign(bar.style, { top: box.top - wrap.top + 10 + 'px', height: Math.max(60, box.height - 20) + 'px', left: box.right - wrap.left - 30 + 'px' });
+  const v = value ?? state.value, track = Math.max(60, box.height - 20), thumb = Math.max(32, track * state.shown);
+  Object.assign($('#picThumb').style, { height: thumb + 'px', top: (track - thumb) * v / 100 + 'px' });
+  $('#picThumb').ariaValueNow = String(v);
+  $('#picThumb').ariaValueText = 'Showing ' + picYName(v);
+}
+function showPicY(value) {
+  // While dragging only the pictures move; the setting is saved when the finger is lifted.
+  const image = $('#secPreview .secBg'), live = $(SECTION_NODES[editingPart]).querySelector(':scope > .secBg');
+  const x = { left: '0%', right: '100%' }[sectionOf(editingPart).bgPos] ?? '50%';
+  for (const node of [image, live]) if (node) node.style.objectPosition = `${x} ${value}%`;
+  $('#secPicYNow').textContent = picYName(value);
+  placePicScroll(value);
+}
+$('#picScroll').addEventListener('pointerdown', e => {
+  const bar = $('#picScroll').getBoundingClientRect(), thumb = $('#picThumb').getBoundingClientRect();
+  // Grabbing the handle keeps it under the finger; tapping the bar moves the handle's middle there.
+  const grab = e.target === $('#picThumb') ? e.clientY - thumb.top : thumb.height / 2;
+  picDrag = { grab, bar, thumb: thumb.height, value: null };
+  $('#picScroll').setPointerCapture(e.pointerId);
+  $('#picScroll').classList.add('dragging');
+  e.preventDefault();
+  movePicDrag(e);
+});
+function movePicDrag(e) {
+  if (!picDrag) return;
+  const room = picDrag.bar.height - picDrag.thumb;
+  picDrag.value = room > 0 ? Math.round(Math.min(1, Math.max(0, (e.clientY - picDrag.bar.top - picDrag.grab) / room)) * 100) : 50;
+  showPicY(picDrag.value);
+}
+$('#picScroll').addEventListener('pointermove', movePicDrag);
+for (const type of ['pointerup', 'pointercancel']) $('#picScroll').addEventListener(type, () => {
+  if (!picDrag) return;
+  const value = picDrag.value;
+  picDrag = null;
+  $('#picScroll').classList.remove('dragging');
+  if (value !== null && value !== sectionOf(editingPart).picY) changeSection({ picY: value });
+});
+$('#picThumb').addEventListener('keydown', e => {
+  const state = picScrollState(); if (!state) return;
+  const step = { ArrowUp: -5, ArrowLeft: -5, ArrowDown: 5, ArrowRight: 5, PageUp: -25, PageDown: 25 }[e.key];
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? 100 : step === undefined ? null : Math.min(100, Math.max(0, state.value + step));
+  if (to === null) return;
+  e.preventDefault();
+  changeSection({ picY: to });
+});
+$('#secPicYDefault').onclick = () => changeSection({ picY: null });
+new ResizeObserver(() => placePicScroll()).observe($('#secPreview'));
+addEventListener('resize', () => placePicScroll());
 
 const SEC_FIELDS = {
   width: ['#secWidth', v => v + '%'], height: ['#secHeight', v => v ? v + ' px' : 'Automatic'],
@@ -2350,6 +2421,12 @@ const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', newAnim: 
 const SEC_CHECKS = { picFull: '#secPicFull', showNames: '#secShowNames', showHeading: '#secShowHeading', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn' };
 // Starting point of a slider set to "default": what the section has now.
+function pictureCutVertically(node, picture) {
+  const image = node.querySelector(':scope > .secBg'), ratio = pictureRatios.get(picture.id);
+  if (!image || !ratio || !image.clientWidth || !image.clientHeight) return true;   // not known yet: offer it
+  const [w, h] = ratio.split('/').map(Number);
+  return w / h < image.clientWidth / image.clientHeight - 0.01;
+}
 const usualValue = (key, node) => {
   const cs = getComputedStyle(node);
   return Math.round(parseFloat(key === 'titlePx' ? getComputedStyle(node.querySelector('#title') || node).fontSize : key === 'headingPx' ? getComputedStyle(node.querySelector('h2') || node).fontSize : key === 'thumbPx' ? (getComputedStyle(node).getPropertyValue('--slide-min') || '260px') : key === 'namePx' ? (getComputedStyle(node).getPropertyValue('--slide-font') || '18px') : key === 'pad' ? cs.paddingLeft : key === 'picRadius' ? getComputedStyle(node.querySelector(':scope > .secBg, .banner:not([hidden])') || node).borderTopLeftRadius : cs.borderTopLeftRadius) || 0);
@@ -2364,7 +2441,7 @@ function renderSectionEditor() {
   for (const [key, [selector, show]] of Object.entries(SEC_FIELDS)) {
     const input = $(selector);
     const value = s[key];
-    input.value = value === null ? usualValue(key, node) : value;
+    input.value = value === null ? (key === 'picY' ? ({ top: 0, bottom: 100 }[s.bgPos] ?? 50) : usualValue(key, node)) : value;
     input.parentElement.querySelector('output').textContent = show(value);
     input.parentElement.querySelector('.toDefault').disabled = value === SECTION_DEFAULTS[key];
   }
@@ -2378,6 +2455,10 @@ function renderSectionEditor() {
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos', '#secPicFull']) $(id).disabled = !picture;
+  // Choosing the part of the picture makes sense when a fixed height cuts off the top or the bottom of the picture.
+  const picYValue = s.picY ?? ({ top: 0, bottom: 100 }[s.bgPos] ?? 50);
+  $('#secPicYNow').textContent = picYName(picYValue);
+  $('#secPicYDefault').disabled = s.picY === null;
   // Rounding a picture needs a background picture, or the header or footer picture.
   $('#secPicRadius').disabled = !picture;
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
@@ -2583,6 +2664,7 @@ function changeSection(changes, part = editingPart) {
   const expo = currentExpo();
   // A new Text color is for all the text of the section, your own text too: it ends "Different color for your text",
   // which is easy to miss because it shows only in Advanced mode.
+  if ('bgPos' in changes && !('picY' in changes)) changes = { ...changes, picY: null };
   if (('fg' in changes || changes.fgOn === true) && !('textColorOn' in changes)) {
     changes = { ...changes, textColorOn: false };
     if (part === editingPart) { $('#secTextColorOn').checked = false; $('#secTextColor').disabled = true; }

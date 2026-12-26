@@ -6,9 +6,23 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.26.2',
-  released: '2026-12-26T12:10:00+01:00',
+  version: '1.27.1',
+  released: '2026-12-26T13:45:00+01:00',
   notes: [
+    {
+      version: '1.27.1', date: '2026-12-26',
+      changes: [
+        'The part of a tall picture to show is now chosen with a bar like a scroll bar, over the right edge of the picture in the section preview. Drag the handle up or down; the handle is as tall as the part of the picture that shows. Tapping the bar moves the handle there.',
+        'Under Background, a note says which part shows, with a Default button to go back to the middle.'
+      ]
+    },
+    {
+      version: '1.27.0', date: '2026-12-26',
+      changes: [
+        'Section ⚙ › Background: when a section has a fixed height and its picture is taller, the new slider “Part of the picture shown” chooses which part of the picture shows, from the top to the bottom.',
+        'The slider shows only when the picture is cut at the top or bottom. Default goes back to the middle (or to the Picture position chosen in Advanced mode).'
+      ]
+    },
     {
       version: '1.26.2', date: '2026-12-26',
       changes: [

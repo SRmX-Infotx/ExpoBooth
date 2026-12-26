@@ -479,3 +479,12 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 .card .videoOrder span { color:var(--muted); font-size:15px; }
 .card .videoOrder button { min-width:64px; min-height:48px; font-size:20px; color:var(--blue); }
 .card .videoOrder button:disabled { color:var(--line); }
+/* The bar over a tall picture in the section preview, to choose which part of the picture shows */
+#secPreviewWrap { position:relative; }
+#picScroll { position:absolute; z-index:3; width:20px; border-radius:999px; background:rgba(15,23,42,.35); box-shadow:0 0 0 2px rgba(255,255,255,.7);
+  touch-action:none; cursor:pointer; }
+#picScroll::before { content:''; position:absolute; inset:-10px -14px; }   /* a larger place to touch */
+#picThumb { position:absolute; left:2px; right:2px; border-radius:999px; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.45); cursor:grab; touch-action:none; }
+#picScroll.dragging #picThumb { cursor:grabbing; background:var(--blue); box-shadow:0 0 0 3px #fff, 0 1px 6px rgba(0,0,0,.45); }
+#picThumb:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+.picYNote { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0; }
