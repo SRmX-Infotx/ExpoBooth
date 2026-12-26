@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.28.1',
-  released: '2026-12-26T15:20:00+01:00',
+  version: '1.28.2',
+  released: '2026-12-26T15:45:00+01:00',
   notes: [
+    {
+      version: '1.28.2', date: '2026-12-26',
+      changes: [
+        'Section ⚙ › Size and place: “Size” is now “Size of the buttons” (Big buttons) or “Size of the QR codes and labels” (QR codes and labels), with a line that says what it changes.'
+      ]
+    },
     {
       version: '1.28.1', date: '2026-12-26',
       changes: [

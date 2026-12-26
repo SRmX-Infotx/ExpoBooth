@@ -315,7 +315,8 @@
       <fieldset class="secGroup"><legend>Size and place</legend>
         <label class="slider">Width of the section: <output></output><input id="secWidth" type="range" min="30" max="100" step="5"></label>
         <label class="slider">Height of the section: <output></output><input id="secHeight" type="range" min="0" max="700" step="10"></label>
-        <label class="slider" id="secTextScaleRow">Size: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
+        <label class="slider" id="secTextScaleRow">Size of the content: <output></output><input id="secTextScale" type="range" min="50" max="200" step="5"></label>
+        <small class="depNote" id="secTextScaleHelp" hidden></small>
         <small>Height 0 means automatic: the section is as tall as its content, or as tall as its background picture when it has one. Space above and below are added inside the section.</small>
         <label>Position on the page<select id="secAlign"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
         <label class="slider">Space above: <output></output><input id="secGap" type="range" min="0" max="120" step="4"></label>

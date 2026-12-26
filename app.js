@@ -2064,6 +2064,10 @@ $('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.home
 /* ---------- How each section of Home looks (⚙ button on each part) ---------- */
 const SECTION_NODES = { header: '#headerBlock', title: '#titleBlock', buttons: '#heroBlock', slides: '#slidesBlock',
   qr: '#qrBox', footer: '#homeFooter' };
+// The Size slider of Size and place makes the content of the section larger or smaller, not the section itself.
+const SCALE_NAMES = { buttons: 'Size of the buttons', qr: 'Size of the QR codes and labels' };
+const SCALE_HELP = { buttons: 'Makes the New contact and demo loop buttons larger or smaller, with their text and icon.',
+  qr: 'Makes the QR codes, their captions and the labels larger or smaller.' };
 const SECTION_NAMES = { header: 'Header', title: 'Title name', buttons: 'Big buttons', slides: 'Presentation shortcuts',
   qr: 'QR codes and labels', footer: 'Footer' };
 // null means "default": the section keeps the look it has without changes.
@@ -2524,6 +2528,13 @@ function renderSectionEditor() {
   // Parts without text of their own only get the extra text.
   // The title name has its own size in pixels, so the title gets no percent size nor Small / Medium / Large.
   $('#secTextScale').disabled = ['header', 'footer', 'title', 'slides'].includes(part);
+  // Says what this size changes: the big buttons, or the QR codes and labels.
+  const scaleName = SCALE_NAMES[part] ?? 'Size of the content';
+  $('#secTextScaleRow').firstChild.textContent = scaleName + ': ';
+  const scaleRow = $('#sectionEditor .simpleRow[data-key="textScale"]');
+  if (scaleRow) { scaleRow.querySelector('.simpleName').textContent = scaleName; scaleRow.querySelector('.segmented').ariaLabel = scaleName; }
+  $('#secTextScaleHelp').textContent = SCALE_HELP[part] ?? '';
+  $('#secTextScaleHelp').hidden = $('#secTextScale').disabled;
   $('#secHeadingRow').hidden = !s.showHeading;
   $('#secNameRow').hidden = !s.showNames;
   $('#secRemovePicture').hidden = !picture;
@@ -2651,7 +2662,7 @@ foldGroups();
 const positionName = value => $('#secTextPos').querySelector(`option[value="${value}"]`)?.textContent.toLowerCase() || '';
 function renderGroupSummaries(s, picture) {
   const say = (group, parts) => { const box = $('#sectionEditor').querySelector(`fieldset[data-group="${group}"] .groupSum`); if (box) box.textContent = parts.filter(Boolean).join(' · ') || 'As usual'; };
-  say('Size and place', [s.width < 100 && `width ${s.width}%`, s.height && `height ${s.height} px`, !$('#secTextScale').disabled && s.textScale !== 100 && `size ${s.textScale}%`,
+  say('Size and place', [s.width < 100 && `width ${s.width}%`, s.height && `height ${s.height} px`, !$('#secTextScale').disabled && s.textScale !== 100 && `${editingPart === 'qr' ? 'QR codes' : 'buttons'} ${s.textScale}%`,
     s.align && `on the ${s.align}`, s.gap && `space above ${s.gap} px`, s.gapBelow && `space below ${s.gapBelow} px`, s.pad !== null && `space inside ${s.pad} px`]);
   say('Text', [s.fgOn && 'custom text color', s.text.trim() ? `“${s.text.trim().slice(0, 28)}${s.text.trim().length > 28 ? '…' : ''}”, ${positionName(s.textPos)}` : 'no text of your own']);
   say('Background', [picture ? `picture${s.fade ? `, ${s.fade}% transparent` : ''}` : s.colorOn ? 'background color' : 'no background']);
