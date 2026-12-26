@@ -6,9 +6,21 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.26.0',
-  released: '2026-12-26T01:55:00+01:00',
+  version: '1.26.2',
+  released: '2026-12-26T12:10:00+01:00',
   notes: [
+    {
+      version: '1.26.2', date: '2026-12-26',
+      changes: [
+        'The note under Text color now says exactly which text it changes: the title, headings and your own text. Text on the white cards and on the big buttons keeps its own color.'
+      ]
+    },
+    {
+      version: '1.26.1', date: '2026-12-26',
+      changes: [
+        'Fixed: changing the Text color of a section did not change your own text when “Different color for your text” was on (an Advanced mode option). Choosing a Text color now turns that option off, so the color is used for all the text of the section.'
+      ]
+    },
     {
       version: '1.26.0', date: '2026-12-26',
       changes: [

@@ -2581,6 +2581,12 @@ addEventListener('scroll', () => {
 
 function changeSection(changes, part = editingPart) {
   const expo = currentExpo();
+  // A new Text color is for all the text of the section, your own text too: it ends "Different color for your text",
+  // which is easy to miss because it shows only in Advanced mode.
+  if (('fg' in changes || changes.fgOn === true) && !('textColorOn' in changes)) {
+    changes = { ...changes, textColorOn: false };
+    if (part === editingPart) { $('#secTextColorOn').checked = false; $('#secTextColor').disabled = true; }
+  }
   const all = { ...sectionsOf(expo.settings) };
   all[part] = { ...(all[part] || {}), ...changes };
   pendingSections = { expo: expo.id, value: all };
