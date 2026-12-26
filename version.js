@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.29.0',
-  released: '2026-12-26T16:05:00+01:00',
+  version: '1.29.1',
+  released: '2026-12-26T16:20:00+01:00',
   notes: [
+    {
+      version: '1.29.1', date: '2026-12-26',
+      changes: [
+        'Big buttons ⚙: new option “Don’t play the videos in the Demo loop button”. The button then shows a still picture of the first video with the play sign, instead of playing the videos silently. Tapping it still starts the demo loop.',
+        'The option is per expo, is part of Import layout and of the expo export, and Cancel changes brings it back.'
+      ]
+    },
     {
       version: '1.29.0', date: '2026-12-26',
       changes: [

@@ -18,7 +18,7 @@ const DEFAULTS = {
   // Sizes of the parts of Home: small, medium or large.
   titleSize: 'medium', buttonSize: 'medium', slideSize: 'medium', qrSize: 'medium',
   // Order of the parts of Home, and which big button comes first.
-  homeOrder: ['header', 'title', 'buttons', 'slides', 'qr', 'footer'], loopFirst: false,
+  homeOrder: ['header', 'title', 'buttons', 'slides', 'qr', 'footer'], loopFirst: false, loopStill: false,
   // Space between the parts of Home in pixels; null keeps the space each part has by itself.
   sectionGap: null,
   // How each part of Home looks, set with its ⚙ button: { title: { width, textScale, text, … }, … }
@@ -665,7 +665,9 @@ function renderFiles() {
   // With videos, the button plays them silently one after another, with a play sign on top.
   // Without videos, it explains why the loop cannot start.
   const loop = $('#loop');
-  const key = videos.map(f => f.id).join();
+  // "Don't play the videos": the button shows a still picture of the first video.
+  const still = !!homeSettings().loopStill;
+  const key = videos.map(f => f.id).join() + (still ? '|still' : '');
   if (!videos.length) {
     loop.replaceChildren('⟳ Demo loop: add videos first');
     loop.removeAttribute('aria-label');
@@ -675,12 +677,13 @@ function renderFiles() {
     // iPad only plays by itself when these are attributes, not only properties.
     preview.setAttribute('muted', '');
     preview.setAttribute('playsinline', '');
-    preview.onended = () => showPreview(previewIndex + 1);
+    preview.onended = () => { if (!previewStill) showPreview(previewIndex + 1); };
     preview.onplaying = () => { previewErrors = 0; };
     preview.onerror = () => { if (++previewErrors < previewList.length) showPreview(previewIndex + 1); };
     loop.replaceChildren(preview, el('span', { className: 'playSign' }));
     loop.ariaLabel = 'Play demo loop';
     previewList = videos;
+    previewStill = still;
     showPreview(0);
   }
   loop.dataset.preview = key;
@@ -823,15 +826,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 document.addEventListener('click', keepAwake, { once: true });
 
 /* ---------- Silent preview in the demo loop button ---------- */
-let previewList = [], previewIndex = 0, previewErrors = 0;
+let previewList = [], previewIndex = 0, previewErrors = 0, previewStill = false;
 
 function showPreview(index) {
   const preview = $('#loop video');
   if (!preview || !previewList.length) return;
   previewIndex = index % previewList.length;
   // One video simply repeats; several play one after another.
-  preview.loop = previewList.length === 1;
-  preview.src = urlFor(previewList[previewIndex]);
+  preview.loop = previewList.length === 1 && !previewStill;
+  // A still picture: a frame half a second in, which is seldom black.
+  preview.src = urlFor(previewList[previewIndex]) + (previewStill ? '#t=0.5' : '');
   syncPreview();
 }
 
@@ -840,7 +844,7 @@ function showPreview(index) {
 function syncPreview() {
   const preview = $('#loop video');
   if (!preview) return;
-  const visible = !$('#home').hidden && $('#player').hidden && $('#viewer').hidden && !document.hidden;
+  const visible = !previewStill && !$('#home').hidden && $('#player').hidden && $('#viewer').hidden && !document.hidden;
   if (visible) preview.play().catch(() => {}); else preview.pause();
 }
 document.addEventListener('visibilitychange', syncPreview);
@@ -2030,6 +2034,7 @@ function renderHomeOrder(settings = homeSettings()) {
     el('button', { type: 'button', textContent: '↑', ariaLabel: 'Move up', disabled: i === 0, onclick: () => moveHomePart(i, -1) }),
     el('button', { type: 'button', textContent: '↓', ariaLabel: 'Move down', disabled: i === order.length - 1, onclick: () => moveHomePart(i, 1) }))));
   $('#loopFirst').checked = !!settings.loopFirst;
+  $('#loopStill').checked = !!settings.loopStill;
   const gap = sectionGapOf(settings);
   $('#sectionGap').value = gap ?? usualGap();
   $('#sectionGapOut').textContent = gap === null ? 'Default' : gap + ' px';
@@ -2059,6 +2064,7 @@ function moveHomePart(index, step) {
   setHomeOrder({ homeOrder: order });
 }
 $('#loopFirst').onchange = e => setHomeOrder({ loopFirst: e.target.checked });
+$('#loopStill').onchange = e => { setHomeOrder({ loopStill: e.target.checked }); renderFiles(); if (editingPart === 'buttons') renderSectionEditor(); };
 $('#resetHomeOrder').onclick = () => setHomeOrder({ homeOrder: [...DEFAULTS.homeOrder] });
 
 /* ---------- How each section of Home looks (⚙ button on each part) ---------- */
@@ -2876,7 +2882,7 @@ $('#secReset').onclick = async () => {
     try { await setPicture(currentId, sectionSlot(editingPart)); } catch (error) { showError('Could not remove the picture: ' + error.message); }
   }
   // The buttons go back to New contact first.
-  if (editingPart === 'buttons') setHomeOrder({ loopFirst: false });
+  if (editingPart === 'buttons') { setHomeOrder({ loopFirst: false, loopStill: false }); renderFiles(); }
   applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
 };
 $('#secBack').onclick = () => { saveSections(); markSectionChanged(false); showTab(sectionReturn === 'sectionEdit' ? 'home' : sectionReturn); };
@@ -2894,7 +2900,7 @@ let sectionSnapshot = null;
 function takeSectionSnapshot(part) {
   const saved = sectionsOf(currentExpo().settings)[part];
   sectionSnapshot = { expo: currentId, part, section: saved === undefined ? undefined : structuredClone(saved),
-    picture: sectionPicture(part) || null, loopFirst: !!homeSettings().loopFirst };
+    picture: sectionPicture(part) || null, loopFirst: !!homeSettings().loopFirst, loopStill: !!homeSettings().loopStill };
 }
 $('#secCancel').onclick = async () => {
   const snap = sectionSnapshot;
@@ -2910,13 +2916,14 @@ $('#secCancel').onclick = async () => {
     catch (error) { showError('The picture could not be brought back: ' + error.message); }
   }
   if (snap.part === 'buttons' && !!homeSettings().loopFirst !== snap.loopFirst) setHomeOrder({ loopFirst: snap.loopFirst });
+  if (snap.part === 'buttons' && !!homeSettings().loopStill !== snap.loopStill) { setHomeOrder({ loopStill: snap.loopStill }); renderFiles(); }
   applySections(); renderHomeOrder(); renderQrRows(); renderSectionEditor();
   markSectionChanged(false);
   toast('Changes undone');
 };
 
 /* ---------- Import the Home layout of another expo ---------- */
-const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'sectionGap', 'sections', 'qrText', 'qrCaption'];
+const LAYOUT_KEYS = ['titleSize', 'buttonSize', 'slideSize', 'qrSize', 'homeOrder', 'loopFirst', 'loopStill', 'sectionGap', 'sections', 'qrText', 'qrCaption'];
 const COLOR_KEYS = ['accent', 'accent2', 'background'];
 function renderLayoutImport() {
   $('#layoutInto').textContent = currentExpo().name;
