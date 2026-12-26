@@ -531,7 +531,28 @@ const sameName = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent'
 const makeExpo = (name, settings = DEFAULTS, pictures = {}, id = newId()) => ({
   id, kind: 'expo', name, content: [], pins: [], settings: { ...DEFAULTS, ...settings }, pictures: { ...pictures }
 });
-const expoFiles = kind => sortedFiles(kind).filter(f => currentExpo().content.includes(f.id));
+// Videos keep the order chosen in the Videos tab (expo.videoOrder); new ones go at the end in name order.
+// Presentations keep name order.
+function videosOf(expo) {
+  const list = sortedFiles('video').filter(f => expo.content.includes(f.id));
+  const order = Array.isArray(expo.videoOrder) ? expo.videoOrder : [];
+  const place = f => { const i = order.indexOf(f.id); return i < 0 ? Infinity : i; };
+  return list.map((f, i) => [f, i]).sort((a, b) => place(a[0]) - place(b[0]) || a[1] - b[1]).map(([f]) => f);
+}
+const expoFiles = kind => kind === 'video' ? videosOf(currentExpo()) : sortedFiles(kind).filter(f => currentExpo().content.includes(f.id));
+async function moveVideo(id, step) {
+  try {
+    await updateExpo(currentId, e => {
+      const ids = videosOf(e).map(f => f.id), from = ids.indexOf(id), to = from + step;
+      if (from < 0 || to < 0 || to >= ids.length) return;
+      ids.splice(to, 0, ids.splice(from, 1)[0]);
+      e.videoOrder = ids;
+    });
+    renderFiles();
+    const card = $(`#videoList [data-id="${CSS.escape(id)}"]`);
+    (card?.querySelector(`.move${step < 0 ? 'Earlier' : 'Later'}:not(:disabled)`) ?? card?.querySelector('.videoOrder button:not(:disabled)'))?.focus();
+  } catch (error) { showError('Could not save the order: ' + error.message); }
+}
 const usedElsewhere = (fileId, expoId) => expos().some(e => e.id !== expoId &&
   (e.content.includes(fileId) || Object.values(e.pictures).includes(fileId)));
 
@@ -666,9 +687,15 @@ function renderFiles() {
   loop.classList.toggle('empty', !videos.length);
   loop.classList.toggle('preview', !!videos.length);
 
-  $('#videoList').replaceChildren(...videos.map((file, index) => el('div', { className: 'card' },
-    el('video', { src: urlFor(file) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
+  $('#videoList').replaceChildren(...videos.map((file, index) => el('div', { className: 'card', dataset: { id: file.id } },
+    el('div', { className: 'videoThumb' },
+      el('video', { src: urlFor(file) + '#t=0.5', preload: 'metadata', muted: true, playsInline: true }),
+      el('span', { className: 'videoNumber', textContent: index + 1, ariaHidden: 'true' })),
     el('button', { className: 'tile play', textContent: '▶ ' + title(file), onclick: () => play(videos, index) }),
+    el('div', { className: 'videoOrder staffOnly' },
+      el('button', { className: 'moveEarlier', textContent: '◀', title: 'Move earlier', ariaLabel: 'Move ' + title(file) + ' earlier', disabled: index === 0, onclick: () => moveVideo(file.id, -1) }),
+      el('span', { textContent: (index + 1) + ' of ' + videos.length }),
+      el('button', { className: 'moveLater', textContent: '▶', title: 'Move later', ariaLabel: 'Move ' + title(file) + ' later', disabled: index === videos.length - 1, onclick: () => moveVideo(file.id, 1) })),
     el('button', { className: 'danger', textContent: 'Remove', onclick: () => removeFile(file) }))));
   if (!videos.length) $('#videoList').append(el('p', { textContent: 'No videos in this expo. Import videos or add them from this device.' }));
 
@@ -2862,9 +2889,8 @@ $('#exportGo').onclick = async () => {
     const f = files.find(x => x.id === id);
     if (HOME_PICTURE(slot) && f) { manifest.pictures[slot] = id; if (!manifest.files.some(x => x.id === id)) addFile(f); }
   }
-  for (const [part, kind] of [['slides', 'slides'], ['videos', 'video']]) {
-    if (parts.has(part)) files.filter(f => f.kind === kind && expo.content.includes(f.id)).forEach(addFile);
-  }
+  if (parts.has('slides')) files.filter(f => f.kind === 'slides' && expo.content.includes(f.id)).forEach(addFile);
+  if (parts.has('videos')) { const videos = videosOf(expo); videos.forEach(addFile); manifest.videoOrder = videos.map(f => f.id); }
   if (parts.has('slides')) manifest.pins = expo.pins.filter(id => manifest.files.some(f => f.id === id));
   if (parts.has('contacts')) for (const c of contacts.filter(c => c.folder === expo.id)) {
     const { photo, ...fields } = c;
@@ -3003,6 +3029,13 @@ $('#importGo').onclick = async () => {
           if (!e.content.includes(f.id)) e.content.push(f.id);
           puts.push(...record(f));
         }
+      }
+      if (parts.has('videos')) {
+        // Videos already in this expo keep their place; the imported ones follow in the order of the file.
+        const theirs = (Array.isArray(manifest.videoOrder) ? manifest.videoOrder : fileList.filter(f => f.kind === 'video').map(f => f.id))
+          .filter(id => typeof id === 'string' && fileList.some(f => f.id === id && f.kind === 'video'));
+        const mine = videosOf(e).map(f => f.id).filter(id => onDevice.has(id));
+        e.videoOrder = intoNew ? theirs : [...mine, ...theirs.filter(id => !mine.includes(id))];
       }
       if (parts.has('slides') && Array.isArray(manifest.pins)) {
         e.pins = [...new Set([...e.pins, ...manifest.pins.filter(id => fileList.some(f => f.id === id && f.kind === 'slides'))])];

@@ -472,3 +472,10 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 #contactSettingsDone.pending:is(:hover, :focus-visible) { animation-play-state:paused; }
 @media (prefers-reduced-motion: reduce) { #contactSettingsDone.pending { animation:none; } }
 #contacts:has(#contactSettingsDone.pending) { padding-bottom:96px; }
+/* Video order in the Videos tab */
+.videoThumb { position:relative; }
+.videoNumber { position:absolute; left:10px; top:10px; min-width:32px; height:32px; padding:0 8px; border-radius:999px; background:rgba(0,0,0,.65); color:#fff; font-weight:700; display:grid; place-items:center; }
+.card .videoOrder { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--line); }
+.card .videoOrder span { color:var(--muted); font-size:15px; }
+.card .videoOrder button { min-width:64px; min-height:48px; font-size:20px; color:var(--blue); }
+.card .videoOrder button:disabled { color:var(--line); }

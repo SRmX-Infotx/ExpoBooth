@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.25.2',
-  released: '2026-12-26T01:30:00+01:00',
+  version: '1.26.0',
+  released: '2026-12-26T01:55:00+01:00',
   notes: [
+    {
+      version: '1.26.0', date: '2026-12-26',
+      changes: [
+        'Videos: change the order of the videos with the ◀ and ▶ buttons on each video. The number on each video shows its place. The demo loop and the Home preview play the videos in this order.',
+        'The video order is saved in the expo export and comes back when the expo is imported. Videos imported into an expo that already has videos go after them.',
+        'The order buttons are hidden when the app is protected (kiosk or locked).'
+      ]
+    },
     {
       version: '1.25.2', date: '2026-12-26',
       changes: [
