@@ -268,7 +268,8 @@
     <p class="muted" id="secIntro">How this part of Home looks. Changes are saved at once and only for this expo.</p>
     <div id="secPreviewWrap">
       <div id="secPreview" class="homeArea homePreview" inert></div>
-      <div id="picScroll" hidden><div id="picThumb" role="slider" tabindex="0" aria-label="Part of the picture shown" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div></div>
+      <div id="picScroll" class="picBar" hidden><div id="picThumb" role="slider" tabindex="0" aria-label="Part of the picture shown" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"></div></div>
+      <div id="picScrollX" class="picBar" hidden><div id="picThumbX" role="slider" tabindex="0" aria-label="Part of the picture shown" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100"></div></div>
     </div>
     <p id="secPreviewNote" class="muted"></p>
     <div id="sectionEditor">
@@ -343,7 +344,7 @@
         <div class="depGroup" role="group" aria-label="Settings of the background picture">
           <label class="adv check wide"><input type="checkbox" id="secPicFull">Picture covers the whole section, also the space above and below</label>
           <label class="slider">Transparency of the picture: <output></output><input id="secFade" type="range" min="0" max="90" step="5"></label>
-          <p class="depNote picYNote" id="secPicYHelp"><span>The picture is taller than the section. Drag the bar on the right of the preview to choose which part shows: <strong id="secPicYNow"></strong></span>
+          <p class="depNote picYNote" id="secPicYHelp"><span><span id="secPicYText"></span> <strong id="secPicYNow"></strong></span>
             <button type="button" class="toDefault" id="secPicYDefault">Default</button></p>
           <label class="adv">Picture fit<select id="secFit"><option value="cover">Fill the section, may cut the edges</option><option value="contain">Show the whole picture</option></select></label>
           <label class="adv">Picture position<select id="secBgPos"><option value="center">Center</option><option value="top">Top</option><option value="bottom">Bottom</option><option value="left">Left</option><option value="right">Right</option></select></label>
