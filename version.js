@@ -6,9 +6,16 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.28.2',
-  released: '2026-12-26T15:45:00+01:00',
+  version: '1.29.0',
+  released: '2026-12-26T16:05:00+01:00',
   notes: [
+    {
+      version: '1.29.0', date: '2026-12-26',
+      changes: [
+        'Buttons now react when tapped: they sink a little while pressed and spring back when let go, so it is clear the tap was received. This covers all buttons, also the big buttons on Home, the choices in the section settings and the tabs.',
+        'With “Reduce motion” on in the iPad settings, buttons only darken a little instead of moving.'
+      ]
+    },
     {
       version: '1.28.2', date: '2026-12-26',
       changes: [

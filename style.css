@@ -494,3 +494,9 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 #picThumbX { position:absolute; top:2px; bottom:2px; border-radius:999px; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.45); cursor:grab; touch-action:none; }
 #picScrollX.dragging #picThumbX { cursor:grabbing; background:var(--blue); box-shadow:0 0 0 3px #fff, 0 1px 6px rgba(0,0,0,.45); }
 #picThumbX:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+/* Tap feedback: buttons sink a little while pressed and spring back when let go (the separate scale property,
+   so it adds to the pulse of Done and New contact). A short tap still shows it: the class stays at least 120 ms. */
+.pressing { scale:.94; transition:scale .08s ease-out, filter .08s; filter:brightness(.92); }
+.pressable { transition:scale .28s cubic-bezier(.34, 1.56, .64, 1), filter .2s; }
+.segmented label.pressing, .simpleRow label.pressing { scale:.92; }
+@media (prefers-reduced-motion: reduce) { .pressing { scale:none; } .pressable { transition:filter .15s; } }

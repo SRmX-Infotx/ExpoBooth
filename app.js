@@ -3247,6 +3247,31 @@ $('#importGo').onclick = async () => {
   }
 };
 
+/* ---------- Tap feedback on buttons */
+const PRESSABLE = 'button, .button, .segmented label, a.tile, [role="button"]';
+document.addEventListener('pointerdown', e => {
+  const target = e.target.closest(PRESSABLE);
+  if (!target || target.disabled || target.closest('[inert], #picScroll, #picScrollX') || target.querySelector('input:disabled')) return;
+  const start = performance.now();
+  target.classList.add('pressable', 'pressing');
+  const release = () => {
+    for (const type of ['pointerup', 'pointercancel']) removeEventListener(type, release, true);
+    target.removeEventListener('pointerleave', release);
+    // A quick tap still shows the press before the button springs back.
+    setTimeout(() => target.classList.remove('pressing'), Math.max(0, 120 - (performance.now() - start)));
+  };
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, release, true);
+  target.addEventListener('pointerleave', release);
+}, { passive: true });
+// A button pressed with the keyboard (Enter or Space) gets the same feedback.
+document.addEventListener('keydown', e => {
+  if (e.repeat || !['Enter', ' '].includes(e.key)) return;
+  const target = e.target.closest?.(PRESSABLE);
+  if (!target || target.disabled) return;
+  target.classList.add('pressable', 'pressing');
+  setTimeout(() => target.classList.remove('pressing'), 140);
+});
+
 /* ---------- Colors ---------- */
 const COLOR_SETS = [
   { name: 'Blue', accent: '#1d4ed8', accent2: '#4338ca' },
