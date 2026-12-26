@@ -2136,7 +2136,7 @@ function sizeSection(node) {
     const [w, h] = d.secRatio.split('/').map(Number);
     // "Keep its size": the picture keeps the height it has with the full width, so a narrower section shows only
     // a part of it (chosen with the bar in the preview) instead of a smaller picture.
-    const width = d.secKeep === 'keep' ? node.clientWidth * 100 / (Number(d.secWidth) || 100) : node.clientWidth;
+    const width = d.secKeep === 'keep' ? fullHomeWidth(node) : node.clientWidth;
     core = width * h / w;
   }
   if (d.secFull === 'true') {
@@ -2151,6 +2151,14 @@ function sizeSection(node) {
   }
   if (image) keepPictureSize(node, image);
 }
+// The full width of Home (or of the preview), for a picture that keeps its size. Sections such as the QR codes
+// are only as wide as their content, so their own width does not tell it.
+function fullHomeWidth(node) {
+  const area = node.closest('.homeArea') || node.parentElement;
+  if (!area) return node.clientWidth * 100 / (Number(node.dataset.secWidth) || 100);   // a copy no longer on the page
+  const cs = getComputedStyle(area);
+  return Math.max(node.clientWidth, area.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+}
 // "Keep its size": the picture keeps the size it has with the full width of Home, whatever the width and height
 // of the section, and the section shows the part chosen with the two bars in the preview (secPx, secPy: 0–100).
 function keepPictureSize(node, image) {
@@ -2158,7 +2166,7 @@ function keepPictureSize(node, image) {
   Object.assign(image.style, { left: '', width: '', right: '' });
   if (d.secKeep !== 'keep' || !d.secRatio) return;
   const [w, h] = d.secRatio.split('/').map(Number);
-  const picW = node.clientWidth * 100 / (Number(d.secWidth) || 100), picH = picW * h / w;
+  const picW = fullHomeWidth(node), picH = picW * h / w;
   const full = d.secFull === 'true', top = full ? 0 : Number(d.secGap) || 0;
   const areaH = full ? node.clientHeight : (Number(d.secHeight) || parseFloat(image.style.height) || node.clientHeight - top - (Number(d.secBelow) || 0));
   const x = Number(d.secPx ?? 50), y = Number(d.secPy ?? 50);
