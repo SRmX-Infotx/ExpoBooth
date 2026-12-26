@@ -6,9 +6,22 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.27.3',
-  released: '2026-12-26T14:15:00+01:00',
+  version: '1.28.0',
+  released: '2026-12-26T14:45:00+01:00',
   notes: [
+    {
+      version: '1.28.0', date: '2026-12-26',
+      changes: [
+        'Section ⚙ › Background › Size of the picture: “Fit the section” or “Keep its size and show a part of it”. With “Keep its size” the picture keeps the size it has with the full width of Home, whatever the width and the height of the section, and both bars show on the preview (on the right and at the bottom) to choose which part of the picture shows.',
+        'The choice now shows for any section with a background picture, also with a height in pixels.'
+      ]
+    },
+    {
+      version: '1.27.4', date: '2026-12-26',
+      changes: [
+        'Fixed: with a tall section the preview cuts it off at the bottom, and the bar for the picture showed below the preview, over the settings. The bar now stays on the part of the picture that shows in the preview.'
+      ]
+    },
     {
       version: '1.27.3', date: '2026-12-26',
       changes: [

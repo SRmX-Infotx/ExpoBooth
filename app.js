@@ -2144,11 +2144,26 @@ function sizeSection(node) {
     // the picture (or its own height) plus those spaces, or taller when its content needs it.
     if (image) Object.assign(image.style, { top: '0', bottom: 'auto', height: '100%' });
     node.style.minHeight = core ? Math.round(core + gap + below + 2 * border) + 'px' : '';
-    return;
+  } else {
+    if (image) Object.assign(image.style, core ? { top: gap + 'px', height: core + 'px', bottom: 'auto' }
+      : { top: gap + 'px', bottom: 'auto', height: `calc(100% - ${gap + below}px)` });
+    node.style.minHeight = core ? Math.round(core + gap + below + 2 * border) + 'px' : '';
   }
-  if (image) Object.assign(image.style, core ? { top: gap + 'px', height: core + 'px', bottom: 'auto' }
-    : { top: gap + 'px', bottom: 'auto', height: `calc(100% - ${gap + below}px)` });
-  node.style.minHeight = core ? Math.round(core + gap + below + 2 * border) + 'px' : '';
+  if (image) keepPictureSize(node, image);
+}
+// "Keep its size": the picture keeps the size it has with the full width of Home, whatever the width and height
+// of the section, and the section shows the part chosen with the two bars in the preview (secPx, secPy: 0–100).
+function keepPictureSize(node, image) {
+  const d = node.dataset;
+  Object.assign(image.style, { left: '', width: '', right: '' });
+  if (d.secKeep !== 'keep' || !d.secRatio) return;
+  const [w, h] = d.secRatio.split('/').map(Number);
+  const picW = node.clientWidth * 100 / (Number(d.secWidth) || 100), picH = picW * h / w;
+  const full = d.secFull === 'true', top = full ? 0 : Number(d.secGap) || 0;
+  const areaH = full ? node.clientHeight : (Number(d.secHeight) || parseFloat(image.style.height) || node.clientHeight - top - (Number(d.secBelow) || 0));
+  const x = Number(d.secPx ?? 50), y = Number(d.secPy ?? 50);
+  Object.assign(image.style, { width: picW + 'px', height: picH + 'px', right: 'auto', objectFit: 'fill', objectPosition: '50% 50%',
+    left: (node.clientWidth - picW) * x / 100 + 'px', top: top + (areaH - picH) * y / 100 + 'px' });
 }
 const sectionSizer = new ResizeObserver(entries => { for (const entry of entries) sizeSection(entry.target); });
 const withAlpha = (hex, fade) => hex + Math.round((1 - fade / 100) * 255).toString(16).padStart(2, '0');
@@ -2185,7 +2200,7 @@ function styleSection(part, node, s, picture) {
   const st = node.style;
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
     'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent', 'display', 'flexDirection', 'alignItems']) st[prop] = '';
-  for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio', 'secFull', 'secKeep', 'secWidth']) delete node.dataset[key];
+  for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio', 'secFull', 'secKeep', 'secWidth', 'secPx', 'secPy']) delete node.dataset[key];
   for (const prop of ['--ts', '--banner-h', '--banner-r', '--slide-min', '--slide-font']) st.removeProperty(prop);
   // The rounding of the picture also rounds the header or footer picture itself.
   if (s.picRadius !== null) st.setProperty('--banner-r', s.picRadius + 'px');
@@ -2257,7 +2272,7 @@ function styleSection(part, node, s, picture) {
     if (s.gap) st.paddingTop = (parseFloat(cs.paddingTop) || 0) + s.gap + 'px';
     if (s.gapBelow) st.paddingBottom = (parseFloat(cs.paddingBottom) || 0) + s.gapBelow + 'px';
   }
-  Object.assign(node.dataset, { secGap: s.gap, secBelow: s.gapBelow, secHeight: s.height, secBorder: s.border, secFull: s.picFull, secKeep: s.picSize, secWidth: s.width });
+  Object.assign(node.dataset, { secGap: s.gap, secBelow: s.gapBelow, secHeight: s.height, secBorder: s.border, secFull: s.picFull, secKeep: s.picSize, secWidth: s.width, secPx: picValue(s, 'x'), secPy: picValue(s, 'y') });
   sizeSection(node);
   sectionSizer.observe(node);
   if (s.text.trim()) {
@@ -2357,32 +2372,52 @@ function picCut(image, picture) {
   return w / h < box - 0.01 ? 'y' : w / h > box + 0.01 ? 'x' : '';
 }
 function picScrollState() {
+  // Which bars show, and how much of the picture shows each way. With "Keep its size" both bars show:
+  // the picture keeps its size whatever the width and height of the section.
   if (!currentExpo()) return null;
   const s = sectionOf(editingPart), picture = sectionPicture(editingPart), image = $('#secPreview .secBg');
-  const axis = picture && s.fit === 'cover' ? picCut(image, picture) : '';
+  if (!picture || !image || s.fit !== 'cover' || !pictureRatios.has(picture.id)) return null;
+  if (s.picSize === 'keep') {
+    const box = image.parentElement, secH = Number(box.dataset.secFull === 'true' ? box.clientHeight : (Number(box.dataset.secHeight) || image.clientHeight));
+    return { s, image, area: box, keep: true, axes: ['x', 'y'],
+      shown: { x: Math.min(1, box.clientWidth / (image.clientWidth || 1)), y: Math.min(1, secH / (image.clientHeight || 1)) },
+      value: { x: picValue(s, 'x'), y: picValue(s, 'y') } };
+  }
+  const axis = picCut(image, picture);
   if (!axis) return null;
   const [w, h] = pictureRatios.get(picture.id).split('/').map(Number);
   const shown = axis === 'y' ? image.clientHeight / (image.clientWidth * h / w) : image.clientWidth / (image.clientHeight * w / h);
-  return { s, image, axis, shown: Math.min(1, shown), value: picValue(s, axis) };
+  return { s, image, area: image, keep: false, axes: [axis], shown: { [axis]: Math.min(1, shown) }, value: { [axis]: picValue(s, axis) } };
 }
-function placePicScroll(value) {
+function placePicScroll(override) {
+  // override: { axis, value } while dragging (also called as an event listener, with an event)
   const state = picScrollState();
-  for (const axis of ['x', 'y']) $(PIC_AXES[axis].bar).hidden = state?.axis !== axis;
+  for (const axis of ['x', 'y']) $(PIC_AXES[axis].bar).hidden = !state?.axes.includes(axis);
   $('#secPicYHelp').hidden = !state;
   if (!state) return;
-  const a = PIC_AXES[state.axis], v = typeof value === 'number' ? value : state.value;   // also called as an event listener
-  const wrap = $('#secPreviewWrap').getBoundingClientRect(), box = state.image.getBoundingClientRect();
-  const vertical = state.axis === 'y', length = Math.max(60, (vertical ? box.height : box.width) - 20);
-  const bar = $(a.bar), thumb = $(a.thumb), size = Math.max(32, length * state.shown);
-  if (vertical) Object.assign(bar.style, { top: box.top - wrap.top + 10 + 'px', height: length + 'px', left: box.right - wrap.left - 30 + 'px' });
-  else Object.assign(bar.style, { left: box.left - wrap.left + 10 + 'px', width: length + 'px', top: box.bottom - wrap.top - 30 + 'px' });
-  Object.assign(thumb.style, vertical ? { height: size + 'px', top: (length - size) * v / 100 + 'px' } : { width: size + 'px', left: (length - size) * v / 100 + 'px' });
-  thumb.ariaValueNow = String(v);
-  thumb.ariaValueText = 'Showing ' + a.name(v);
-  $('#secPicYText').textContent = vertical ? 'The picture is taller than the section. Drag the bar on the right of the preview to choose which part shows:'
+  const wrap = $('#secPreviewWrap').getBoundingClientRect(), pic = state.area.getBoundingClientRect();
+  // A tall section is cut off at the bottom of the preview: the bars go over the part of the picture that shows there.
+  const view = $('#secPreview'), seen = view.getBoundingClientRect(), edge = view.clientTop;
+  const top = Math.max(pic.top, seen.top + edge), bottom = Math.min(pic.bottom, seen.top + edge + view.clientHeight);
+  const left = Math.max(pic.left, seen.left + edge), right = Math.min(pic.right, seen.left + edge + view.clientWidth);
+  const box = { top, bottom, left, right, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  const both = state.axes.length === 2, names = [];
+  for (const axis of state.axes) {
+    const a = PIC_AXES[axis], v = override?.axis === axis ? override.value : state.value[axis];
+    const vertical = axis === 'y', length = Math.max(60, (vertical ? box.height : box.width) - 20 - (both ? 30 : 0));
+    const bar = $(a.bar), thumb = $(a.thumb), size = Math.max(32, length * state.shown[axis]);
+    if (vertical) Object.assign(bar.style, { top: box.top - wrap.top + 10 + 'px', height: length + 'px', left: box.right - wrap.left - 30 + 'px' });
+    else Object.assign(bar.style, { left: box.left - wrap.left + 10 + 'px', width: length + 'px', top: box.bottom - wrap.top - 30 + 'px' });
+    Object.assign(thumb.style, vertical ? { height: size + 'px', top: (length - size) * v / 100 + 'px' } : { width: size + 'px', left: (length - size) * v / 100 + 'px' });
+    thumb.ariaValueNow = String(v);
+    thumb.ariaValueText = 'Showing ' + a.name(v);
+    names.push(a.name(v));
+  }
+  $('#secPicYText').textContent = both ? 'The picture keeps its size. Drag the bars on the right and at the bottom of the preview to choose which part shows:'
+    : state.axes[0] === 'y' ? 'The picture is taller than the section. Drag the bar on the right of the preview to choose which part shows:'
     : 'The picture is wider than the section. Drag the bar at the bottom of the preview to choose which part shows:';
-  $('#secPicYNow').textContent = a.name(v);
-  $('#secPicYDefault').disabled = state.s[a.key] === null;
+  $('#secPicYNow').textContent = both ? `${PIC_AXES.y.name(override?.axis === 'y' ? override.value : state.value.y)}, ${PIC_AXES.x.name(override?.axis === 'x' ? override.value : state.value.x)}` : names[0];
+  $('#secPicYDefault').disabled = state.axes.every(axis => state.s[PIC_AXES[axis].key] === null);
 }
 function picPosition(s, override = {}) {
   const x = override.x ?? s.picX, y = override.y ?? s.picY;
@@ -2392,8 +2427,12 @@ function picPosition(s, override = {}) {
 function showPicPart(axis, value) {
   // While dragging only the pictures move; the setting is saved when the finger is lifted.
   const s = sectionOf(editingPart), position = picPosition(s, { [axis]: value });
-  for (const node of [$('#secPreview .secBg'), $(SECTION_NODES[editingPart]).querySelector(':scope > .secBg')]) if (node) node.style.objectPosition = position;
-  placePicScroll(value);
+  for (const node of [$('#secPreview .secBg'), $(SECTION_NODES[editingPart]).querySelector(':scope > .secBg')]) {
+    if (!node) continue;
+    if (s.picSize === 'keep') { node.parentElement.dataset[axis === 'x' ? 'secPx' : 'secPy'] = value; sizeSection(node.parentElement); }
+    else node.style.objectPosition = position;
+  }
+  placePicScroll({ axis, value });
 }
 let picDrag = null;
 for (const axis of ['x', 'y']) {
@@ -2418,9 +2457,9 @@ for (const axis of ['x', 'y']) {
     if (value !== null && value !== sectionOf(editingPart)[a.key]) changeSection({ [a.key]: value });
   });
   thumbNode.addEventListener('keydown', e => {
-    const state = picScrollState(); if (!state || state.axis !== axis) return;
+    const state = picScrollState(); if (!state || !state.axes.includes(axis)) return;
     const step = { ArrowUp: -5, ArrowLeft: -5, ArrowDown: 5, ArrowRight: 5, PageUp: -25, PageDown: 25 }[e.key];
-    const to = e.key === 'Home' ? 0 : e.key === 'End' ? 100 : step === undefined ? null : Math.min(100, Math.max(0, state.value + step));
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? 100 : step === undefined ? null : Math.min(100, Math.max(0, state.value[axis] + step));
     if (to === null) return;
     e.preventDefault();
     changeSection({ [a.key]: to });
@@ -2432,7 +2471,7 @@ function movePicDrag(e) {
   picDrag.value = picDrag.room > 0 ? Math.round(Math.min(1, Math.max(0, (along - picDrag.start - picDrag.grab) / picDrag.room)) * 100) : 50;
   showPicPart(picDrag.axis, picDrag.value);
 }
-$('#secPicYDefault').onclick = () => { const state = picScrollState(); if (state) changeSection({ [PIC_AXES[state.axis].key]: null }); };
+$('#secPicYDefault').onclick = () => { const state = picScrollState(); if (state) changeSection(Object.fromEntries(state.axes.map(axis => [PIC_AXES[axis].key, null]))); };
 new ResizeObserver(() => placePicScroll()).observe($('#secPreview'));
 addEventListener('resize', () => placePicScroll());
 
@@ -2482,8 +2521,8 @@ function renderSectionEditor() {
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos', '#secPicFull']) $(id).disabled = !picture;
-  // With an automatic height and a width under 100%: make the picture smaller to fit the width, or keep its size.
-  $('#secPicSize').disabled = !picture || !!s.height || s.width >= 100 || s.fit !== 'cover';
+  // Fit the picture to the section, or keep its size whatever the width and height of the section.
+  $('#secPicSize').disabled = !picture || s.fit !== 'cover';
   // Rounding a picture needs a background picture, or the header or footer picture.
   $('#secPicRadius').disabled = !picture;
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
