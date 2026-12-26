@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.27.2',
-  released: '2026-12-26T14:00:00+01:00',
+  version: '1.27.3',
+  released: '2026-12-26T14:15:00+01:00',
   notes: [
+    {
+      version: '1.27.3', date: '2026-12-26',
+      changes: [
+        'Section ⚙ › Background: new choice “Picture in a narrower section” for a section with a width under 100% and an automatic height. “Make it smaller to fit the width” (as before) or “Keep its size and show a part of it”: the picture keeps the height it has with the full width, and the bar at the bottom of the preview chooses which part shows.'
+      ]
+    },
     {
       version: '1.27.2', date: '2026-12-26',
       changes: [

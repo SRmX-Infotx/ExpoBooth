@@ -2070,7 +2070,7 @@ const SECTION_NAMES = { header: 'Header', title: 'Title name', buttons: 'Big but
 const SECTION_DEFAULTS = {
   width: 100, height: 0, textScale: 100,
   text: '', textPos: 'below', textSize: 32, textColorOn: false, textColor: '#ffffff', textBold: true, textShadow: false,
-  fade: 0, fit: 'cover', bgPos: 'center', picY: null, picX: null, colorOn: false, color: '#e0e7ff', colorFade: 0,
+  fade: 0, fit: 'cover', bgPos: 'center', picY: null, picX: null, picSize: '', colorOn: false, color: '#e0e7ff', colorFade: 0,
   align: '', shadow: '', fgOn: false, fg: '#111827', pad: null, gap: 0, gapBelow: 0, radius: null, picRadius: null, border: 0, borderColor: '#1d4ed8',
   titlePx: null, titlePos: '', showNames: true, showHeading: true, headingPx: null, thumbPx: null, namePx: null, newText: '', newAnim: '', picFull: true,
   hide: false
@@ -2117,6 +2117,7 @@ function sectionOf(part, settings = currentExpo().settings) {
   if (TEXT_POSITIONS.includes(saved.textPos)) s.textPos = saved.textPos;
   if (['cover', 'contain'].includes(saved.fit)) s.fit = saved.fit;
   if (['center', 'top', 'bottom', 'left', 'right'].includes(saved.bgPos)) s.bgPos = saved.bgPos;
+  if (['', 'keep'].includes(saved.picSize)) s.picSize = saved.picSize;
   if (['', 'left', 'center', 'right'].includes(saved.align)) s.align = saved.align;
   if (['', 'soft', 'strong'].includes(saved.shadow)) s.shadow = saved.shadow;
   if (['', 'breathe', 'pulse'].includes(saved.newAnim)) s.newAnim = saved.newAnim;
@@ -2133,7 +2134,10 @@ function sizeSection(node) {
   let core = Number(d.secHeight) || 0;
   if (!core && image && d.secRatio) {
     const [w, h] = d.secRatio.split('/').map(Number);
-    core = node.clientWidth * h / w;
+    // "Keep its size": the picture keeps the height it has with the full width, so a narrower section shows only
+    // a part of it (chosen with the bar in the preview) instead of a smaller picture.
+    const width = d.secKeep === 'keep' ? node.clientWidth * 100 / (Number(d.secWidth) || 100) : node.clientWidth;
+    core = width * h / w;
   }
   if (d.secFull === 'true') {
     // The picture covers the whole section, the space above and below included. The section is as tall as
@@ -2181,7 +2185,7 @@ function styleSection(part, node, s, picture) {
   const st = node.style;
   for (const prop of ['maxWidth', 'marginLeft', 'marginRight', 'minHeight', 'textAlign', 'color', 'padding',
     'borderRadius', 'border', 'boxShadow', 'backgroundColor', 'justifyContent', 'display', 'flexDirection', 'alignItems']) st[prop] = '';
-  for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio', 'secFull']) delete node.dataset[key];
+  for (const key of ['secGap', 'secBelow', 'secHeight', 'secBorder', 'secRatio', 'secFull', 'secKeep', 'secWidth']) delete node.dataset[key];
   for (const prop of ['--ts', '--banner-h', '--banner-r', '--slide-min', '--slide-font']) st.removeProperty(prop);
   // The rounding of the picture also rounds the header or footer picture itself.
   if (s.picRadius !== null) st.setProperty('--banner-r', s.picRadius + 'px');
@@ -2253,7 +2257,7 @@ function styleSection(part, node, s, picture) {
     if (s.gap) st.paddingTop = (parseFloat(cs.paddingTop) || 0) + s.gap + 'px';
     if (s.gapBelow) st.paddingBottom = (parseFloat(cs.paddingBottom) || 0) + s.gapBelow + 'px';
   }
-  Object.assign(node.dataset, { secGap: s.gap, secBelow: s.gapBelow, secHeight: s.height, secBorder: s.border, secFull: s.picFull });
+  Object.assign(node.dataset, { secGap: s.gap, secBelow: s.gapBelow, secHeight: s.height, secBorder: s.border, secFull: s.picFull, secKeep: s.picSize, secWidth: s.width });
   sizeSection(node);
   sectionSizer.observe(node);
   if (s.text.trim()) {
@@ -2445,7 +2449,7 @@ const SEC_FIELDS = {
   thumbPx: ['#secThumbPx', v => v === null ? 'Default' : v + ' px'],
   namePx: ['#secNamePx', v => v === null ? 'Default' : v + ' px'], border: ['#secBorder', v => v ? v + ' px' : 'None']
 };
-const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', newAnim: '#secNewAnim', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos',
+const SEC_INPUTS = { titlePos: '#secTitlePos', newText: '#secNewText', newAnim: '#secNewAnim', text: '#secText', textPos: '#secTextPos', textColor: '#secTextColor', fit: '#secFit', bgPos: '#secBgPos', picSize: '#secPicSize',
   color: '#secColor', align: '#secAlign', shadow: '#secShadow', fg: '#secFg', borderColor: '#secBorderColor' };
 const SEC_CHECKS = { picFull: '#secPicFull', showNames: '#secShowNames', showHeading: '#secShowHeading', textColorOn: '#secTextColorOn', textBold: '#secTextBold', textShadow: '#secTextShadow', colorOn: '#secColorOn',
   fgOn: '#secFgOn' };
@@ -2478,6 +2482,8 @@ function renderSectionEditor() {
   $('#secRemovePicture').hidden = !picture;
   if (picture && !s.height) $('#secHeight').parentElement.querySelector('output').textContent = 'Automatic, the height of the picture';
   for (const id of ['#secFade', '#secFit', '#secBgPos', '#secPicFull']) $(id).disabled = !picture;
+  // With an automatic height and a width under 100%: make the picture smaller to fit the width, or keep its size.
+  $('#secPicSize').disabled = !picture || !!s.height || s.width >= 100 || s.fit !== 'cover';
   // Rounding a picture needs a background picture, or the header or footer picture.
   $('#secPicRadius').disabled = !picture;
   for (const id of ['#secColorOn', '#secColor', '#secColorFade']) $(id).disabled = !!picture;
