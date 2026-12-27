@@ -364,6 +364,8 @@ function applyKiosk() {
   document.body.classList.toggle('kiosk', kioskActive());
   document.body.classList.toggle('lockdown', lockedDown());
   document.body.classList.toggle('noUpdateBar', !updateBarAllowed());
+  // With kiosk or attract mode on, visitors don't see the number of contacts or the app version on Home.
+  document.body.classList.toggle('forVisitors', !unlocked && (modes.kiosk || modes.attract));
   $('#staffButton').hidden = !lockedDown();
   // Staff see a ⚙ button on each part of Home to change how it looks.
   document.body.classList.toggle('canEdit', !lockedDown() && !kioskActive());

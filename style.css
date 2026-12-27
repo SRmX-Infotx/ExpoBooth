@@ -500,3 +500,5 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 .pressable { transition:scale .28s cubic-bezier(.34, 1.56, .64, 1), filter .2s; }
 .segmented label.pressing, .simpleRow label.pressing { scale:.92; }
 @media (prefers-reduced-motion: reduce) { .pressing { scale:none; } .pressable { transition:filter .15s; } }
+/* Kiosk or attract mode on: the contact count, the offline status and the app version are for staff only */
+body:is(.forVisitors, .attracting) :is(#count, #otherCount, #offline, #appVersion) { display:none !important; }
