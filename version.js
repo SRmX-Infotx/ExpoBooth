@@ -6,9 +6,15 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.29.5',
-  released: '2026-12-31T18:45:00+01:00',
+  version: '1.29.6',
+  released: '2026-12-31T19:00:00+01:00',
   notes: [
+    {
+      version: '1.29.6', date: '2026-12-31',
+      changes: [
+        'Home: the contact count and “App ready to work offline” are now at the bottom, below the footer and all the other parts, just above the app version.'
+      ]
+    },
     {
       version: '1.29.5', date: '2026-12-31',
       changes: [

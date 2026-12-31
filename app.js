@@ -2053,6 +2053,8 @@ function applyHomeOrder(settings = homeSettings()) {
       home.insertBefore(parts[id], end);
     }
   }
+  // The contact count and the offline status come last, below all the parts (the footer too).
+  home.append(end);
   // Without a picture the empty picture box takes no room.
   backdrop.hidden = !together;
   $('#heroBlock').classList.toggle('loopFirst', !!settings.loopFirst);
