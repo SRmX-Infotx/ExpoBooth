@@ -6,9 +6,17 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.29.3',
-  released: '2026-12-27T21:30:00+01:00',
+  version: '1.29.4',
+  released: '2026-12-31T18:30:00+01:00',
   notes: [
+    {
+      version: '1.29.4', date: '2026-12-31',
+      changes: [
+        'Attract mode: a check every 5 seconds makes sure the video really plays. A video the iPad paused by itself starts again (without sound), and a video that stays stuck for about 20 seconds is followed by the presentations (if attract mode shows them) or by the next video.',
+        'Attract mode continues at once when the screen comes back on.',
+        'In attract mode a video that cannot be played is skipped without an error message for visitors.'
+      ]
+    },
     {
       version: '1.29.3', date: '2026-12-27',
       changes: [

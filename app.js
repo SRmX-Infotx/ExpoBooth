@@ -872,7 +872,42 @@ function play(list, index) {
   video.play().catch(() => {
     if (attracting && !video.muted) { video.muted = true; video.setAttribute('muted', ''); video.play().catch(() => {}); }
   });
+  attractWatch = { time: -1, still: 0, tries: 0 };
 }
+
+// In attract mode nobody is there to press play, so a watchdog checks every few seconds that the video really plays.
+// The iPad sometimes pauses or refuses a video by itself: after the screen was off, when another app used the sound,
+// when a video is slow to load, or in Low Power Mode, which blocks videos that start by themselves.
+let attractWatch = { time: -1, still: 0, tries: 0 };
+function watchAttractVideo() {
+  if (!attracting || attractPart !== 'videos' || $('#player').hidden || document.hidden) return;
+  if (!video.paused && !video.ended && video.currentTime !== attractWatch.time) {
+    attractWatch = { time: video.currentTime, still: 0, tries: 0 };   // playing fine
+    return;
+  }
+  attractWatch.time = video.currentTime;
+  attractWatch.still++;
+  if (video.paused && !video.ended) {
+    // Paused by the iPad: start again, without sound, which the iPad allows more often.
+    attractWatch.tries++;
+    video.muted = true; video.setAttribute('muted', '');
+    video.play().catch(() => {});
+  }
+  const { slides } = attractContent();
+  // Still stuck after about 20 seconds: show the presentations instead if there are any (they need no permission
+  // to play), or else try the next video. When nothing can play, the attempts go on quietly every few seconds.
+  if (attractWatch.still >= 4) {
+    attractWatch = { time: -1, still: 0, tries: 0 };
+    if (modes.attractShow !== 'videos' && slides.length) playAttractPart('slides');
+    else if (playlist.length > 1) play(playlist, current + 1);
+    else { video.load(); video.play().catch(() => {}); }
+  }
+}
+setInterval(watchAttractVideo, 5000);
+// Back from a locked or dimmed screen: continue at once instead of waiting for the watchdog.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && attracting && attractPart === 'videos' && !$('#player').hidden && video.paused) { video.muted = video.muted || !modes.attractSound; video.play().catch(() => {}); }
+});
 video.onended = () => {
   // In attract mode with both, the presentations follow after the last video.
   if (attracting && modes.attractShow === 'both' && current === playlist.length - 1 && attractContent().slides.length) {
@@ -883,7 +918,7 @@ video.onended = () => {
 video.onplaying = () => { errors = 0; };
 video.onerror = () => {
   if ($('#player').hidden) return;
-  showError(`This video cannot be played: ${playlist[current].name}`);
+  if (!attracting) showError(`This video cannot be played: ${playlist[current].name}`);
   if (++errors < playlist.length) play(playlist, current + 1); else closePlayer();
 };
 function closePlayer() {
