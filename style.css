@@ -502,3 +502,9 @@ body:not(.canEdit) .staffOnly { display:none !important; }
 @media (prefers-reduced-motion: reduce) { .pressing { scale:none; } .pressable { transition:filter .15s; } }
 /* Kiosk or attract mode on: the contact count, the offline status and the app version are for staff only */
 body:is(.forVisitors, .attracting) :is(#count, #otherCount, #offline, #appVersion) { display:none !important; }
+/* Button on Home to the order of the sections: staff only, never in kiosk or attract mode */
+#homeTools { display:none; justify-content:flex-end; margin:0 0 8px; }
+body.canEdit:not(.forVisitors):not(.attracting) #homeTools { display:flex; }
+.arrangeHome { min-height:44px; padding:8px 18px; border-radius:999px; background:var(--card); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.12); font-size:17px; }
+.arrangeHome span { font-size:20px; margin-right:4px; }
+#homeOrderBox { scroll-margin-top:96px; }   /* below the tab bar */

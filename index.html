@@ -33,6 +33,7 @@
 
 <main>
   <section id="home" class="homeArea">
+    <div id="homeTools"><button type="button" id="arrangeHome" class="arrangeHome"><span aria-hidden="true">⇅</span> Order of the sections</button></div>
     <div id="headerBlock"><img id="headerImage" class="banner" alt="" hidden></div>
     <div id="backdrop">
       <img id="backgroundImage" alt="" hidden>
@@ -208,7 +209,7 @@
     <div class="settingsGroup" data-group="look" role="tabpanel">
       <h2>Home &amp; colors</h2>
       <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below. To copy the layout of another expo, use Import layout in the Expos tab.</p>
-      <fieldset class="homeOrder"><legend>Order of the Home page</legend>
+      <fieldset class="homeOrder" id="homeOrderBox"><legend>Order of the Home page</legend>
       <small>Move a part up or down with the arrows. The eye shows or hides a part on Home, and the ⚙ button changes how it looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count stays at the bottom, just above the footer picture when that one is last.</small>
       <ol id="homeOrderList" class="orderList"></ol>
       <label class="slider">Space between sections: <output id="sectionGapOut"></output><input id="sectionGap" type="range" min="0" max="120" step="4"></label>

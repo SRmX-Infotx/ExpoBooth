@@ -3431,6 +3431,13 @@ applyDisplay();
 const SETTINGS_GROUPS = ['look', 'device'];
 // Categories of earlier versions, so the one opened last still comes back.
 const OLD_GROUPS = { form: 'look', follow: 'look', contacts: 'look', home: 'look', colors: 'look', display: 'device' };
+// The button on Home opens the order of the sections in Settings › Home & colors.
+$('#arrangeHome').onclick = function arrange() {
+  if (pin() && !unlocked) return openPin({ mode: 'check', then: arrange });   // Settings asks for the staff PIN first
+  showTab('settings');
+  showSettingsGroup('look');
+  requestAnimationFrame(() => $('#homeOrderBox').scrollIntoView({ block: 'start', behavior: 'smooth' }));
+};
 function showSettingsGroup(name) {
   name = OLD_GROUPS[name] ?? name;
   if (!SETTINGS_GROUPS.includes(name)) name = 'look';
