@@ -47,7 +47,7 @@ label { display:block; margin:10px 0; }
 input[type=range] { padding:0; border:0; background:none; min-height:44px; }
 .muted, small { color:var(--muted); }
 small { display:block; }
-.warn { color:#d97706; font-weight:600; }
+.warn { color:var(--warn); font-weight:600; }
 #banner { margin:0; padding:12px 20px; background:#b91c1c; color:#fff; }
 dialog { width:min(720px,calc(94vw / var(--z, 1))); max-height:calc(92dvh / var(--z, 1)); border:0; border-radius:20px; background:var(--bg); color:var(--text); padding:20px; }
 dialog::backdrop { background:rgba(0,0,0,.6); }
@@ -132,7 +132,7 @@ html.fullScreen body > :not(#player):not(#viewer):not(#thanks):not(#attractCatch
   border-style:solid; border-width:20px 0 20px 32px; border-color:transparent transparent transparent #fff; }
 .big.preview:active .playSign { transform:scale(.94); }
 button.link { border:0; background:none; color:var(--link); padding:0 4px; text-decoration:underline; }
-.hint { color:#d97706; }
+.hint { color:var(--warn); }
 .fieldError { color:#dc2626; margin-top:4px; }
 input[aria-invalid=true] { border-color:#dc2626; border-width:2px; }
 #update { margin:0; padding:12px 20px; background:var(--blue); color:var(--on-blue); font-weight:600; cursor:pointer; }
@@ -508,3 +508,15 @@ body.canEdit:not(.forVisitors):not(.attracting) #homeTools { display:flex; }
 .arrangeHome { min-height:44px; padding:8px 18px; border-radius:999px; background:var(--card); border:1px solid var(--line); box-shadow:0 2px 8px rgba(0,0,0,.12); font-size:17px; }
 .arrangeHome span { font-size:20px; margin-right:4px; }
 #homeOrderBox { scroll-margin-top:96px; }   /* below the tab bar */
+/* Accessibility review (1.30.0) */
+:root { --warn:#b45309; }   /* amber dark enough to read on the light background (about 5:1) */
+@media (prefers-color-scheme: dark) { :root { --warn:#f59e0b; } }
+.requiredNote { margin:-4px 0 12px; font-size:14px; }
+.consent > span::after { content:' *'; }
+/* Help ⓘ buttons keep their look, with a touch area of 44 px around them */
+.infoBtn { position:relative; }
+.infoBtn::before { content:''; position:absolute; inset:-5px; }
+input[type=file] { min-height:44px; }
+body.kiosk .requiredNote { font-size:18px; }
+body.kiosk #idleDialog p { font-size:22px; }
+body.kiosk #idleDialog button { font-size:22px; min-height:60px; padding:12px 28px; }

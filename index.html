@@ -118,7 +118,7 @@
     <div id="viewBar" class="chips" aria-label="Which contacts to show"></div>
     <button id="claim" hidden></button>
     <p id="saveTarget" class="muted"></p>
-    <input id="search" type="search" placeholder="Search name, company, email or phone">
+    <input id="search" type="search" placeholder="Search name, company, email or phone" aria-label="Search contacts">
     <div id="contactList" class="list"></div>
     <div id="selectionBar" class="selectionBar" hidden>
       <strong id="selectionCount">0 selected</strong>
@@ -210,12 +210,12 @@
       <h2>Home &amp; colors</h2>
       <p class="muted">How each part of Home looks is changed with its ⚙ button, on Home or in the list below. To copy the layout of another expo, use Import layout in the Expos tab.</p>
       <fieldset class="homeOrder" id="homeOrderBox"><legend>Order of the Home page</legend>
-      <small>Move a part up or down with the arrows. The eye shows or hides a part on Home, and the ⚙ button changes how it looks, the same as the ⚙ on Home. The header and footer appear only when they have something to show: a picture, a text or a color, set with their ⚙. The contact count and the offline status stay at the bottom of Home, below all the parts.</small>
+      <small>Arrows move a part, the eye shows or hides it, ⚙ changes how it looks. The header and footer show only when their ⚙ gives them a picture, text or color.</small>
       <ol id="homeOrderList" class="orderList"></ol>
-      <label class="slider">Space between sections: <output id="sectionGapOut"></output><input id="sectionGap" type="range" min="0" max="120" step="4"></label>
-      <p><button type="button" id="resetSectionGap">Default space</button></p>
+      <label class="slider">Space between sections: <output id="sectionGapOut"></output><input id="sectionGap" type="range" min="0" max="120" step="4" aria-label="Space between sections"></label>
+      <p><button type="button" id="resetSectionGap">Default</button></p>
       <p id="homeOrderNote" class="muted" hidden>With a background picture, the title name and the big buttons stay together on the picture, in the order chosen here.</p>
-      <button type="button" id="resetHomeOrder">Back to the original order</button>
+      <button type="button" id="resetHomeOrder">Reset the order</button>
     </fieldset>
       <fieldset class="colors"><legend>Colors of the app</legend>
       <small>Pick a ready-made set or choose each color. The text on buttons turns white or black by itself so it stays readable.</small>
@@ -224,7 +224,7 @@
       <label class="colorRow"><input type="color" data-color="accent2">Second color: the demo loop button</label>
       <div class="colorRow"><input type="color" data-color="background" aria-label="Background color">
         <label class="check"><input type="checkbox" id="autoBackground">Automatic background (light or dark, like the device)</label></div>
-      <button type="button" id="resetColors">Back to the original colors</button>
+      <button type="button" id="resetColors">Reset the colors</button>
     </fieldset>
         </div>
 
@@ -369,7 +369,7 @@
         </div>
         <label>Shadow<select id="secShadow"><option value="">None</option><option value="soft">Soft</option><option value="strong">Strong</option></select></label>
       </fieldset>
-      <p><button type="button" id="secReset">Back to how this section looked at first</button></p>
+      <p><button type="button" id="secReset">Reset this section</button></p>
     </div>
   </section>
 </main>
@@ -378,6 +378,7 @@
 <dialog id="formDialog">
   <form id="form" novalidate>
     <h2 id="formTitle">New contact</h2>
+    <p class="requiredNote muted">* Needed: a full name, an email or phone, and the consent.</p>
     <label class="kioskHide">Expo<select name="folder"></select></label>
     <label>Full name *<input name="name" autocomplete="off" autocapitalize="words"></label>
     <div class="two">
@@ -481,6 +482,10 @@
     <button type="button" id="askNo">Cancel</button>
     <button type="button" id="askYes" class="primary">OK</button>
   </div>
+</dialog>
+<dialog id="idleDialog" class="askDialog" aria-labelledby="idleText">
+  <p id="idleText">Still there? This form closes in 20 seconds, and what was typed is cleared.</p>
+  <div class="actions"><span></span><button type="button" id="idleKeep" class="primary">Keep going</button></div>
 </dialog>
 <dialog id="alreadyDialog">
   <h2>Already followed up</h2>

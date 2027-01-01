@@ -6,9 +6,20 @@
 //   3. add the release notes at the top of `notes`.
 // The devices compare this number with their own and offer the update.
 self.EXPOBOOTH_RELEASE = {
-  version: '1.29.6',
-  released: '2026-12-31T19:00:00+01:00',
+  version: '1.30.0',
+  released: '2027-01-01T16:40:00+01:00',
   notes: [
+    {
+      version: '1.30.0', date: '2027-01-01',
+      changes: [
+        'Easier to read: warnings and errors (“Still needed…”, form and PIN errors) use a darker amber.',
+        'Contact form: a line under the title says what is needed (a full name, an email or phone, and the consent), and the consent is marked with *.',
+        'Visitor kiosk: 20 seconds before an unfinished form closes, “Still there?” appears with Keep going.',
+        'Contacts: the search box has a name for VoiceOver; Export says why it cannot be used when there are no contacts; clearer texts when the list is empty or nothing matches.',
+        'The ⓘ help buttons and the file buttons are easier to tap.',
+        'Same words everywhere: Reset this section / Reset the order / Reset the colors, “Default” instead of “As usual” and “Default space”, and the Big buttons have the same name in the order list and in their ⚙. Shorter help for the order of the Home page.'
+      ]
+    },
     {
       version: '1.29.6', date: '2026-12-31',
       changes: [

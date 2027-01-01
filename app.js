@@ -514,7 +514,11 @@ addEventListener('keydown', () => stopAttract(), true);
 setInterval(() => {
   if (currentTab === 'modes') showAttractStatus();   // keeps the status line up to date
   const idle = Date.now() - lastTouch;
-  if (kioskActive() && $('#formDialog').open && !editing && idle > modes.kioskIdle * 60e3) closeForm();
+  // A visitor's unfinished form: 20 seconds before it closes, a "Still there?" message with Keep going.
+  const formLeft = kioskActive() && $('#formDialog').open && !editing;
+  if (formLeft && idle > modes.kioskIdle * 60e3) { if ($('#idleDialog').open) $('#idleDialog').close(); closeForm(); }
+  else if (formLeft && idle > modes.kioskIdle * 60e3 - 20e3 && !$('#idleDialog').open) $('#idleDialog').showModal();
+  else if (!formLeft && $('#idleDialog').open) $('#idleDialog').close();
   if (!modes.attract || attracting || idle < modes.attractDelay * 60e3 || !inAttractHours()) return;
   if (document.querySelector('dialog[open]') || !$('#player').hidden || !$('#viewer').hidden) return;
   // Nobody touched the iPad for the set time, so nobody is working on it, whichever tab is open.
@@ -1217,7 +1221,7 @@ function renderContacts() {
     el('button', { className: 'followRow' + (c.followedUp ? ' done' : ''), hidden: selecting, ariaLabel: `Follow up with ${c.name}`, onclick: () => openFollowUp(c) },
       el('span', { className: 'followIcon', textContent: c.followedUp ? '✓' : '✉' }),
       el('span', { className: 'followText', textContent: c.followedUp ? 'Again' : 'Follow up' })))));
-  if (!shown.length) $('#contactList').append(el('p', { textContent: listed.length ? 'No matches.' : 'No contacts here yet.' }));
+  if (!shown.length) $('#contactList').append(el('p', { textContent: listed.length ? 'No matches. Try another name, company, email or phone.' : 'No contacts here yet. Tap New contact to add the first one.' }));
   $('#contactTitle').textContent = `Contacts (${listed.length})`;
   renderSelectionBar();
 
@@ -1229,6 +1233,7 @@ function renderContacts() {
   $('#otherCount').hidden = !others;
   $('#otherCount').textContent = `${plural(others, 'contact')} outside this expo ${isAre(others)} not yet exported`;
   $('#export').disabled = !listed.length;
+  $('#export').title = listed.length ? '' : 'No contacts to export yet';
   $('#export').textContent = { expo: 'Export this expo (CSV)', none: 'Export unassigned (CSV)', all: 'Export all (CSV)' }[view];
   const exported = listed.filter(c => c.exported).length;
   $('#clearExported').hidden = !exported;
@@ -1395,6 +1400,8 @@ form.onchange = e => {
   form.oninput();
 };
 
+$('#idleKeep').onclick = () => { lastTouch = Date.now(); $('#idleDialog').close(); };
+$('#idleDialog').addEventListener('cancel', () => { lastTouch = Date.now(); });
 function closeForm() {
   setFormPhoto(null);
   if (!editing) {
@@ -2008,7 +2015,7 @@ function renderSizes() {
 const HOME_PARTS = [
   { id: 'header', label: 'Header' },
   { id: 'title', label: 'Title name' },
-  { id: 'buttons', label: 'New contact and demo loop buttons' },
+  { id: 'buttons', label: 'Big buttons (New contact, Demo loop)' },
   { id: 'slides', label: 'Presentation shortcuts' },
   { id: 'qr', label: 'QR codes and labels' },
   { id: 'footer', label: 'Footer' }
@@ -2706,7 +2713,7 @@ function foldGroups() {
 foldGroups();
 const positionName = value => $('#secTextPos').querySelector(`option[value="${value}"]`)?.textContent.toLowerCase() || '';
 function renderGroupSummaries(s, picture) {
-  const say = (group, parts) => { const box = $('#sectionEditor').querySelector(`fieldset[data-group="${group}"] .groupSum`); if (box) box.textContent = parts.filter(Boolean).join(' · ') || 'As usual'; };
+  const say = (group, parts) => { const box = $('#sectionEditor').querySelector(`fieldset[data-group="${group}"] .groupSum`); if (box) box.textContent = parts.filter(Boolean).join(' · ') || 'Default'; };
   say('Size and place', [s.width < 100 && `width ${s.width}%`, s.height && `height ${s.height} px`, !$('#secTextScale').disabled && s.textScale !== 100 && `${editingPart === 'qr' ? 'QR codes' : 'buttons'} ${s.textScale}%`,
     s.align && `on the ${s.align}`, s.gap && `space above ${s.gap} px`, s.gapBelow && `space below ${s.gapBelow} px`, s.pad !== null && `space inside ${s.pad} px`]);
   say('Text', [s.fgOn && 'custom text color', s.text.trim() ? `“${s.text.trim().slice(0, 28)}${s.text.trim().length > 28 ? '…' : ''}”, ${positionName(s.textPos)}` : 'no text of your own']);
@@ -3358,8 +3365,9 @@ function applyColors(settings) {
     root.setProperty('--line', mix(background, text, .2));
     root.setProperty('--text', text);
     root.setProperty('--muted', mix(background, text, .65));
+    root.setProperty('--warn', dark ? '#f59e0b' : '#b45309');   // warnings stay readable on the chosen background
   } else {
-    for (const name of ['--bg', '--card', '--line', '--text', '--muted']) root.removeProperty(name);
+    for (const name of ['--bg', '--card', '--line', '--text', '--muted', '--warn']) root.removeProperty(name);
   }
   // Links use the main color only where it can be read on the background.
   const page = background || getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
